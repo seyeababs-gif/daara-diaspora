@@ -3,6 +3,7 @@ import { api } from './store.js';
 import { $, esc, toast, avatar } from './lib/dom.js';
 import { guessTz } from './lib/time.js';
 import { CONFIG } from './config.js';
+import { applyBigText, showGlossary } from './lib/help.js';
 
 const ROUTES = {
   '': () => import('./views/home.js'),
@@ -20,7 +21,8 @@ const ROUTES = {
   'enseignant': () => import('./views/teacher.js'),
   'profil-enseignant': () => import('./views/teacher-profile.js'),
   'admin': () => import('./views/admin.js'),
-  'compte': () => import('./views/account.js')
+  'compte': () => import('./views/account.js'),
+  'aide': () => import('./views/help.js')
 };
 const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], lecon: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
 const NAV = {
@@ -29,6 +31,26 @@ const NAV = {
   teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
   admin: [['admin', 'Administration'], ['enseignants', 'Enseignants'], ['compte', 'Compte']]
 };
+// Barre d'onglets en bas de l'écran sur téléphone : 4 ou 5 destinations, avec icônes.
+const IC = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+  book: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/>',
+  star: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 5.4"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>'
+};
+const TABS = {
+  parent: [['parent', 'Accueil', 'home'], ['parcours', 'Leçons', 'book'], ['enfant', 'Enfant', 'star'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
+  student: [['eleve', 'Accueil', 'home'], ['parcours', 'Parcours', 'book'], ['progression', 'Progrès', 'chart'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
+  teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
+  admin: [['admin', 'Admin', 'shield'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
+  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['aide', 'Aide', 'book'], ['connexion', 'Connexion', 'key']]
+};
+
 export const HOME = { parent: 'parent', student: 'eleve', teacher: 'enseignant', admin: 'admin' };
 
 const state = {
@@ -55,8 +77,11 @@ function renderChrome(active = '') {
   $('#nav').innerHTML = me ? NAV[me.role].map(([p, l]) => `<a href="#/${p}" class="${active === p ? 'on' : ''}">${esc(l)}</a>`).join('') :
     `<a href="#/" class="${active === '' ? 'on' : ''}">Accueil</a><a href="#/enseignants" class="${active === 'enseignants' ? 'on' : ''}">Nos enseignants</a>`;
   $('#user').innerHTML = me
-    ? `${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
-    : `<a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>`;
+    ? `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
+    : `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a><a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>`;
+  let tb = $('#tabbar'); if (!tb) { tb = document.createElement('nav'); tb.id = 'tabbar'; tb.className = 'tabbar'; tb.setAttribute('aria-label', 'Navigation'); document.body.appendChild(tb); }
+  tb.innerHTML = TABS[me ? me.role : 'guest'].map(([p, l, i]) => `<a href="#/${p}" class="${active === p ? 'on' : ''}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[i]}</svg><span>${esc(l)}</span></a>`).join('');
+  $('#help-btn')?.classList.toggle('on', active === 'aide');
   $('#logout')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
   $('#demo-bar').innerHTML = api.mode === 'demo'
     ? `<div class="demo-bar">Mode démonstration : les données restent dans ce navigateur. <button id="reset-demo">Réinitialiser</button></div>` : '';
@@ -88,6 +113,9 @@ async function route() {
   }
   window.scrollTo(0, 0);
 }
+
+applyBigText();
+document.addEventListener('click', e => { const t = e.target.closest('[data-term]'); if (t) { e.preventDefault(); showGlossary(t.dataset.term); } });
 
 (async () => {
   try { await api.init(); ctx.me = await api.me(); }

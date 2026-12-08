@@ -21,7 +21,7 @@ export default async function teachers(el, ctx) {
       <select id="f-lang" aria-label="Langue"><option value="">Toutes les langues</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
       <select id="f-gender" aria-label="Enseignant"><option value="">Homme ou femme</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
       <select id="f-aud" aria-label="Public"><option value="">Enfants et adultes</option><option value="children" ${f.aud === 'children' ? 'selected' : ''}>Cours pour enfants</option><option value="adults" ${f.aud === 'adults' ? 'selected' : ''}>Cours pour adultes</option></select>
-      <label class="chip line" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-ijaza" style="width:auto;min-height:0;margin:0"> Avec ijaza</label>
+      <label class="chip line" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-ijaza" style="width:auto;min-height:0;margin:0"> Avec ijaza</label><button class="term" data-term="Ijaza" aria-label="Qu'est-ce qu'une ijaza ?" style="align-self:center">?</button>
     </div>
     <div class="grid g2" id="list"></div>
     ${api.mode === 'demo' ? '<p class="small mut" style="margin-top:10px">Profils d\'exemple en mode démonstration.</p>' : ''}`;

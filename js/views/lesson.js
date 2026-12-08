@@ -3,6 +3,7 @@ import { $, esc, toast, confetti } from '../lib/dom.js';
 import { lessonById, COURSES, nextLesson, canSpeak, speak } from '../data/lessons.js';
 import { getSurahText, audioUrl, arabicDigits, BASMALA } from '../data/quran.js';
 import { surah } from '../data/surahs.js';
+import { setQuest } from './kids.js';
 
 const PASS = 70;
 
@@ -88,7 +89,7 @@ export default async function lesson(el, ctx, params) {
   const result = async () => {
     setStep(2);
     const score = Math.round(good / Q.length * 100), passed = score >= PASS;
-    try { await api.saveLesson(who.id, L.id, score, passed); if (passed) await api.bump(who.id, { stars: 5 + Math.round(score / 20) }); } catch (e) { toast(e.message, 'bad'); }
+    try { await api.saveLesson(who.id, L.id, score, passed); if (passed) setQuest(who.id, 'lecon'); if (passed) await api.bump(who.id, { stars: 5 + Math.round(score / 20) }); } catch (e) { toast(e.message, 'bad'); }
     if (passed) confetti();
     const done = await api.lessons(who.id), nx = nextLesson(L.course, done);
     stage.innerHTML = `<div style="text-align:center">

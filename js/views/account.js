@@ -1,28 +1,73 @@
-// Compte : nom, fuseau horaire, enfants.
-import { $, esc, toast, avatar } from '../lib/dom.js';
-import { TIMEZONES } from '../lib/time.js';
+// Compte : informations, formule, confort de lecture, aide et signalement.
+import { $, esc, toast, avatar, modal, confirmBox } from '../lib/dom.js';
+import { TIMEZONES, fDay } from '../lib/time.js';
+import { PLANS, PLANS_ADULT } from '../config.js';
 import { addChildDialog } from './parent.js';
+import { getBigText, applyBigText, maybeTour } from '../lib/help.js';
 
 export default async function account(el, ctx) {
-  const me = ctx.me, kids = me.role === 'parent' ? await ctx.children() : [];
+  const api = ctx.api, me = ctx.me, tz = ctx.tz;
+  const payer = me.role === 'parent' || me.role === 'student';
+  const [kids, sub, bookings] = await Promise.all([me.role === 'parent' ? ctx.children() : [], payer ? api.subscription() : null, payer ? api.bookings() : []]);
+  const plans = me.role === 'student' ? PLANS_ADULT : PLANS;
+  const plan = plans.find(p => p.id === sub?.plan) || plans[1];
+
   el.innerHTML = `<div class="page-head"><h2>Mon compte</h2></div>
   <div class="grid g2">
-    <form class="card" id="f">
-      <h3>Informations</h3>
-      <label class="f" for="fn">Nom complet</label><input id="fn" value="${esc(me.full_name)}">
-      <label class="f" for="tz">Fuseau horaire (les horaires s'affichent selon ce réglage)</label>
-      <select id="tz">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === me.timezone ? 'selected' : ''}>${esc(l)}</option>`).join('')}${TIMEZONES.some(t => t[0] === me.timezone) ? '' : `<option selected>${esc(me.timezone)}</option>`}</select>
-      ${me.email ? `<p class="small mut" style="margin-top:12px">E-mail : ${esc(me.email)}</p>` : ''}
-      <button class="btn" type="submit" style="margin-top:14px">Enregistrer</button>
-    </form>
-    ${me.role === 'parent' ? `<div class="card"><h3>Mes enfants</h3><div class="list">${kids.map(k => `<div class="row">${avatar(k.first_name, k.avatar_color, 40)}<div><b>${esc(k.first_name)}</b><div class="small mut">${k.birth_year ? 'Né(e) en ' + k.birth_year : ''}</div></div></div>`).join('')}</div>
-      <button class="btn soft" id="add" style="margin-top:12px">Ajouter un enfant</button>
-      <hr class="sep"><h3>Vos données</h3><p class="small mut">Vous pouvez demander la suppression de votre compte et de toutes les données de vos enfants à tout moment auprès de l'équipe.</p></div>` : ''}
+    <div class="stack">
+      <form class="card" id="f">
+        <h3>Mes informations</h3>
+        <label class="f" for="fn">Nom complet</label><input id="fn" value="${esc(me.full_name)}">
+        <label class="f" for="tz">J'habite (les horaires s'affichent à cette heure-là)</label>
+        <select id="tz">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === me.timezone ? 'selected' : ''}>${esc(l)}</option>`).join('')}${TIMEZONES.some(t => t[0] === me.timezone) ? '' : `<option selected>${esc(me.timezone)}</option>`}</select>
+        ${me.email ? `<p class="small mut" style="margin-top:12px">E-mail : ${esc(me.email)}</p>` : ''}
+        <button class="btn" type="submit" style="margin-top:14px">Enregistrer</button>
+      </form>
+      <div class="card">
+        <h3>Confort</h3>
+        <label class="switch"><input type="checkbox" id="big" ${getBigText() ? 'checked' : ''}><span><b>Texte plus grand</b><br><span class="small mut">Agrandit tout l'affichage, pratique sur téléphone.</span></span></label>
+        <div class="row" style="margin-top:14px"><button class="btn ghost" id="tour">Revoir le guide de bienvenue</button><a class="btn ghost" href="#/aide">Aide</a></div>
+        <hr class="sep"><button class="btn ghost block" id="out">Se déconnecter</button>
+      </div>
+    </div>
+    <div class="stack">
+      ${payer ? `<div class="card">
+        <div class="row between"><h3 style="margin:0">Ma formule</h3><span class="chip ${sub?.status === 'active' ? 'ok' : 'warn'}">${sub?.status === 'active' ? 'Active' : 'Essai'}</span></div>
+        <div style="margin-top:6px">${plans.map(p => `<button class="price ${p.id === plan.id ? 'on' : ''}" data-plan="${p.id}" style="flex-direction:row;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:8px"><span><b>${esc(p.name)}</b><br><span class="small mut">${esc(p.desc)}</span></span><span class="amt" style="font-size:26px">${p.price} €</span></button>`).join('')}</div>
+        <p class="small mut" style="margin:10px 0 0">Sans engagement : vous pouvez changer ou arrêter quand vous voulez.</p>
+      </div>` : ''}
+      ${me.role === 'parent' ? `<div class="card"><h3>Mes enfants</h3><div class="list">${kids.map(k => `<div class="row">${avatar(k.first_name, k.avatar_color, 40)}<div><b>${esc(k.first_name)}</b><div class="small mut">${k.birth_year ? 'Né(e) en ' + k.birth_year : ''}</div></div></div>`).join('')}</div>
+        <button class="btn soft" id="add" style="margin-top:12px">Ajouter un enfant</button></div>` : ''}
+      ${payer ? `<div class="card"><h3>Sécurité</h3><p class="small mut">${me.role === 'parent' ? 'Enseignants à identité vérifiée, aucun message privé entre enseignant et enfant, vous pouvez assister à chaque cours.' : 'Enseignants à identité vérifiée. Vos échanges passent par la plateforme.'} Un problème ? L'équipe vous répond sous 24 h.</p>
+        <button class="btn ghost" id="safety">Signaler un problème</button>
+        <p class="small mut" style="margin-top:12px">Vous pouvez demander la suppression de votre compte et de toutes ${me.role === 'parent' ? 'les données de vos enfants' : 'vos données'} à tout moment auprès de l'équipe.</p></div>` : ''}
+    </div>
   </div>`;
+
   $('#f', el).addEventListener('submit', async e => {
     e.preventDefault();
-    await ctx.api.updateProfile({ full_name: $('#fn', el).value.trim() || me.full_name, timezone: $('#tz', el).value });
+    await api.updateProfile({ full_name: $('#fn', el).value.trim() || me.full_name, timezone: $('#tz', el).value });
     await ctx.refreshMe(); toast('Enregistré.', 'good');
   });
+  $('#big', el).addEventListener('change', e => { applyBigText(e.target.checked); toast(e.target.checked ? 'Texte agrandi.' : 'Taille normale.'); });
+  $('#out', el).addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
+  $('#tour', el).addEventListener('click', () => maybeTour(me.role, true));
   $('#add', el)?.addEventListener('click', async () => { if (await addChildDialog(ctx)) ctx.go('compte'); });
+  el.addEventListener('click', async e => {
+    const p = e.target.closest('[data-plan]');
+    if (p && p.dataset.plan !== plan.id) {
+      const np = plans.find(x => x.id === p.dataset.plan), link = ctx.CONFIG.STRIPE_LINKS[np.id];
+      if (link) { location.href = link + (link.includes('?') ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(me.id) + (me.email ? '&prefilled_email=' + encodeURIComponent(me.email) : ''); return; }
+      if (await confirmBox(`Passer à la formule ${np.name} ?`, `${np.price} € par mois, ${np.desc.toLowerCase()}.`, 'Confirmer')) { await api.setPlan(np.id); toast('Formule mise à jour.', 'good'); ctx.go('compte'); }
+      return;
+    }
+    if (e.target.closest('#safety')) {
+      const mine = bookings.slice(-6).reverse();
+      const body = await modal({ title: 'Signaler un problème', body: `<p class="mut small">Votre message va directement à l'équipe. En cas de danger immédiat, appelez les services d'urgence de votre pays.</p>
+        <label class="f" for="sb">Cours concerné</label><select id="sb"><option value="">Aucun en particulier</option>${mine.map(b => `<option value="${b.id}">${esc(fDay(b.starts_at, tz))} · ${esc(b.teacher_name)}</option>`).join('')}</select>
+        <label class="f" for="st">Que s'est-il passé ?</label><textarea id="st" rows="4"></textarea>`,
+        actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Envoyer', validate: ov => ov.querySelector('#st').value.trim().length > 4, value: ov => ({ b: ov.querySelector('#sb').value || null, t: ov.querySelector('#st').value.trim() }) }] });
+      if (body) { await api.safetyReport(body.b, body.t); toast("Merci. L'équipe a reçu votre signalement.", 'good'); }
+    }
+  });
 }

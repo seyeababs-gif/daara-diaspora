@@ -2,6 +2,7 @@
 import { $, esc, toast, modal, avatar, empty, confirmBox } from '../lib/dom.js';
 import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah } from '../data/surahs.js';
+import { maybeTour } from '../lib/help.js';
 
 const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement bancaire' };
 const fcfa = n => n.toLocaleString('fr-FR') + ' FCFA';
@@ -63,6 +64,7 @@ export default async function teacher(el, ctx) {
     </div>
   </div>`;
 
+  maybeTour('teacher');
   el.addEventListener('click', async e => {
     if (e.target.closest('#payout')) {
       const method = $('#pm', el).value, amount = unpaid.length * rate;

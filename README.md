@@ -12,6 +12,12 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 - Formules d'abonnement (paiement via Stripe Payment Links)
 - Signalement d'un problème à l'équipe
 
+**Simple à utiliser**
+- Sur l'accueil, « Aujourd'hui » : trois actions dans l'ordre (leçon du jour, révisions, prochain cours), un seul toucher pour commencer
+- Guide de bienvenue à la première connexion, page Aide (comment faire, problèmes fréquents) et lexique des mots comme tajwid, hifz ou ijaza, accessible par les boutons « ? »
+- Barre d'onglets en bas de l'écran sur téléphone, comme une application
+- Option « Texte plus grand » dans le compte
+
 **Des cours intégrés qui suivent le parcours choisi**
 - **Apprendre à lire** : 15 leçons inspirées de la qaïda nourania. Les 28 lettres avec leur prononciation, les formes attachées, les voyelles, le soukoun, la chadda, le tanwīn, les voyelles longues, les mots d'Al-Fatiha, puis la lecture d'Al-Fatiha avec le récitateur
 - **Le tajwid** : 6 leçons (lettres solaires et lunaires, nūn et mīm sākin, ghunna et qalqala, madd, lām d'Allah), chacune avec des exemples tirés du Coran à écouter

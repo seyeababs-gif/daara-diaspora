@@ -5,6 +5,7 @@ import { surah } from '../data/surahs.js';
 import { isDue } from '../lib/srs.js';
 import { levelOf } from '../lib/rewards.js';
 import { PLANS } from '../config.js';
+import { today, todayHTML, maybeTour } from '../lib/help.js';
 
 const COLORS = ['#e0a526', '#3fb48f', '#c8553d', '#6b4fa0', '#2c6e91', '#d16ba5'];
 const LEVELS = { debutant: 'Débutant (alphabet, qaïda)', lecture: 'Lecture', hifz: 'Mémorisation (hifz)' };
@@ -41,7 +42,7 @@ export default async function parent(el, ctx) {
     return;
   }
   const kid = kids.find(k => k.id === ctx.state.childId) || kids[0];
-  const [bookings, reports, memo, rw, sub, recs] = await Promise.all([api.bookings(), api.reports(kid.id), api.memorization(kid.id), api.rewards(kid.id), api.subscription(), api.recitations(kid.id)]);
+  const [bookings, reports, memo, rw, sub, recs, lessons] = await Promise.all([api.bookings(), api.reports(kid.id), api.memorization(kid.id), api.rewards(kid.id), api.subscription(), api.recitations(kid.id), api.lessons(kid.id)]);
   const now = Date.now();
   const mine = bookings.filter(b => b.child_id === kid.id);
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
@@ -60,6 +61,7 @@ export default async function parent(el, ctx) {
     <a class="btn" href="#/enseignants">Réserver un cours</a></div>
   <div class="kids-tabs">${kids.map(k => `<button class="kid-tab ${k.id === kid.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 42)}<span>${esc(k.first_name)}${k.birth_year ? `<span class="small mut">, ${new Date().getFullYear() - k.birth_year} ans</span>` : ''}</span></button>`).join('')}
     <button class="kid-tab" id="add-kid"><span class="avatar" style="--c:var(--sand);--s:42px;color:var(--g)">+</span>Ajouter</button></div>
+  ${todayHTML(today({ learner: kid, bookings, memo, lessons, tz }), `Aujourd'hui pour ${kid.first_name}`)}
 
   <div class="dash">
     <div class="next-card">
@@ -81,13 +83,12 @@ export default async function parent(el, ctx) {
       <hr class="sep">
       <div class="row between small"><span>Objectif : ${plan.perWeek} cours par semaine</span><span class="mut">${weekCount}/${plan.perWeek}</span></div>
       <div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, weekCount / plan.perWeek * 100)}%"></i></div>
-      ${due.length ? `<a href="#/enfant" class="notice" style="display:block;margin-top:14px;text-decoration:none;color:inherit">${due.length} sourate${due.length > 1 ? 's' : ''} à réviser aujourd'hui : ${esc(due.slice(0, 3).map(m => surah(m.surah).name).join(', '))}${due.length > 3 ? '…' : ''}</a>` : ''}
     </div>
   </div>
 
   <div class="grid g2">
     <div class="card">
-      <h3>Comptes-rendus des enseignants</h3>
+      <h3>Ce que dit l'enseignant</h3>
       <div class="list">${reports.length ? reports.slice(0, 5).map(r => `<div class="report">${avatar(r.teacher_name, '#0e4d3c', 38)}<div><b>${esc(r.teacher_name)}</b> <span class="small mut">· ${esc(fDay(r.created_at, tz))}</span> ${r.mood === 3 ? '<span class="chip ok">Excellente séance</span>' : r.mood === 1 ? '<span class="chip warn">Séance difficile</span>' : ''}
         <p style="margin:4px 0 0">${esc(r.body)}</p>${r.homework ? `<div class="hw"><b>Devoirs :</b> ${esc(r.homework)}</div>` : ''}</div></div>`).join('') : empty('Pas encore de compte-rendu', 'Il apparaîtra ici après le premier cours.')}</div>
     </div>
@@ -105,15 +106,9 @@ export default async function parent(el, ctx) {
     </div>
   </div>
 
-  <div class="card" style="margin-top:16px">
-    <div class="row between"><h3 style="margin:0">Votre formule</h3><span class="chip ${sub?.status === 'active' ? 'ok' : 'warn'}">${sub?.status === 'active' ? 'Active' : 'Essai'}</span></div>
-    <div class="grid g3" style="margin-top:14px">${PLANS.map(p => `<button class="price ${p.id === plan.id ? 'on' : ''}" data-plan="${p.id}"><b>${esc(p.name)}</b><span class="amt">${p.price} €<span class="small mut"> /mois</span></span><span class="mut small">${esc(p.desc)}</span></button>`).join('')}</div>
-    <div class="row between" style="margin-top:16px">
-      <span class="small mut">Protection de l'enfant : enseignants vérifiés · parent présent à tout moment · aucun message privé enseignant–enfant.</span>
-      <button class="btn ghost sm" id="safety">Signaler un problème</button>
-    </div>
-  </div>`;
+  <p class="small mut" style="margin-top:16px;text-align:center">Protection de l'enfant : enseignants vérifiés · parent présent à tout moment · aucun message privé enseignant–enfant. <a href="#/compte">Formule et signalement</a> · <a href="#/aide">Aide</a></p>`;
 
+  maybeTour('parent');
   el.addEventListener('click', async e => {
     const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('parent'); }
     if (e.target.closest('#add-kid')) { if (await addChildDialog(ctx)) ctx.go('parent'); return; }

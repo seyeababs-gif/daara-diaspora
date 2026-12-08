@@ -6,6 +6,7 @@ import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
 import { GAMES } from './kids.js';
 import { COURSES, nextLesson } from '../data/lessons.js';
+import { today, todayHTML, maybeTour } from '../lib/help.js';
 
 const ADULT_TOOLS = {
   memoriser: ['Mémorisation guidée', 'Écouter, lire, réciter de mémoire puis enchaîner, verset par verset.'],
@@ -57,6 +58,7 @@ export default async function student(el, ctx) {
   el.innerHTML = `
   <div class="page-head"><div><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2><p class="mut">${esc(fLong(now, tz))}</p></div>
     <a class="btn" href="#/enseignants">Réserver un cours</a></div>
+  ${todayHTML(today({ learner: me, bookings, memo, lessons, tz, adult: true }))}
   <div class="dash">
     <div class="next-card">
       <svg class="deco" width="260" height="260" viewBox="0 0 38 38" aria-hidden="true"><rect x="7" y="3" width="24" height="32" rx="12" fill="#fff"/></svg>
@@ -109,11 +111,13 @@ export default async function student(el, ctx) {
         <div class="row"><a class="btn soft sm" href="#/classe/${b.id}">Salle</a><button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div></div>`).join('') : '<p class="mut">Aucun cours réservé.</p>'}</div>
     </div>
     <div class="card">
-      <div class="row between"><h3 style="margin:0">Ma formule</h3><span class="chip ${sub?.status === 'active' ? 'ok' : 'warn'}">${sub?.status === 'active' ? 'Active' : 'Essai'}</span></div>
-      <div class="list" style="margin-top:10px">${PLANS_ADULT.map(p => `<button class="price ${p.id === plan.id ? 'on' : ''}" data-plan="${p.id}" style="flex-direction:row;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:8px"><span><b>${esc(p.name)}</b><br><span class="small mut">${esc(p.desc)}</span></span><span class="amt" style="font-size:26px">${p.price} €</span></button>`).join('')}</div>
+      <h3>Besoin d'aide ?</h3>
+      <p class="mut">Un mot inconnu (tajwid, hifz, ijaza…) ? Un souci avec la vidéo ? Tout est expliqué simplement.</p>
+      <div class="row"><a class="btn soft" href="#/aide">Ouvrir l'aide</a><button class="btn ghost" data-term="">Les mots à connaître</button><a class="btn ghost" href="#/compte">Ma formule</a></div>
     </div>
   </div>`;
 
+  maybeTour('student');
   el.addEventListener('click', async e => {
     if (e.target.closest('#goal')) {
       const g = await modal({

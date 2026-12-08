@@ -36,7 +36,7 @@ export default async function teacher(el, ctx) {
       <h3>Mon planning</h3>
       ${upcoming.length ? Object.entries(groups).map(([d, list]) => `<div class="small mut" style="margin:12px 0 4px;font-weight:600">${d === todayKey ? 'Aujourd\'hui' : esc(d)}</div>
         <div class="sched list">${list.map(b => `<div><span class="h">${esc(fTime(b.starts_at, DAKAR))}</span>
-          <div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b>${b.child_birth_year ? `<span class="small mut">, ${new Date().getFullYear() - b.child_birth_year} ans</span>` : ''}<div class="small mut">${b.focus_surah ? esc(surah(b.focus_surah).name) + ' · ' : ''}${esc(relative(b.starts_at))}</div></div></div>
+          <div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b>${b.child_is_adult ? ' <span class="chip line">Adulte</span>' : b.child_birth_year ? `<span class="small mut">, ${new Date().getFullYear() - b.child_birth_year} ans</span>` : ''}<div class="small mut">${b.focus_surah ? esc(surah(b.focus_surah).name) + ' · ' : ''}${esc(relative(b.starts_at))}</div></div></div>
           <a class="btn sm" href="#/classe/${b.id}">Ouvrir</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Ajoutez des disponibilités pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes disponibilités</a>')}
     </div>
     <div class="stack">
@@ -57,8 +57,8 @@ export default async function teacher(el, ctx) {
       </div>
       <div class="card">
         <h3>Mes élèves</h3>
-        <div class="list">${students.length ? students.map(b => `<div class="row between"><div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b><div class="small mut">Famille ${esc((b.parent_name || '').split(' ').slice(-1)[0])}${b.parent_tz ? ' · ' + esc(b.parent_tz.split('/')[1]?.replace('_', ' ')) : ''}</div></div></div><button class="btn ghost sm" data-prog="${b.child_id}">Progression</button></div>`).join('') : '<p class="mut">Pas encore d\'élève.</p>'}</div>
-        <p class="small mut" style="margin-top:10px">Pour la sécurité des enfants, les échanges passent par les comptes-rendus aux parents. Il n'y a pas de messagerie directe avec les élèves.</p>
+        <div class="list">${students.length ? students.map(b => `<div class="row between"><div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b><div class="small mut">${b.child_is_adult ? 'Élève adulte' : 'Famille ' + esc((b.parent_name || '').split(' ').slice(-1)[0])}${b.parent_tz ? ' · ' + esc(b.parent_tz.split('/')[1]?.replace('_', ' ')) : ''}</div></div></div><button class="btn ghost sm" data-prog="${b.child_id}">Progression</button></div>`).join('') : '<p class="mut">Pas encore d\'élève.</p>'}</div>
+        <p class="small mut" style="margin-top:10px">Pour la sécurité des enfants, les échanges passent par les comptes-rendus aux parents. Il n'y a pas de messagerie directe avec les enfants ; les élèves adultes reçoivent vos retours de la même façon.</p>
       </div>
     </div>
   </div>`;

@@ -15,7 +15,7 @@ export const CONFIG = {
   RECORDING: false,
 
   // Liens de paiement Stripe (Payment Links) pour chaque formule. Vides = paiement simulé.
-  STRIPE_LINKS: { decouverte: '', regulier: '', hifz: '' },
+  STRIPE_LINKS: { decouverte: '', regulier: '', hifz: '', adulte_essentiel: '', adulte_regulier: '', adulte_intensif: '' },
 
   QURAN_API: 'https://api.alquran.cloud/v1',
   AUDIO_BASE: 'https://everyayah.com/data',
@@ -29,6 +29,21 @@ export const PLANS = [
   { id: 'decouverte', name: 'Découverte', price: 45, perWeek: 2, desc: '2 cours par semaine, idéal pour démarrer' },
   { id: 'regulier', name: 'Régulier', price: 65, perWeek: 3, desc: '3 cours par semaine, le rythme recommandé' },
   { id: 'hifz', name: 'Hifz intensif', price: 95, perWeek: 5, desc: '5 cours par semaine pour la mémorisation' }
+];
+
+export const PLANS_ADULT = [
+  { id: 'adulte_essentiel', name: 'Essentiel', price: 49, perWeek: 2, desc: '2 cours par semaine, en soirée ou le week-end' },
+  { id: 'adulte_regulier', name: 'Régulier', price: 69, perWeek: 3, desc: '3 cours par semaine pour progresser vite' },
+  { id: 'adulte_intensif', name: 'Intensif', price: 99, perWeek: 5, desc: '5 cours par semaine, idéal pour le hifz ou l\'ijaza' }
+];
+
+// Parcours proposés aux adultes
+export const GOALS = [
+  { id: 'lecture', name: 'Apprendre à lire le Coran', desc: 'De l\'alphabet arabe à une lecture fluide, avec la qaïda nourania.' },
+  { id: 'tajwid', name: 'Perfectionner sa récitation', desc: 'Les règles du tajwid appliquées verset par verset avec votre enseignant.' },
+  { id: 'amma', name: 'Mémoriser le Juz Amma', desc: 'Les 37 sourates courtes récitées dans la prière.' },
+  { id: 'essentielles', name: 'Les sourates essentielles', desc: 'Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi\'a, Al-Mulk, As-Sajda et les dernières sourates.' },
+  { id: 'ijaza', name: 'Viser une ijaza', desc: 'Mémorisation complète et récitation validée par un enseignant habilité.' }
 ];
 
 export const isDemo = () => !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY;

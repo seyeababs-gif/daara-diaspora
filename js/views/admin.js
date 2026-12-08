@@ -17,7 +17,7 @@ export default async function admin(el, ctx) {
   <div class="page-head"><div><h2>Administration</h2><p class="mut">Vue d'ensemble de la plateforme.</p></div></div>
   <div class="grid g4" style="margin-bottom:16px">
     <div class="card stat"><b>${stats.families}</b><span>familles</span></div>
-    <div class="card stat"><b>${stats.children}</b><span>enfants inscrits</span></div>
+    <div class="card stat"><b>${stats.children}</b><span>enfants · ${stats.adults || 0} adultes</span></div>
     <div class="card stat"><b>${stats.teachers}</b><span>enseignants vérifiés</span></div>
     <div class="card stat"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
   </div>

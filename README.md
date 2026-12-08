@@ -12,6 +12,13 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 - Formules d'abonnement (paiement via Stripe Payment Links)
 - Signalement d'un problème à l'équipe
 
+**Pour les adultes**
+- Compte « élève adulte » : l'adulte s'inscrit et réserve pour lui-même
+- Cinq parcours : apprendre à lire, perfectionner son tajwid, mémoriser le Juz Amma, les sourates essentielles (Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi'a, Al-Mulk…), viser une ijaza
+- Tableau de bord sobre : avancement du parcours, révisions, retours de l'enseignant, exercices
+- Formules dédiées, filtre « cours pour adultes » et choix d'un enseignant ou d'une enseignante
+- Les enseignants indiquent s'ils enseignent aux enfants, aux adultes ou aux deux
+
 **La classe virtuelle**
 - Visioconférence Jitsi intégrée à la page
 - Mushaf partagé en temps réel : l'enseignant montre le verset, l'écran de l'enfant suit
@@ -43,7 +50,7 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 
 ## Essayer tout de suite (mode démonstration)
 
-Sans configuration, l'application tourne en mode démonstration : les données d'exemple sont stockées dans le navigateur. Sur la page de connexion, les boutons « Parent », « Enseignant » et « Administrateur » ouvrent chaque espace.
+Sans configuration, l'application tourne en mode démonstration : les données d'exemple sont stockées dans le navigateur. Sur la page de connexion, les boutons « Parent », « Élève adulte », « Enseignant » et « Administrateur » ouvrent chaque espace.
 
 En local :
 
@@ -65,7 +72,7 @@ Netlify, Vercel ou Cloudflare Pages fonctionnent aussi : publiez simplement le d
 ## Passer en production avec Supabase
 
 1. Créez un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, exécutez `supabase/migrations/0001_init.sql` (tables, sécurité, stockage, temps réel).
+2. Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_init.sql` (tables, sécurité, stockage, temps réel) puis `0002_adults.sql` (élèves adultes).
 3. Dans **Authentication → URL Configuration**, ajoutez l'adresse de votre site.
 4. Dans `js/config.js`, renseignez `SUPABASE_URL` et `SUPABASE_ANON_KEY` (la clé publique « anon », jamais la clé `service_role`).
 5. Créez votre compte, puis faites-vous administrateur dans le SQL Editor :
@@ -113,3 +120,4 @@ sw.js, manifest          application installable sur téléphone (PWA)
 - Webhook Stripe pour activer automatiquement les abonnements
 - Traduction de l'interface en anglais et en wolof
 - Application mobile (la PWA s'installe déjà depuis le navigateur)
+- Cours en petit groupe pour les adultes (plusieurs élèves par séance, tarif réduit)

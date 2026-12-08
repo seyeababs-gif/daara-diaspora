@@ -2,10 +2,11 @@
 import { $, esc, toast } from '../lib/dom.js';
 import { TIMEZONES, guessTz } from '../lib/time.js';
 import { HOME } from '../main.js';
+import { GOALS } from '../config.js';
 
 export default async function auth(el, ctx, params, name) {
   let mode = name === 'inscription' ? 'up' : 'in';
-  let role = params[0] === 'enseignant' ? 'teacher' : 'parent';
+  let role = params[0] === 'enseignant' ? 'teacher' : params[0] === 'adulte' ? 'student' : 'parent';
   const demo = ctx.api.mode === 'demo';
 
   const after = async () => {
@@ -20,6 +21,7 @@ export default async function auth(el, ctx, params, name) {
         <h3>Essayer sans compte</h3><p class="mut small">Découvrez chaque espace avec des données d'exemple.</p>
         <div class="demo-roles">
           <button data-demo="parent">Parent<small>Fatou, à Paris</small></button>
+          <button data-demo="student">Élève adulte<small>Khadija, à Montréal</small></button>
           <button data-demo="teacher">Enseignant<small>Oustaz Ibrahima</small></button>
           <button data-demo="admin">Administrateur<small>Équipe Daara</small></button>
         </div></div>` : ''}
@@ -31,8 +33,9 @@ export default async function auth(el, ctx, params, name) {
         <form id="f" novalidate>
           ${mode === 'up' ? `
             <label class="f">Je suis</label>
-            <div class="seg"><button type="button" class="${role === 'parent' ? 'on' : ''}" data-role="parent">Un parent</button><button type="button" class="${role === 'teacher' ? 'on' : ''}" data-role="teacher">Un enseignant</button></div>
+            <div class="seg"><button type="button" class="${role === 'parent' ? 'on' : ''}" data-role="parent">Un parent</button><button type="button" class="${role === 'student' ? 'on' : ''}" data-role="student">Un adulte qui apprend</button><button type="button" class="${role === 'teacher' ? 'on' : ''}" data-role="teacher">Un enseignant</button></div>
             <label class="f" for="fn">Nom complet</label><input id="fn" autocomplete="name" required>
+            ${role === 'student' ? `<label class="f" for="goal">Mon objectif</label><select id="goal">${GOALS.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select>` : ''}
             <label class="f" for="tz">${role === 'teacher' ? 'Fuseau horaire' : 'Vous habitez'}</label>
             <select id="tz">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === (role === 'teacher' ? 'Africa/Dakar' : guessTz()) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
           <label class="f" for="em">E-mail</label><input id="em" type="email" autocomplete="email" required ${demo && mode === 'in' ? 'placeholder="parent@demo.sn"' : ''}>
@@ -62,7 +65,7 @@ export default async function auth(el, ctx, params, name) {
       if (mode === 'in') { await ctx.api.signIn(email, password); return after(); }
       const full_name = $('#fn').value.trim();
       if (full_name.length < 2) throw new Error('Indiquez votre nom.');
-      const r = await ctx.api.signUp({ email, password, full_name, role, timezone: $('#tz').value });
+      const r = await ctx.api.signUp({ email, password, full_name, role, timezone: $('#tz').value, goal: $('#goal')?.value });
       if (r.needsConfirmation) { el.innerHTML = `<div class="auth card" style="margin-top:12px;text-align:center"><h3>Vérifiez votre boîte mail</h3><p class="mut">Nous avons envoyé un lien de confirmation à ${esc(email)}.</p></div>`; return; }
       toast('Compte créé. Bienvenue !', 'good'); after();
     } catch (x) { err.textContent = x.message; btn.disabled = false; }

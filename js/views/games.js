@@ -18,9 +18,9 @@ export default async function games(el, ctx, params) {
   try { ayahs = await getSurahText(n); }
   catch (e) { n = OFFLINE_SURAHS.includes(n) ? n : 112; ayahs = await getSurahText(n); toast('Hors connexion : on joue avec ' + surah(n).name + '.'); }
 
-  el.className = 'wrap kids-mode';
+  el.className = ctx.me.role === 'student' ? 'wrap' : 'wrap kids-mode';
   el.innerHTML = `<div class="play">
-    <div class="row between" style="margin-bottom:14px"><a class="btn ghost sm" href="#/enfant">← Mon espace</a>
+    <div class="row between" style="margin-bottom:14px"><a class="btn ghost sm" href="#/${ctx.me.role === 'student' ? 'eleve' : 'enfant'}">← Mon espace</a>
       <select id="pick" style="width:auto" aria-label="Sourate">${choices.map(x => `<option value="${x}" ${x === n ? 'selected' : ''}>${esc(surah(x).name)}</option>`).join('')}</select></div>
     <div class="card" style="background:${game.color};color:#fff;border:0"><h2 style="margin:0">${esc(game.title)}</h2><p style="margin:4px 0 0;opacity:.9">${esc(game.desc)}</p></div>
     <div class="card" id="g" style="margin-top:14px"></div></div>`;
@@ -31,7 +31,7 @@ export default async function games(el, ctx, params) {
     confetti();
     const r = await api.bump(kid.id, { stars, ...extra });
     setQuest(kid.id, quest);
-    toast(`+${stars} étoiles ! Tu en as ${r.stars}.`, 'good');
+    toast(ctx.me.role === 'student' ? 'Exercice réussi. Bravo !' : `+${stars} étoiles ! Tu en as ${r.stars}.`, 'good');
   };
 
   // ---------- Écoute et répète ----------

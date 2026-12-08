@@ -36,7 +36,7 @@ export default async function classroom(el, ctx, params) {
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>Classe de ${esc(b.child_name)}</h2>
+  <div class="page-head"><div><h2>${me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${b.child_is_adult && me.role !== 'student' ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
     <p class="mut">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}${tz !== DAKAR ? ` (${esc(fTime(b.starts_at, DAKAR))} à Dakar)` : ''} · avec ${esc(b.teacher_name)}</p></div>
     <span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span></div>
   <div class="room">
@@ -78,22 +78,22 @@ export default async function classroom(el, ctx, params) {
           <div class="vid">${avatar(b.child_name, b.child_color || '#e0a526', 64)}<b>${esc(b.child_name)}</b></div>
         </div>
         <button class="btn block" id="join" style="margin-top:10px">Démarrer la visio</button></div>
-        <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? 'Le parent peut rejoindre à tout moment.' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
+        <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
       </div>
       <div class="card row between">
         <div><div class="small mut">Durée</div><div class="timer" id="timer">00:00</div></div>
         <button class="btn ghost" id="tbtn">Démarrer</button>
       </div>
       ${isTeacher ? `<div class="card">
-        <h3>Compte-rendu aux parents</h3>
+        <h3>${b.child_is_adult ? 'Retour à l\'élève' : 'Compte-rendu aux parents'}</h3>
         <label class="f" for="rb">Ce qui a été travaillé</label><textarea id="rb" rows="4" placeholder="Points forts, difficultés, conseils…"></textarea>
         <label class="f" for="rh">Devoirs pour la prochaine séance</label><textarea id="rh" rows="2"></textarea>
-        <label class="f">Ambiance de la séance</label>
+        <label class="f">${b.child_is_adult ? 'Bilan de la séance' : 'Ambiance de la séance'}</label>
         <div class="seg" id="mood"><button type="button" data-m="3" class="on">Excellente</button><button type="button" data-m="2">Bonne</button><button type="button" data-m="1">Difficile</button></div>
         <label class="f" for="rs">Sourate travaillée</label>
         <select id="rs"><option value="learning">En cours d'apprentissage</option><option value="memorized">Mémorisée, à mettre en révision</option><option value="none">Ne pas changer la progression</option></select>
         <button class="btn block" id="finish" style="margin-top:14px">Envoyer et terminer le cours</button>
-      </div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`}
+      </div>` : (me.role === 'student' ? `<div class="card"><h3>Entre deux cours</h3><p class="small mut">Enregistrez votre récitation : votre enseignant l'écoute et vous répond.</p><a class="btn soft block" href="#/jeu/enregistre/${S.surah}">M'enregistrer</a></div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`)}
     </div>
   </div>`;
 
@@ -104,7 +104,7 @@ export default async function classroom(el, ctx, params) {
     $sur.value = S.surah;
     $('#mushaf', el).innerHTML = '<div class="spinner"></div>';
     try { S.ayahs = await getSurahText(S.surah); }
-    catch (e) { $('#mushaf', el).innerHTML = `<p class="mut" style="font-family:Outfit;direction:ltr;font-size:16px">Le texte de cette sourate n'a pas pu être chargé (connexion). Disponibles hors ligne : ${OFFLINE_SURAHS.map(n => surah(n).name).join(', ')}.</p>`; S.ayahs = []; return; }
+    catch (e) { $('#mushaf', el).innerHTML = `<p class="mut" style="font:16px/1.5 Outfit,system-ui,sans-serif;direction:ltr;text-align:left">Le texte de cette sourate n'a pas pu être chargé (connexion). Disponibles hors ligne : ${OFFLINE_SURAHS.map(n => surah(n).name).join(', ')}.</p>`; S.ayahs = []; return; }
     const ev = await api.evaluations(b.child_id, S.surah);
     S.evals = Object.fromEntries(ev.map(x => [x.ayah - 1, x.grade]));
     S.cur = Math.min(S.cur, S.ayahs.length - 1);
@@ -155,7 +155,7 @@ export default async function classroom(el, ctx, params) {
     $('#mood', el).addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (!m) return; el.querySelectorAll('#mood button').forEach(x => x.classList.toggle('on', x === m)); });
     $('#finish', el).onclick = async () => {
       const body = $('#rb', el).value.trim();
-      if (!body) { $('#rb', el).focus(); return toast('Écrivez quelques mots pour les parents.'); }
+      if (!body) { $('#rb', el).focus(); return toast(b.child_is_adult ? 'Écrivez quelques mots pour l\'élève.' : 'Écrivez quelques mots pour les parents.'); }
       const btn = $('#finish', el); btn.disabled = true;
       try {
         await api.addReport({ child_id: b.child_id, booking_id: b.id, body, homework: $('#rh', el).value.trim(), mood: +(el.querySelector('#mood .on')?.dataset.m || 2) });

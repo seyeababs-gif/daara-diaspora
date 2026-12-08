@@ -25,7 +25,7 @@ export default async function progress(el, ctx) {
     const tile = n => { const m = memo[n], s = surah(n); return `<button class="tile ${m?.state || ''} ${m && isDue(m, now) ? 'due' : ''}" data-s="${n}" aria-label="${esc(s.name)}"><span class="n">${n}</span><span class="ar">${s.ar}</span>${esc(s.name)}</button>`; };
 
     el.innerHTML = `
-    <div class="page-head"><div><h2>Progression de ${esc(kid.first_name)}</h2><p class="mut">${mem.length} sourates mémorisées · ${ayahsDone} versets sur ${TOTAL_AYAHS}</p></div>
+    <div class="page-head"><div><h2>${ctx.me.role === 'student' ? 'Ma progression' : 'Progression de ' + esc(kid.first_name)}</h2><p class="mut">${mem.length} sourates mémorisées · ${ayahsDone} versets sur ${TOTAL_AYAHS}</p></div>
       ${kids.length > 1 ? `<div class="kids-tabs" style="margin:0">${kids.map(k => `<button class="kid-tab ${k.id === kid.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}</div>
     <div class="prog">
       <div class="stack">

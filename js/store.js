@@ -17,25 +17,27 @@ function nextStreak(r) {
 /* =====================================================================
    Mode démo
    ===================================================================== */
-const DKEY = 'daara.demo.v2', SKEY = 'daara.demo.session';
+const DKEY = 'daara.demo.v3', SKEY = 'daara.demo.session';
 
 function seed() {
   const now = Date.now(), H = 36e5;
   const P = { id: 'u-parent', role: 'parent', full_name: 'Fatou Seck', timezone: 'Europe/Paris', country: 'France', email: 'parent@demo.sn' };
+  const ST = { id: 'u-student', role: 'student', full_name: 'Khadija Ndiaye', timezone: 'America/Toronto', country: 'Canada', email: 'adulte@demo.sn' };
   const A = { id: 'u-admin', role: 'admin', full_name: 'Équipe Daara', timezone: 'Africa/Dakar', email: 'admin@demo.sn' };
   const T = [
     { id: 'u-t1', name: 'Oustaz Ibrahima Diop', city: 'Thiès', color: '#0e4d3c', gender: 'm', ijaza: true, exp: 14, spec: ['hifz', 'tajwid'], lang: ['Français', 'Wolof', 'Arabe'], bio: 'Hafiz, ijaza en lecture Warch. Patient avec les enfants de 8 à 14 ans, spécialiste de la révision régulière.', slots: [[1, 17], [1, 18], [3, 17], [3, 18], [5, 17], [6, 10], [6, 11]] },
-    { id: 'u-t2', name: 'Sokhna Aminata Fall', city: 'Dakar', color: '#c8553d', gender: 'f', ijaza: false, exp: 8, spec: ['qaida', 'lecture'], lang: ['Français', 'Wolof'], bio: 'Spécialiste des tout-petits : alphabet arabe, qaïda nourania et premières sourates, avec beaucoup de jeux.', slots: [[2, 16], [2, 17], [4, 16], [4, 17], [6, 9], [6, 10], [0, 10]] },
-    { id: 'u-t3', name: 'Oustaz Cheikh Sow', city: 'Saint-Louis', color: '#6b4fa0', gender: 'm', ijaza: true, exp: 11, spec: ['tajwid', 'lecture'], lang: ['Français', 'Pulaar', 'Anglais'], bio: 'Enseigne aussi en anglais pour les familles installées aux États-Unis et au Royaume-Uni.', slots: [[1, 21], [2, 21], [3, 22], [4, 21], [6, 15], [0, 15]] },
-    { id: 'u-t4', name: 'Sokhna Mariama Ba', city: 'Touba', color: '#2c6e91', gender: 'f', ijaza: true, exp: 19, spec: ['hifz', 'qaida'], lang: ['Wolof', 'Arabe', 'Français'], bio: 'Hafiza formée au daara. Programme de mémorisation progressif, très attentive à la prononciation.', slots: [[1, 9], [3, 9], [5, 17], [0, 9], [0, 10]] },
+    { id: 'u-t2', name: 'Sokhna Aminata Fall', city: 'Dakar', color: '#c8553d', gender: 'f', ijaza: false, exp: 8, spec: ['qaida', 'lecture'], lang: ['Français', 'Wolof'], kidsOnly: true, bio: 'Spécialiste des tout-petits : alphabet arabe, qaïda nourania et premières sourates, avec beaucoup de jeux.', slots: [[2, 16], [2, 17], [4, 16], [4, 17], [6, 9], [6, 10], [0, 10]] },
+    { id: 'u-t3', name: 'Oustaz Cheikh Sow', city: 'Saint-Louis', color: '#6b4fa0', gender: 'm', ijaza: true, exp: 11, spec: ['tajwid', 'lecture'], lang: ['Français', 'Pulaar', 'Anglais'], bio: 'Enseigne aussi en anglais. Accompagne beaucoup d\'adultes qui apprennent à lire ou perfectionnent leur tajwid, en soirée.', slots: [[1, 21], [2, 21], [3, 22], [4, 21], [6, 15], [0, 15]] },
+    { id: 'u-t4', name: 'Sokhna Mariama Ba', city: 'Touba', color: '#2c6e91', gender: 'f', ijaza: true, exp: 19, spec: ['hifz', 'qaida'], lang: ['Wolof', 'Arabe', 'Français'], bio: 'Hafiza formée au daara. Programme de mémorisation progressif, très attentive à la prononciation. Enseigne aux enfants et aux femmes adultes.', slots: [[1, 9], [3, 9], [5, 17], [0, 9], [0, 10]] },
     { id: 'u-t5', name: 'Oustaz Modou Faye', city: 'Kaolack', color: '#8a5a2b', gender: 'm', ijaza: false, exp: 5, spec: ['lecture'], lang: ['Wolof', 'Français'], bio: 'Jeune enseignant, candidature en cours de vérification.', slots: [[2, 18]], pending: true }
   ];
-  const profiles = [P, A, ...T.map(t => ({ id: t.id, role: 'teacher', full_name: t.name, timezone: 'Africa/Dakar', country: 'Sénégal', email: t.id.slice(2) + '@demo.sn' }))];
-  const teachers = T.map(t => ({ id: t.id, city: t.city, bio: t.bio, specialties: t.spec, languages: t.lang, years_experience: t.exp, gender: t.gender, ijaza: t.ijaza, verified: !t.pending, verified_at: t.pending ? null : now - 90 * DAY, payout_method: 'wave', payout_account: '+221 77 000 00 00', color: t.color }));
+  const profiles = [P, ST, A, ...T.map(t => ({ id: t.id, role: 'teacher', full_name: t.name, timezone: 'Africa/Dakar', country: 'Sénégal', email: t.id.slice(2) + '@demo.sn' }))];
+  const teachers = T.map(t => ({ id: t.id, city: t.city, bio: t.bio, specialties: t.spec, languages: t.lang, years_experience: t.exp, gender: t.gender, ijaza: t.ijaza, teaches_children: true, teaches_adults: !t.kidsOnly, verified: !t.pending, verified_at: t.pending ? null : now - 90 * DAY, payout_method: 'wave', payout_account: '+221 77 000 00 00', color: t.color }));
   const availability = T.flatMap(t => t.slots.map(([w, h]) => ({ id: uid(), teacher_id: t.id, weekday: w, start_minute_utc: h * 60 })));
   const children = [
     { id: 'c-aicha', parent_id: P.id, first_name: 'Aïcha', birth_year: 2017, avatar_color: '#e0a526', level: 'debutant' },
-    { id: 'c-moussa', parent_id: P.id, first_name: 'Moussa', birth_year: 2014, avatar_color: '#3fb48f', level: 'hifz' }
+    { id: 'c-moussa', parent_id: P.id, first_name: 'Moussa', birth_year: 2014, avatar_color: '#3fb48f', level: 'hifz' },
+    { id: 'c-khadija', parent_id: ST.id, first_name: 'Khadija', birth_year: 1991, avatar_color: '#2c6e91', level: 'lecture', is_adult: true, goal: 'essentielles' }
   ];
   // Cours passés (pour l'historique et les revenus) et à venir
   const slotAt = (daysFromNow, hourUtc) => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.getTime() + daysFromNow * DAY + hourUtc * H; };
@@ -43,23 +45,28 @@ function seed() {
   for (let i = 1; i <= 16; i++) bookings.push({ id: uid(), teacher_id: i % 2 ? 'u-t2' : 'u-t1', child_id: i % 2 ? 'c-aicha' : 'c-moussa', parent_id: P.id, starts_at: slotAt(-i * 2, 17), duration_min: 45, status: 'done', room: uid().slice(0, 12) });
   bookings.push({ id: uid(), teacher_id: 'u-t2', child_id: 'c-aicha', parent_id: P.id, starts_at: slotAt(1, 16), duration_min: 45, status: 'booked', room: 'a1b2c3d4e5', focus_surah: 1 });
   bookings.push({ id: uid(), teacher_id: 'u-t1', child_id: 'c-moussa', parent_id: P.id, starts_at: slotAt(2, 17), duration_min: 45, status: 'booked', room: 'f6g7h8i9j0', focus_surah: 89 });
+  for (let i = 1; i <= 6; i++) bookings.push({ id: uid(), teacher_id: 'u-t3', child_id: 'c-khadija', parent_id: ST.id, starts_at: slotAt(-i * 3, 22), duration_min: 45, status: 'done', room: uid().slice(0, 12) });
+  bookings.push({ id: uid(), teacher_id: 'u-t3', child_id: 'c-khadija', parent_id: ST.id, starts_at: slotAt(2, 21), duration_min: 45, status: 'booked', room: 'k1h2d3j4a5', focus_surah: 67 });
   const memo = [];
   const mm = (c, s, state, dueIn, reps = 2) => memo.push({ child_id: c, surah: s, state, ease: 2.5, interval_days: 5, reps, last_reviewed_at: now - 5 * DAY, due_at: now + dueIn * DAY });
   mm('c-aicha', 114, 'memorized', -1); mm('c-aicha', 113, 'memorized', 2); mm('c-aicha', 112, 'memorized', -3); mm('c-aicha', 1, 'learning', 0, 0);
   for (let s = 99; s <= 114; s++) mm('c-moussa', s, 'memorized', ((s * 7) % 11) - 4, 3);
-  mm('c-moussa', 1, 'memorized', 6, 4); mm('c-moussa', 89, 'learning', 0, 0); mm('c-moussa', 93, 'memorized', -9);
+  mm('c-moussa', 1, 'memorized', 6, 4);
+  [1, 112, 113, 114, 108, 103].forEach((s, i) => mm('c-khadija', s, 'memorized', i - 2, 3)); mm('c-khadija', 67, 'learning', 0, 0); mm('c-moussa', 89, 'learning', 0, 0); mm('c-moussa', 93, 'memorized', -9);
   const reports = [
     { id: uid(), child_id: 'c-aicha', teacher_id: 'u-t2', body: "Très bonne séance. Aïcha récite Al-Ikhlas sans faute. On travaille maintenant le ص et le ض dans Al-Fatiha, elle progresse vite.", homework: 'Réciter Al-Fatiha 3 fois par jour avec l\'audio du mode enseignant.', mood: 3, created_at: now - 2 * DAY },
     { id: uid(), child_id: 'c-moussa', teacher_id: 'u-t1', body: "Al-Fajr, versets 1 à 14 acquis. Attention aux prolongations (madd) au verset 9. Moussa est concentré et motivé.", homework: 'Versets 15 à 22 d\'Al-Fajr, et révision d\'Ad-Duha.', mood: 3, created_at: now - DAY },
+    { id: uid(), child_id: 'c-khadija', teacher_id: 'u-t3', body: "Al-Mulk versets 1 à 8 : lecture fluide. Bon travail sur l'idgham. Il reste à stabiliser la qalqala aux versets 3 et 4.", homework: 'Écouter Al-Mulk 1 à 12 en mode enseignant et préparer les versets 9 à 12.', mood: 3, created_at: now - 3 * DAY },
     { id: uid(), child_id: 'c-moussa', teacher_id: 'u-t1', body: "Révision d'Ad-Duha : quelques hésitations au verset 6. À revoir avant la prochaine séance.", homework: '', mood: 2, created_at: now - 5 * DAY }
   ];
   const rewards = [
     { child_id: 'c-aicha', stars: 86, streak: 4, last_active: null, games_won: 6, reviews: 9, listened: 41 },
+    { child_id: 'c-khadija', stars: 128, streak: 6, last_active: null, games_won: 4, reviews: 22, listened: 160 },
     { child_id: 'c-moussa', stars: 342, streak: 12, last_active: null, games_won: 18, reviews: 47, listened: 220 }
   ];
   const evals = [1, 2, 3, 4].map(a => ({ id: uid(), child_id: 'c-aicha', teacher_id: 'u-t2', surah: 1, ayah: a, grade: a === 3 ? 'tajwid' : 'ok', created_at: now - 2 * DAY }));
   const payouts = [{ id: uid(), teacher_id: 'u-t1', amount_fcfa: 48000, sessions: 8, method: 'wave', status: 'paid', created_at: now - 30 * DAY, paid_at: now - 29 * DAY }];
-  return { profiles, teachers, availability, children, bookings, memo, reports, rewards, evals, payouts, recitations: [], safety: [], subscriptions: [{ parent_id: P.id, plan: 'regulier', status: 'active', current_period_end: now + 18 * DAY }] };
+  return { profiles, teachers, availability, children, bookings, memo, reports, rewards, evals, payouts, recitations: [], safety: [], subscriptions: [{ parent_id: P.id, plan: 'regulier', status: 'active', current_period_end: now + 18 * DAY }, { parent_id: ST.id, plan: 'adulte_regulier', status: 'active', current_period_end: now + 9 * DAY }] };
 }
 
 let D;
@@ -77,7 +84,7 @@ const prof = id => D.profiles.find(p => p.id === id);
 const teacherFull = t => ({ ...t, full_name: prof(t.id)?.full_name || '', availability: D.availability.filter(a => a.teacher_id === t.id) });
 const bookingFull = b => {
   const t = D.teachers.find(x => x.id === b.teacher_id), c = D.children.find(x => x.id === b.child_id), p = prof(b.parent_id);
-  return { ...b, teacher_name: prof(b.teacher_id)?.full_name, teacher_color: t?.color, child_name: c?.first_name, child_color: c?.avatar_color, child_birth_year: c?.birth_year, parent_name: p?.full_name, parent_tz: p?.timezone };
+  return { ...b, teacher_name: prof(b.teacher_id)?.full_name, teacher_color: t?.color, child_name: c?.first_name, child_is_adult: !!c?.is_adult, child_color: c?.avatar_color, child_birth_year: c?.birth_year, parent_name: p?.full_name, parent_tz: p?.timezone };
 };
 
 const demo = {
@@ -90,12 +97,16 @@ const demo = {
     if (!p) throw new Error('Compte de démonstration introuvable. Utilisez les boutons « Essayer en tant que ».');
     session = p.id; try { localStorage.setItem(SKEY, p.id); } catch (e) { /* */ } return p;
   },
-  async signUp({ email, full_name, role, timezone }) {
+  async signUp({ email, full_name, role, timezone, goal }) {
     if (D.profiles.some(p => p.email === email)) throw new Error('Cet e-mail est déjà utilisé.');
-    const p = { id: uid(), role: role === 'teacher' ? 'teacher' : 'parent', full_name, timezone, email: email.trim().toLowerCase() };
+    const p = { id: uid(), role: ['teacher', 'student'].includes(role) ? role : 'parent', full_name, timezone, email: email.trim().toLowerCase() };
     D.profiles.push(p);
-    if (p.role === 'teacher') D.teachers.push({ id: p.id, city: '', bio: '', specialties: [], languages: [], years_experience: 0, verified: false, payout_method: 'wave', color: '#0e4d3c' });
-    else D.subscriptions.push({ parent_id: p.id, plan: 'regulier', status: 'trialing' });
+    if (p.role === 'teacher') D.teachers.push({ id: p.id, city: '', bio: '', specialties: [], languages: [], years_experience: 0, teaches_children: true, teaches_adults: true, verified: false, payout_method: 'wave', color: '#0e4d3c' });
+    else if (p.role === 'student') {
+      const c = { id: uid(), parent_id: p.id, first_name: full_name.split(' ')[0] || 'Moi', is_adult: true, goal: goal || 'lecture', level: 'lecture', avatar_color: '#2c6e91' };
+      D.children.push(c); D.rewards.push({ child_id: c.id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 });
+      D.subscriptions.push({ parent_id: p.id, plan: 'adulte_regulier', status: 'trialing' });
+    } else D.subscriptions.push({ parent_id: p.id, plan: 'regulier', status: 'trialing' });
     persist(); session = p.id; try { localStorage.setItem(SKEY, p.id); } catch (e) { /* */ }
     return { needsConfirmation: false };
   },
@@ -104,7 +115,7 @@ const demo = {
   async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
 
   async children() { const me = prof(session); return D.children.filter(c => me.role === 'admin' || c.parent_id === session); },
-  async addChild(c) { const x = { id: uid(), parent_id: session, avatar_color: '#e0a526', level: 'debutant', ...c }; D.children.push(x); D.rewards.push({ child_id: x.id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }); persist(); return x; },
+  async addChild(c) { if (prof(session)?.role === 'student') throw new Error('Un compte élève adulte ne peut pas ajouter d\'enfant.'); const x = { id: uid(), parent_id: session, avatar_color: '#e0a526', level: 'debutant', ...c }; D.children.push(x); D.rewards.push({ child_id: x.id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }); persist(); return x; },
   async updateChild(id, patch) { Object.assign(D.children.find(c => c.id === id), patch); persist(); },
   async students() { const ids = new Set(D.bookings.filter(b => b.teacher_id === session && b.status !== 'cancelled').map(b => b.child_id)); return D.children.filter(c => ids.has(c.id)).map(c => ({ ...c, parent_name: prof(c.parent_id)?.full_name })); },
 
@@ -120,6 +131,8 @@ const demo = {
   async booking(id) { const b = D.bookings.find(x => x.id === id); return b ? bookingFull(b) : null; },
   async book({ teacher_id, child_id, starts_at, focus_surah }) {
     if (starts_at < Date.now() + 36e5) throw new Error('Ce créneau est trop proche, choisissez-en un autre.');
+    const tt = D.teachers.find(x => x.id === teacher_id), cc = D.children.find(x => x.id === child_id);
+    if (cc?.is_adult ? tt?.teaches_adults === false : tt?.teaches_children === false) throw new Error(cc?.is_adult ? 'Cet enseignant ne donne pas de cours aux adultes.' : 'Cet enseignant ne donne pas de cours aux enfants.');
     if (D.bookings.some(b => b.teacher_id === teacher_id && b.starts_at === starts_at && b.status !== 'cancelled')) throw new Error('Ce créneau vient d\'être réservé par une autre famille.');
     const b = { id: uid(), teacher_id, child_id, parent_id: session, starts_at, duration_min: CONFIG.SESSION_MINUTES, status: 'booked', room: uid().replace(/-/g, '').slice(0, 18), focus_surah };
     D.bookings.push(b); persist(); return bookingFull(b);
@@ -165,7 +178,7 @@ const demo = {
   async resolveSafety(id) { D.safety.find(s => s.id === id).resolved = true; persist(); },
   async adminStats() {
     const now = Date.now();
-    return { families: D.profiles.filter(p => p.role === 'parent').length, children: D.children.length, teachers: D.teachers.filter(t => t.verified).length, pending: D.teachers.filter(t => !t.verified).length,
+    return { families: D.profiles.filter(p => p.role === 'parent').length, adults: D.profiles.filter(p => p.role === 'student').length, children: D.children.filter(c => !c.is_adult).length, teachers: D.teachers.filter(t => t.verified).length, pending: D.teachers.filter(t => !t.verified).length,
       upcoming: D.bookings.filter(b => b.status === 'booked' && b.starts_at > now).length, done: D.bookings.filter(b => b.status === 'done').length,
       mrr: D.subscriptions.filter(s => s.status === 'active').length };
   },
@@ -201,8 +214,8 @@ const supa = {
     me_ = { ...p, email: user.email }; return me_;
   },
   async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); me_ = null; },
-  async signUp({ email, password, full_name, role, timezone }) {
-    const d = ok(await sb.auth.signUp({ email, password, options: { data: { full_name, role, timezone }, emailRedirectTo: location.origin + location.pathname } }));
+  async signUp({ email, password, full_name, role, timezone, goal }) {
+    const d = ok(await sb.auth.signUp({ email, password, options: { data: { full_name, role, timezone, goal }, emailRedirectTo: location.origin + location.pathname } }));
     return { needsConfirmation: !d.session };
   },
   async signOut() { await sb.auth.signOut(); me_ = null; },
@@ -226,8 +239,8 @@ const supa = {
   async setAvailability(list) { const m = await this.me(); ok(await sb.from('availability').delete().eq('teacher_id', m.id)); if (list.length) ok(await sb.from('availability').insert(list.map(a => ({ ...a, teacher_id: m.id })))); },
 
   async bookings() {
-    const rows = ok(await sb.from('bookings').select('*, children(first_name, avatar_color, birth_year), teachers(color, profiles(full_name)), parent:profiles!bookings_parent_id_fkey(full_name, timezone)').order('starts_at'));
-    return rows.map(b => ({ ...b, starts_at: ms(b.starts_at), teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name, child_color: b.children?.avatar_color, child_birth_year: b.children?.birth_year, parent_name: b.parent?.full_name, parent_tz: b.parent?.timezone }));
+    const rows = ok(await sb.from('bookings').select('*, children(first_name, avatar_color, birth_year, is_adult), teachers(color, profiles(full_name)), parent:profiles!bookings_parent_id_fkey(full_name, timezone)').order('starts_at'));
+    return rows.map(b => ({ ...b, starts_at: ms(b.starts_at), teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name, child_is_adult: !!b.children?.is_adult, child_color: b.children?.avatar_color, child_birth_year: b.children?.birth_year, parent_name: b.parent?.full_name, parent_tz: b.parent?.timezone }));
   },
   async booking(id) { return (await this.bookings()).find(b => b.id === id) || null; },
   async book({ teacher_id, child_id, starts_at, focus_surah }) {
@@ -289,7 +302,7 @@ const supa = {
   async resolveSafety(id) { ok(await sb.from('safety_reports').update({ resolved: true }).eq('id', id)); },
   async adminStats() {
     const c = async (t, f) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); if (f) q = f(q); const { count } = await q; return count || 0; };
-    return { families: await c('profiles', q => q.eq('role', 'parent')), children: await c('children'), teachers: await c('teachers', q => q.eq('verified', true)), pending: await c('teachers', q => q.eq('verified', false)),
+    return { families: await c('profiles', q => q.eq('role', 'parent')), adults: await c('profiles', q => q.eq('role', 'student')), children: await c('children', q => q.eq('is_adult', false)), teachers: await c('teachers', q => q.eq('verified', true)), pending: await c('teachers', q => q.eq('verified', false)),
       upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')), mrr: await c('subscriptions', q => q.eq('status', 'active')) };
   },
 

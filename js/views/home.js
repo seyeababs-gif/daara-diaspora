@@ -1,6 +1,6 @@
 // Page d'accueil publique.
 import { esc } from '../lib/dom.js';
-import { PLANS } from '../config.js';
+import { PLANS, PLANS_ADULT, GOALS } from '../config.js';
 
 const ic = {
   video: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg>',
@@ -25,6 +25,7 @@ const FAQ = [
   ["Quelle langue parlent les enseignants ?", "Le français et le wolof pour la plupart, certains aussi le pulaar, l'anglais ou l'arabe. Vous filtrez selon la langue de votre enfant."],
   ["Et le décalage horaire ?", "Le Sénégal est à l'heure GMT toute l'année : une ou deux heures d'écart avec l'Europe. Les créneaux s'affichent toujours à votre heure."],
   ["Comment sont choisis les enseignants ?", "Entretien, vérification de l'identité et des références, test de récitation et de pédagogie avec des enfants. Les enseignants avec une ijaza sont signalés."],
+  ["Et pour les adultes ?", "Oui. Un adulte crée son propre compte élève et choisit son parcours : apprendre à lire, perfectionner son tajwid, mémoriser le Juz Amma ou les sourates essentielles, ou viser une ijaza. Vous pouvez choisir un enseignant ou une enseignante, en soirée ou le week-end."],
   ["Puis-je arrêter quand je veux ?", "Oui, l'abonnement est sans engagement et se gère depuis votre compte."]
 ];
 
@@ -61,7 +62,7 @@ export default async function home(el, ctx) {
         <a class="btn acc" href="#/inscription">Commencer l'essai gratuit</a>
         <a class="btn ghost" href="#/enseignants" style="color:#fff;border-color:#ffffff55">Voir les enseignants</a>
       </div>
-      <p class="small" style="color:#bcd9cd;margin-top:16px">Premier cours offert · Sans engagement · Français, wolof, pulaar, anglais</p>
+      <p class="small" style="color:#bcd9cd;margin-top:16px">Premier cours offert · Sans engagement · Français, wolof, pulaar, anglais · <a href="#/inscription/adulte" style="color:#f4d27a">Aussi pour les adultes</a></p>
     </div>
     <div class="art">${heroArt()}</div>
   </div></section>
@@ -84,7 +85,18 @@ export default async function home(el, ctx) {
     </div>
   </div></section>
 
-  <section class="band"><div class="wrap">
+  <section class="band" id="adultes"><div class="wrap">
+    <div class="grid g2" style="align-items:center">
+      <div>
+        <h2>Vous êtes adulte ? Il n'est jamais trop tard.</h2>
+        <p class="mut" style="max-width:34em">Parents qui veulent accompagner leurs enfants, étudiants, nouveaux musulmans : apprenez à votre rythme, en tête-à-tête, avec un enseignant ou une enseignante du Sénégal. Cours en soirée et le week-end, sans jeu ni étoiles si vous préférez, avec le même suivi verset par verset.</p>
+        <div class="row" style="margin-top:14px"><a class="btn" href="#/inscription/adulte">Créer mon compte élève</a><span class="small mut">À partir de ${PLANS_ADULT[0].price} € par mois</span></div>
+      </div>
+      <div class="list card">${GOALS.map(g => `<div><b>${esc(g.name)}</b><div class="small mut">${esc(g.desc)}</div></div>`).join('')}</div>
+    </div>
+  </div></section>
+
+  <section class="band sand"><div class="wrap">
     <div class="row between"><h2 style="margin:0">Quelques enseignants</h2><a href="#/enseignants">Voir tous les enseignants →</a></div>
     <div class="grid g4" style="margin-top:18px">
       ${teachers.map(t => `<div class="card"><div class="row"><span class="avatar" style="--c:${esc(t.color)};--s:48px">${esc(t.full_name.split(' ').slice(-2).map(w => w[0]).join(''))}</span><div><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city)} · ${t.years_experience} ans</div></div></div><div class="chips" style="margin-top:10px">${t.ijaza ? '<span class="chip ok">Ijaza</span>' : ''}${t.languages.slice(0, 3).map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div></div>`).join('')}
@@ -92,15 +104,15 @@ export default async function home(el, ctx) {
     ${ctx.api.mode === 'demo' ? '<p class="small mut" style="margin-top:8px">Profils d\'exemple en mode démonstration.</p>' : ''}
   </div></section>
 
-  <section class="band sand"><div class="wrap">
+  <section class="band"><div class="wrap">
     <h2>Des formules simples</h2>
-    <p class="mut">Le premier cours est offert. L'enseignant reçoit une rémunération fixe par séance.</p>
+    <p class="mut">Le premier cours est offert. L'enseignant reçoit une rémunération fixe par séance. Formules pour enfants ci-dessous ; pour les adultes, de ${PLANS_ADULT[0].price} à ${PLANS_ADULT[2].price} € par mois.</p>
     <div class="grid g3" style="margin-top:18px">
       ${PLANS.map(p => `<div class="price ${p.id === 'regulier' ? 'on' : ''}"><b>${esc(p.name)}</b><span class="amt">${p.price} €<span class="small mut"> /mois</span></span><span class="mut">${esc(p.desc)}</span><a class="btn ${p.id === 'regulier' ? '' : 'ghost'}" href="#/inscription" style="margin-top:10px">Choisir</a></div>`).join('')}
     </div>
   </div></section>
 
-  <section class="band"><div class="wrap" style="max-width:820px">
+  <section class="band sand"><div class="wrap" style="max-width:820px">
     <h2>Questions fréquentes</h2>
     <div class="list" style="margin-top:12px">
       ${FAQ.map(([q, a]) => `<details><summary style="cursor:pointer;font-weight:600;min-height:32px">${esc(q)}</summary><p class="mut" style="margin-top:8px">${esc(a)}</p></details>`).join('')}

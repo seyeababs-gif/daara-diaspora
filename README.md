@@ -61,6 +61,10 @@ python3 -m http.server 8000
 
 Il n'y a aucune étape de compilation : HTML, CSS et JavaScript (modules ES) servis tels quels.
 
+## Mise en ligne sur Hostinger
+
+Voir le guide pas à pas : [DEPLOIEMENT-HOSTINGER.md](DEPLOIEMENT-HOSTINGER.md). Le fichier `.htaccess` fourni règle HTTPS, sécurité et cache.
+
 ## Mise en ligne avec GitHub Pages
 
 1. Dans le dépôt GitHub : **Settings → Pages → Source : GitHub Actions**.

@@ -81,7 +81,8 @@ async function route() {
     cleanup = (await mod.default(el, ctx, params, name)) || null;
   } catch (e) {
     console.error(e);
-    el.innerHTML = `<div class="card" style="margin-top:20px"><h3>Un problème est survenu</h3><p class="mut">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Recharger</button></div>`;
+    el.innerHTML = `<div class="card" style="margin-top:20px"><h3>Un problème est survenu</h3><p class="mut">${esc(e.message)}</p><button class="btn" id="reload">Recharger</button></div>`;
+    el.querySelector('#reload').addEventListener('click', () => location.reload());
   }
   window.scrollTo(0, 0);
 }

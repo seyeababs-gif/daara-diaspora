@@ -1,0 +1,17 @@
+// Service worker : l'application s'ouvre même sans connexion (texte et pages déjà visités).
+const V = 'daara-v1';
+const CORE = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'assets/icon.svg', 'js/main.js', 'js/config.js', 'js/store.js',
+  'js/lib/dom.js', 'js/lib/time.js', 'js/lib/srs.js', 'js/lib/rewards.js', 'js/data/surahs.js', 'js/data/quran.js',
+  ...['home', 'auth', 'parent', 'teachers', 'classroom', 'progress', 'kids', 'games', 'teacher', 'teacher-profile', 'admin', 'account'].map(v => `js/views/${v}.js`)];
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+  // Code de l'application : réseau d'abord (mises à jour), cache en secours.
+  if (u.origin === location.origin) {
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+  } else if (u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com') {
+    e.respondWith(caches.match(e.request).then(m => m || fetch(e.request).then(r => { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); return r; })));
+  }
+});

@@ -1,0 +1,201 @@
+// Classe virtuelle : visio, mushaf partagé en temps réel, évaluation verset par verset,
+// écoute d'un récitateur, compte-rendu et clôture du cours.
+import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
+import { fDay, fTime, DAKAR } from '../lib/time.js';
+import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
+import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS } from '../data/quran.js';
+import { schedule } from '../lib/srs.js';
+
+const GRADE = { ok: 'Maîtrisé', review: 'À revoir', tajwid: 'Erreur de tajwid' };
+
+export default async function classroom(el, ctx, params) {
+  const api = ctx.api, me = ctx.me, tz = ctx.tz;
+  let bookings = await api.bookings();
+  let b = params[0] ? bookings.find(x => x.id === params[0]) : null;
+  if (!b) {
+    const now = Date.now();
+    b = bookings.filter(x => x.status === 'booked' && x.starts_at + x.duration_min * 6e4 > now)[0];
+    if (!b) { el.innerHTML = `<div class="card" style="margin-top:20px">${empty('Aucun cours en vue', 'Réservez un cours pour ouvrir une salle de classe.', me.role === 'parent' ? '<a class="btn" href="#/enseignants">Réserver</a>' : '')}</div>`; return; }
+  }
+  const isTeacher = me.role === 'teacher' && b.teacher_id === me.id;
+  const memo = await api.memorization(b.child_id);
+  const learning = Object.values(memo).find(m => m.state === 'learning');
+  const S = {
+    surah: b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1,
+    cur: 0, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
+    reciter: localStorage.getItem('daara.reciter') || RECITERS[0].id, repeat: 3, playing: false, evals: {}, ayahs: []
+  };
+  const chan = api.classChannel(b.room, msg => {
+    if (isTeacher || !S.follow) return;
+    if (msg.evals) S.evals = msg.evals;
+    if (msg.surah !== S.surah) { S.surah = msg.surah; S.cur = msg.cur; S.hide = msg.hide; loadSurah(); }
+    else { S.cur = msg.cur; S.hide = msg.hide; drawMushaf(); }
+  });
+  const share = () => isTeacher && chan.send({ surah: S.surah, cur: S.cur, hide: S.hide });
+
+  const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
+
+  el.innerHTML = `
+  <div class="page-head"><div><h2>Classe de ${esc(b.child_name)}</h2>
+    <p class="mut">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}${tz !== DAKAR ? ` (${esc(fTime(b.starts_at, DAKAR))} à Dakar)` : ''} · avec ${esc(b.teacher_name)}</p></div>
+    <span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span></div>
+  <div class="room">
+    <div class="stack">
+      <div class="board">
+        <div class="board-top">
+          <select id="sur" aria-label="Sourate">${KIDS_PATH.map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('')}</select>
+          <div class="row">
+            <button class="btn ghost sm" id="hide" title="Masquer le texte pour réciter de mémoire">Masquer</button>
+            <button class="btn ghost sm" id="szm" aria-label="Réduire le texte">A−</button><button class="btn ghost sm" id="szp" aria-label="Agrandir le texte">A+</button>
+          </div>
+        </div>
+        <div class="basmala ar" id="basm"></div>
+        <div class="mushaf ar" id="mushaf" aria-live="polite"></div>
+      </div>
+      ${isTeacher ? `<div class="card">
+        <div class="row between"><h3 style="margin:0">Verset <span id="ayn"></span></h3><span class="small mut">Raccourcis : 1, 2, 3 pour noter · flèches pour avancer</span></div>
+        <div class="evbar" style="margin-top:10px">
+          <button class="btn" data-g="ok">Maîtrisé</button><button class="btn acc" data-g="review">À revoir</button>
+          <button class="btn danger" data-g="tajwid">Erreur de tajwid</button><button class="btn ghost" data-g="">Effacer</button>
+          <button class="btn ghost" id="prev" aria-label="Verset précédent">→</button><button class="btn ghost" id="next" aria-label="Verset suivant">←</button>
+        </div>
+        <p class="small mut" id="sum" style="margin:10px 0 0"></p></div>`
+      : `<div class="card"><div class="row between"><h3 style="margin:0">Écouter et répéter</h3>
+          <label class="row small"><input type="checkbox" id="follow" checked style="width:auto;min-height:0"> Suivre l'enseignant</label></div>
+        <div class="player" style="margin-top:10px">
+          <button class="btn" id="play">Écouter à partir du verset <span id="ayn"></span></button>
+          <select id="rec" style="width:auto" aria-label="Récitateur">${RECITERS.map(r => `<option value="${r.id}" ${r.id === S.reciter ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
+          <select id="rep" style="width:auto" aria-label="Répétitions">${[1, 3, 5, 7].map(n => `<option value="${n}" ${n === 3 ? 'selected' : ''}>${n} fois chaque verset</option>`).join('')}</select>
+        </div>
+        <div class="legend" style="margin-top:12px"><span><i style="background:#0e6b4f"></i>Maîtrisé</span><span><i style="background:#a86c00"></i>À revoir</span><span><i style="background:var(--red)"></i>Erreur de tajwid</span></div>
+        <p class="small mut" id="sum" style="margin:8px 0 0"></p></div>`}
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div id="video"><div class="vids">
+          <div class="vid">${ctx.CONFIG.RECORDING ? '<span class="rec">● Enregistré</span>' : ''}${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 64)}<b>${esc(b.teacher_name)}</b></div>
+          <div class="vid">${avatar(b.child_name, b.child_color || '#e0a526', 64)}<b>${esc(b.child_name)}</b></div>
+        </div>
+        <button class="btn block" id="join" style="margin-top:10px">Démarrer la visio</button></div>
+        <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? 'Le parent peut rejoindre à tout moment.' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
+      </div>
+      <div class="card row between">
+        <div><div class="small mut">Durée</div><div class="timer" id="timer">00:00</div></div>
+        <button class="btn ghost" id="tbtn">Démarrer</button>
+      </div>
+      ${isTeacher ? `<div class="card">
+        <h3>Compte-rendu aux parents</h3>
+        <label class="f" for="rb">Ce qui a été travaillé</label><textarea id="rb" rows="4" placeholder="Points forts, difficultés, conseils…"></textarea>
+        <label class="f" for="rh">Devoirs pour la prochaine séance</label><textarea id="rh" rows="2"></textarea>
+        <label class="f">Ambiance de la séance</label>
+        <div class="seg" id="mood"><button type="button" data-m="3" class="on">Excellente</button><button type="button" data-m="2">Bonne</button><button type="button" data-m="1">Difficile</button></div>
+        <label class="f" for="rs">Sourate travaillée</label>
+        <select id="rs"><option value="learning">En cours d'apprentissage</option><option value="memorized">Mémorisée, à mettre en révision</option><option value="none">Ne pas changer la progression</option></select>
+        <button class="btn block" id="finish" style="margin-top:14px">Envoyer et terminer le cours</button>
+      </div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`}
+    </div>
+  </div>`;
+
+  const $sur = $('#sur', el);
+  if (S.size) $('#mushaf', el).style.setProperty('--qsize', S.size + 'px');
+
+  async function loadSurah() {
+    $sur.value = S.surah;
+    $('#mushaf', el).innerHTML = '<div class="spinner"></div>';
+    try { S.ayahs = await getSurahText(S.surah); }
+    catch (e) { $('#mushaf', el).innerHTML = `<p class="mut" style="font-family:Outfit;direction:ltr;font-size:16px">Le texte de cette sourate n'a pas pu être chargé (connexion). Disponibles hors ligne : ${OFFLINE_SURAHS.map(n => surah(n).name).join(', ')}.</p>`; S.ayahs = []; return; }
+    const ev = await api.evaluations(b.child_id, S.surah);
+    S.evals = Object.fromEntries(ev.map(x => [x.ayah - 1, x.grade]));
+    S.cur = Math.min(S.cur, S.ayahs.length - 1);
+    $('#basm', el).textContent = S.surah !== 1 && S.surah !== 9 ? BASMALA : '';
+    drawMushaf();
+  }
+  function drawMushaf() {
+    $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${S.evals[i] || ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${a} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
+    $('#ayn', el).textContent = S.ayahs.length ? `${S.cur + 1} / ${S.ayahs.length}` : '';
+    $('#hide', el).textContent = S.hide ? 'Afficher' : 'Masquer';
+    const v = Object.values(S.evals), c = g => v.filter(x => x === g).length;
+    $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez un verset pour le montrer à l\'élève, puis notez-le.' : 'Les versets notés par l\'enseignant changent de couleur.');
+    el.querySelector('.ay.cur')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  const move = d => { if (!S.ayahs.length) return; S.cur = Math.max(0, Math.min(S.ayahs.length - 1, S.cur + d)); drawMushaf(); share(); };
+  async function grade(g) {
+    if (!S.ayahs.length) return;
+    if (g) S.evals[S.cur] = g; else delete S.evals[S.cur];
+    drawMushaf();
+    try { await api.setEvaluation({ child_id: b.child_id, surah: S.surah, ayah: S.cur + 1, grade: g || null, booking_id: b.id }); } catch (e) { toast(e.message, 'bad'); }
+    chan.send({ surah: S.surah, cur: S.cur, hide: S.hide, evals: S.evals });
+    if (g === 'ok' && S.cur < S.ayahs.length - 1) move(1);
+  }
+
+  // Lecture audio verset par verset avec répétitions
+  const audio = new Audio();
+  let playIdx = 0, playRep = 0;
+  function stop() { S.playing = false; audio.pause(); $('#play', el) && ($('#play', el).firstChild.textContent = 'Écouter à partir du verset '); el.querySelectorAll('.ay.playing').forEach(x => x.classList.remove('playing')); }
+  function playOne() {
+    if (!S.playing) return;
+    if (playIdx >= S.ayahs.length) { stop(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); toast('Bravo, sourate écoutée !', 'good'); return; }
+    el.querySelectorAll('.ay').forEach((x, i) => x.classList.toggle('playing', i === playIdx));
+    audio.src = audioUrl(S.reciter, S.surah, playIdx + 1);
+    audio.play().catch(() => { stop(); toast('Audio indisponible pour le moment.', 'bad'); });
+  }
+  audio.addEventListener('ended', () => { playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
+
+  $sur.addEventListener('change', () => { S.surah = +$sur.value; S.cur = 0; stop(); loadSurah().then(share); });
+  $('#hide', el).onclick = () => { S.hide = !S.hide; drawMushaf(); share(); };
+  const resize = d => { const cur = parseFloat(getComputedStyle($('#mushaf', el)).fontSize); S.size = Math.max(20, Math.min(64, cur + d)); $('#mushaf', el).style.setProperty('--qsize', S.size + 'px'); try { localStorage.setItem('daara.qsize', S.size); } catch (e) { /* */ } };
+  $('#szm', el).onclick = () => resize(-4); $('#szp', el).onclick = () => resize(4);
+  $('#mushaf', el).addEventListener('click', e => { const a = e.target.closest('.ay'); if (!a) return; S.cur = +a.dataset.i; drawMushaf(); share(); });
+  $('#mushaf', el).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const a = e.target.closest('.ay'); if (a) { e.preventDefault(); S.cur = +a.dataset.i; drawMushaf(); share(); } } });
+
+  if (isTeacher) {
+    el.querySelectorAll('[data-g]').forEach(x => (x.onclick = () => grade(x.dataset.g)));
+    $('#next', el).onclick = () => move(1); $('#prev', el).onclick = () => move(-1);
+    $('#mood', el).addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (!m) return; el.querySelectorAll('#mood button').forEach(x => x.classList.toggle('on', x === m)); });
+    $('#finish', el).onclick = async () => {
+      const body = $('#rb', el).value.trim();
+      if (!body) { $('#rb', el).focus(); return toast('Écrivez quelques mots pour les parents.'); }
+      const btn = $('#finish', el); btn.disabled = true;
+      try {
+        await api.addReport({ child_id: b.child_id, booking_id: b.id, body, homework: $('#rh', el).value.trim(), mood: +(el.querySelector('#mood .on')?.dataset.m || 2) });
+        const st = $('#rs', el).value, m = (await api.memorization(b.child_id))[S.surah] || {};
+        if (st === 'learning') await api.setMemo(b.child_id, S.surah, { ...m, state: 'learning' });
+        if (st === 'memorized') await api.setMemo(b.child_id, S.surah, schedule({ ...m, reps: 0 }, 5));
+        const oks = Object.values(S.evals).filter(g => g === 'ok').length;
+        await api.bump(b.child_id, { stars: 5 + oks });
+        await api.updateBooking(b.id, { status: 'done' });
+        confetti(); toast('Compte-rendu envoyé. Cours terminé.', 'good'); ctx.go('enseignant');
+      } catch (e) { btn.disabled = false; toast(e.message, 'bad'); }
+    };
+  } else {
+    $('#follow', el).onchange = e => { S.follow = e.target.checked; };
+    $('#rec', el).onchange = e => { S.reciter = e.target.value; try { localStorage.setItem('daara.reciter', S.reciter); } catch (x) { /* */ } };
+    $('#rep', el).onchange = e => { S.repeat = +e.target.value; };
+    $('#play', el).onclick = () => { if (S.playing) return stop(); S.playing = true; playIdx = S.cur; playRep = 0; $('#play', el).firstChild.textContent = 'Arrêter · verset '; playOne(); };
+  }
+
+  const onKey = e => {
+    if (!isTeacher || /input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.key === '1') grade('ok'); else if (e.key === '2') grade('review'); else if (e.key === '3') grade('tajwid');
+    else if (e.key === 'ArrowLeft') move(1); else if (e.key === 'ArrowRight') move(-1);
+  };
+  document.addEventListener('keydown', onKey);
+
+  $('#join', el).onclick = () => {
+    $('#video', el).innerHTML = `<iframe class="jitsi" src="${esc(jitsiUrl())}" allow="camera; microphone; fullscreen; display-capture; autoplay" title="Visioconférence"></iframe>
+      <div class="row between small" style="margin-top:8px"><span class="mut">Salle sécurisée ${esc(b.room.slice(0, 6))}…</span><a href="${esc(jitsiUrl())}" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a></div>`;
+    if (!tick) $('#tbtn', el).click();
+  };
+
+  let secs = 0, tick = null;
+  $('#tbtn', el).onclick = () => {
+    if (tick) { clearInterval(tick); tick = null; $('#tbtn', el).textContent = 'Reprendre'; return; }
+    tick = setInterval(() => { secs++; $('#timer', el).textContent = `${String(secs / 60 | 0).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`; if (secs === ctx.CONFIG.SESSION_MINUTES * 60) toast('Les 45 minutes sont écoulées.'); }, 1000);
+    $('#tbtn', el).textContent = 'Pause';
+  };
+
+  await loadSurah();
+  share();
+  return () => { chan.close(); stop(); clearInterval(tick); document.removeEventListener('keydown', onKey); };
+}

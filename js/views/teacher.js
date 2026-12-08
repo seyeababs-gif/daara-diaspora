@@ -1,0 +1,84 @@
+// Tableau de bord des enseignants (heure de Dakar, revenus en FCFA).
+import { $, esc, toast, modal, avatar, empty, confirmBox } from '../lib/dom.js';
+import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
+import { surah } from '../data/surahs.js';
+
+const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement bancaire' };
+const fcfa = n => n.toLocaleString('fr-FR') + ' FCFA';
+
+export default async function teacher(el, ctx) {
+  const api = ctx.api, rate = ctx.CONFIG.TEACHER_RATE_FCFA, now = Date.now();
+  const [t, bookings, recs, payouts] = await Promise.all([api.myTeacher(), api.bookings(), api.recitations(), api.payouts()]);
+  const mine = bookings.filter(b => b.teacher_id === ctx.me.id);
+  const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
+  const done = mine.filter(b => b.status === 'done');
+  const lastPayout = payouts.filter(p => p.status !== 'rejected').map(p => p.created_at).sort((a, b) => b - a)[0] || 0;
+  const unpaid = done.filter(b => b.starts_at > lastPayout);
+  const month = done.filter(b => new Date(b.starts_at).getMonth() === new Date().getMonth() && new Date(b.starts_at).getFullYear() === new Date().getFullYear());
+  const toReview = recs.filter(r => r.status === 'pending');
+  const students = [...new Map(mine.filter(b => b.status !== 'cancelled').map(b => [b.child_id, b])).values()];
+  const todayKey = fDay(now, DAKAR);
+  const groups = {};
+  upcoming.forEach(b => { const k = fDay(b.starts_at, DAKAR); (groups[k] = groups[k] || []).push(b); });
+
+  el.innerHTML = `
+  <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div>
+    <a class="btn ghost" href="#/profil-enseignant">Mes disponibilités</a></div>
+  ${t && !t.verified ? '<div class="notice" style="margin-bottom:16px"><b>Profil en cours de vérification.</b> Notre équipe va vous contacter pour l\'entretien. Vous serez visible des familles dès la validation. Complétez votre profil en attendant.</div>' : ''}
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card stat"><b>${upcoming.length}</b><span>séances à venir</span></div>
+    <div class="card stat"><b>${students.length}</b><span>élèves suivis</span></div>
+    <div class="card stat"><b>${toReview.length}</b><span>récitations à écouter</span></div>
+    <div class="card stat"><b>${month.length}</b><span>séances ce mois-ci</span></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Mon planning</h3>
+      ${upcoming.length ? Object.entries(groups).map(([d, list]) => `<div class="small mut" style="margin:12px 0 4px;font-weight:600">${d === todayKey ? 'Aujourd\'hui' : esc(d)}</div>
+        <div class="sched list">${list.map(b => `<div><span class="h">${esc(fTime(b.starts_at, DAKAR))}</span>
+          <div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b>${b.child_birth_year ? `<span class="small mut">, ${new Date().getFullYear() - b.child_birth_year} ans</span>` : ''}<div class="small mut">${b.focus_surah ? esc(surah(b.focus_surah).name) + ' · ' : ''}${esc(relative(b.starts_at))}</div></div></div>
+          <a class="btn sm" href="#/classe/${b.id}">Ouvrir</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Ajoutez des disponibilités pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes disponibilités</a>')}
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3>Revenus</h3>
+        <div class="money">${fcfa(unpaid.length * rate)}</div>
+        <div class="small mut">${unpaid.length} séance${unpaid.length > 1 ? 's' : ''} non encore versée${unpaid.length > 1 ? 's' : ''} · ${fcfa(rate)} par séance</div>
+        <div class="row" style="margin-top:12px">
+          <select id="pm" style="flex:1">${Object.entries(METHODS).map(([k, l]) => `<option value="${k}" ${t?.payout_method === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <button class="btn acc" id="payout" ${unpaid.length ? '' : 'disabled'}>Demander le versement</button>
+        </div>
+        ${payouts.length ? `<table style="margin-top:14px" class="stack-t"><thead><tr><th>Date</th><th>Mode</th><th class="num">Montant</th><th>Statut</th></tr></thead><tbody>${payouts.slice(0, 5).map(p => `<tr><td data-l="Date">${esc(fDay(p.created_at, DAKAR))}</td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${fcfa(p.amount_fcfa)}</td><td data-l="Statut"><span class="chip ${p.status === 'paid' ? 'ok' : 'warn'}">${p.status === 'paid' ? 'Versé' : 'Demandé'}</span></td></tr>`).join('')}</tbody></table>` : ''}
+      </div>
+      <div class="card">
+        <h3>Récitations à écouter</h3>
+        <div class="list">${toReview.length ? toReview.map(r => `<div><div class="row between"><b>${esc(r.child_name)}</b><span class="small mut">${r.surah ? esc(surah(r.surah).name) + ' · ' : ''}${esc(fDay(r.created_at, DAKAR))}</span></div>
+          <div class="row" style="margin-top:6px"><button class="btn soft sm" data-listen="${r.id}">Écouter</button><button class="btn sm" data-fb="${r.id}">Répondre</button></div><div data-audio="${r.id}"></div></div>`).join('') : '<p class="mut">Aucune récitation en attente.</p>'}</div>
+      </div>
+      <div class="card">
+        <h3>Mes élèves</h3>
+        <div class="list">${students.length ? students.map(b => `<div class="row between"><div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b><div class="small mut">Famille ${esc((b.parent_name || '').split(' ').slice(-1)[0])}${b.parent_tz ? ' · ' + esc(b.parent_tz.split('/')[1]?.replace('_', ' ')) : ''}</div></div></div><button class="btn ghost sm" data-prog="${b.child_id}">Progression</button></div>`).join('') : '<p class="mut">Pas encore d\'élève.</p>'}</div>
+        <p class="small mut" style="margin-top:10px">Pour la sécurité des enfants, les échanges passent par les comptes-rendus aux parents. Il n'y a pas de messagerie directe avec les élèves.</p>
+      </div>
+    </div>
+  </div>`;
+
+  el.addEventListener('click', async e => {
+    if (e.target.closest('#payout')) {
+      const method = $('#pm', el).value, amount = unpaid.length * rate;
+      if (!(await confirmBox('Demander le versement', `${fcfa(amount)} pour ${unpaid.length} séances, par ${METHODS[method]}${t?.payout_account ? ' au ' + t.payout_account : ''}.`, 'Confirmer'))) return;
+      await api.requestPayout({ amount_fcfa: amount, sessions: unpaid.length, method });
+      if (t && t.payout_method !== method) await api.updateMyTeacher({ payout_method: method });
+      toast('Demande envoyée. Versement sous 48 h ouvrées.', 'good'); return ctx.go('enseignant');
+    }
+    const l = e.target.closest('[data-listen]');
+    if (l) { const r = recs.find(x => x.id === l.dataset.listen), url = await api.recitationUrl(r); el.querySelector(`[data-audio="${r.id}"]`).innerHTML = url ? `<audio controls autoplay src="${esc(url)}" style="width:100%;margin-top:8px"></audio>` : '<p class="small mut">Fichier introuvable.</p>'; return; }
+    const f = e.target.closest('[data-fb]');
+    if (f) {
+      const txt = await modal({ title: 'Répondre à la récitation', body: '<p class="small mut">Votre réponse est envoyée aux parents et visible par l\'enfant.</p><textarea id="fbt" rows="4" placeholder="Bravo ! Attention au madd du verset 3…"></textarea>', actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Envoyer', validate: ov => ov.querySelector('#fbt').value.trim().length > 1, value: ov => ov.querySelector('#fbt').value.trim() }] });
+      if (txt) { await api.reviewRecitation(f.dataset.fb, txt); toast('Réponse envoyée.', 'good'); ctx.go('enseignant'); }
+      return;
+    }
+    const p = e.target.closest('[data-prog]'); if (p) { ctx.state.childId = p.dataset.prog; ctx.go('progression'); }
+  });
+}

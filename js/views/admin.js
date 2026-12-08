@@ -1,0 +1,53 @@
+// Administration : validation des enseignants, versements, signalements, activité.
+import { esc, toast, avatar, confirmBox, empty } from '../lib/dom.js';
+import { fDay, fTime, DAKAR } from '../lib/time.js';
+import { SPEC } from './teachers.js';
+
+const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement' };
+
+export default async function admin(el, ctx) {
+  const api = ctx.api;
+  const [stats, teachers, payouts, safety, bookings] = await Promise.all([api.adminStats(), api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings()]);
+  const pending = teachers.filter(t => !t.verified);
+  const toPay = payouts.filter(p => p.status === 'requested');
+  const openSafety = safety.filter(s => !s.resolved);
+  const upcoming = bookings.filter(b => b.status === 'booked' && b.starts_at > Date.now()).slice(0, 8);
+
+  el.innerHTML = `
+  <div class="page-head"><div><h2>Administration</h2><p class="mut">Vue d'ensemble de la plateforme.</p></div></div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card stat"><b>${stats.families}</b><span>familles</span></div>
+    <div class="card stat"><b>${stats.children}</b><span>enfants inscrits</span></div>
+    <div class="card stat"><b>${stats.teachers}</b><span>enseignants vérifiés</span></div>
+    <div class="card stat"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
+  </div>
+  ${openSafety.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--red)"><h3 style="color:var(--red)">Signalements à traiter (${openSafety.length})</h3><div class="list">${openSafety.map(s => `<div><div class="row between"><b>${esc(s.reporter_name)}</b><span class="small mut">${esc(fDay(s.created_at, DAKAR))}</span></div><p style="margin:4px 0">${esc(s.body)}</p><button class="btn sm ghost" data-safe="${s.id}">Marquer comme traité</button></div>`).join('')}</div></div>` : ''}
+  <div class="grid g2">
+    <div class="card">
+      <h3>Candidatures d'enseignants ${pending.length ? `<span class="chip warn">${pending.length}</span>` : ''}</h3>
+      <p class="small mut">Avant de valider : entretien vidéo, pièce d'identité, références, test de récitation et de pédagogie avec un enfant.</p>
+      <div class="list">${pending.length ? pending.map(t => `<div><div class="row">${avatar(t.full_name, t.color, 44)}<div style="flex:1"><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city || '—')} · ${t.years_experience || 0} ans${t.ijaza ? ' · ijaza déclarée' : ''}</div></div></div>
+        <p class="small" style="margin:6px 0">${esc(t.bio || 'Pas de présentation.')}</p><div class="chips">${t.specialties.map(s => `<span class="chip">${esc(SPEC[s] || s)}</span>`).join('')}${t.languages.map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-ok="${t.id}">Valider le profil</button></div></div>`).join('') : '<p class="mut">Aucune candidature en attente.</p>'}</div>
+      <h3 style="margin-top:20px">Enseignants actifs</h3>
+      <div class="list">${teachers.filter(t => t.verified).map(t => `<div class="row between"><div class="row">${avatar(t.full_name, t.color, 34)}<span>${esc(t.full_name)} <span class="small mut">· ${esc(t.city)}</span></span></div><button class="btn ghost sm" data-ko="${t.id}">Suspendre</button></div>`).join('')}</div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3>Versements à effectuer</h3>
+        ${toPay.length ? `<table class="stack-t"><thead><tr><th>Enseignant</th><th>Mode</th><th class="num">Montant</th><th></th></tr></thead><tbody>${toPay.map(p => `<tr><td data-l="Enseignant">${esc(p.teacher_name)}<div class="small mut">${p.sessions} séances</div></td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${p.amount_fcfa.toLocaleString('fr-FR')} FCFA</td><td data-l=""><button class="btn sm" data-pay="${p.id}">Marquer versé</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">Aucune demande en attente.</p>'}
+      </div>
+      <div class="card">
+        <h3>Prochains cours</h3>
+        <div class="list">${upcoming.length ? upcoming.map(b => `<div class="row between"><span><b>${esc(b.child_name)}</b> avec ${esc(b.teacher_name)}</span><span class="small mut">${esc(fDay(b.starts_at, DAKAR))} · ${esc(fTime(b.starts_at, DAKAR))} Dakar</span></div>`).join('') : empty('Aucun cours prévu', '')}</div>
+      </div>
+    </div>
+  </div>`;
+
+  el.addEventListener('click', async e => {
+    const ok = e.target.closest('[data-ok]'); if (ok) { await api.verifyTeacher(ok.dataset.ok, true); toast('Enseignant validé : il est maintenant visible des familles.', 'good'); return ctx.go('admin'); }
+    const ko = e.target.closest('[data-ko]'); if (ko) { if (await confirmBox('Suspendre ce profil ?', 'Il ne sera plus visible des familles. Les cours déjà réservés restent à gérer.', 'Suspendre', true)) { await api.verifyTeacher(ko.dataset.ko, false); toast('Profil suspendu.'); ctx.go('admin'); } return; }
+    const p = e.target.closest('[data-pay]'); if (p) { if (await confirmBox('Confirmer le versement ?', 'À faire après avoir envoyé l\'argent par le moyen choisi.', 'C\'est versé')) { await api.markPaid(p.dataset.pay); toast('Versement enregistré.', 'good'); ctx.go('admin'); } return; }
+    const s = e.target.closest('[data-safe]'); if (s) { await api.resolveSafety(s.dataset.safe); toast('Signalement traité.'); ctx.go('admin'); }
+  });
+}

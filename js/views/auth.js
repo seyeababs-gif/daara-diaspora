@@ -1,0 +1,70 @@
+// Connexion et inscription (familles et enseignants).
+import { $, esc, toast } from '../lib/dom.js';
+import { TIMEZONES, guessTz } from '../lib/time.js';
+import { HOME } from '../main.js';
+
+export default async function auth(el, ctx, params, name) {
+  let mode = name === 'inscription' ? 'up' : 'in';
+  let role = params[0] === 'enseignant' ? 'teacher' : 'parent';
+  const demo = ctx.api.mode === 'demo';
+
+  const after = async () => {
+    await ctx.refreshMe();
+    const next = sessionStorage.getItem('daara.after'); sessionStorage.removeItem('daara.after');
+    if (next && next !== location.hash) location.hash = next; else ctx.go(HOME[ctx.me.role]);
+  };
+
+  const draw = () => {
+    el.innerHTML = `<div class="auth" style="margin-top:12px">
+      ${demo ? `<div class="card" style="margin-bottom:16px">
+        <h3>Essayer sans compte</h3><p class="mut small">Découvrez chaque espace avec des données d'exemple.</p>
+        <div class="demo-roles">
+          <button data-demo="parent">Parent<small>Fatou, à Paris</small></button>
+          <button data-demo="teacher">Enseignant<small>Oustaz Ibrahima</small></button>
+          <button data-demo="admin">Administrateur<small>Équipe Daara</small></button>
+        </div></div>` : ''}
+      <div class="card">
+        <div class="seg" role="tablist" style="margin-bottom:14px">
+          <button role="tab" class="${mode === 'in' ? 'on' : ''}" data-mode="in">Se connecter</button>
+          <button role="tab" class="${mode === 'up' ? 'on' : ''}" data-mode="up">Créer un compte</button>
+        </div>
+        <form id="f" novalidate>
+          ${mode === 'up' ? `
+            <label class="f">Je suis</label>
+            <div class="seg"><button type="button" class="${role === 'parent' ? 'on' : ''}" data-role="parent">Un parent</button><button type="button" class="${role === 'teacher' ? 'on' : ''}" data-role="teacher">Un enseignant</button></div>
+            <label class="f" for="fn">Nom complet</label><input id="fn" autocomplete="name" required>
+            <label class="f" for="tz">${role === 'teacher' ? 'Fuseau horaire' : 'Vous habitez'}</label>
+            <select id="tz">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === (role === 'teacher' ? 'Africa/Dakar' : guessTz()) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
+          <label class="f" for="em">E-mail</label><input id="em" type="email" autocomplete="email" required ${demo && mode === 'in' ? 'placeholder="parent@demo.sn"' : ''}>
+          <label class="f" for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="8" required>
+          ${mode === 'up' && role === 'teacher' ? '<p class="notice" style="margin-top:12px">Votre profil sera visible des familles après un entretien et la vérification de votre identité par notre équipe.</p>' : ''}
+          <p class="small" id="err" style="color:var(--red);min-height:20px;margin:10px 0 0"></p>
+          <button class="btn block" type="submit">${mode === 'in' ? 'Se connecter' : 'Créer mon compte'}</button>
+        </form>
+      </div></div>`;
+  };
+  draw();
+
+  el.addEventListener('click', async e => {
+    const d = e.target.closest('[data-demo]');
+    if (d) { await ctx.api.demoAs(d.dataset.demo); toast('Bienvenue dans la démonstration.', 'good'); return after(); }
+    const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; draw(); return; }
+    const r = e.target.closest('[data-role]'); if (r) { role = r.dataset.role; const keep = { fn: $('#fn')?.value, em: $('#em')?.value }; draw(); if (keep.fn) $('#fn').value = keep.fn; if (keep.em) $('#em').value = keep.em; }
+  });
+  el.addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#err'), btn = e.target.querySelector('[type=submit]');
+    const email = $('#em').value.trim(), password = $('#pw').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return (err.textContent = 'Adresse e-mail invalide.');
+    if (!demo && password.length < 8) return (err.textContent = 'Le mot de passe doit faire au moins 8 caractères.');
+    btn.disabled = true; err.textContent = '';
+    try {
+      if (mode === 'in') { await ctx.api.signIn(email, password); return after(); }
+      const full_name = $('#fn').value.trim();
+      if (full_name.length < 2) throw new Error('Indiquez votre nom.');
+      const r = await ctx.api.signUp({ email, password, full_name, role, timezone: $('#tz').value });
+      if (r.needsConfirmation) { el.innerHTML = `<div class="auth card" style="margin-top:12px;text-align:center"><h3>Vérifiez votre boîte mail</h3><p class="mut">Nous avons envoyé un lien de confirmation à ${esc(email)}.</p></div>`; return; }
+      toast('Compte créé. Bienvenue !', 'good'); after();
+    } catch (x) { err.textContent = x.message; btn.disabled = false; }
+  });
+}

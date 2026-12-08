@@ -1,0 +1,303 @@
+// Couche de données. Deux implémentations avec la même interface :
+//  - démo : tout est stocké dans le navigateur (localStorage + IndexedDB pour l'audio)
+//  - Supabase : base Postgres sécurisée par RLS, authentification, stockage et temps réel
+import { CONFIG, isDemo } from './config.js';
+import { DAY } from './lib/time.js';
+
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+function nextStreak(r) {
+  const t = today();
+  if (r.last_active === t) return r;
+  const y = new Date(Date.now() - DAY); const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  return { ...r, streak: r.last_active === yk ? (r.streak || 0) + 1 : 1, last_active: t };
+}
+
+/* =====================================================================
+   Mode démo
+   ===================================================================== */
+const DKEY = 'daara.demo.v2', SKEY = 'daara.demo.session';
+
+function seed() {
+  const now = Date.now(), H = 36e5;
+  const P = { id: 'u-parent', role: 'parent', full_name: 'Fatou Seck', timezone: 'Europe/Paris', country: 'France', email: 'parent@demo.sn' };
+  const A = { id: 'u-admin', role: 'admin', full_name: 'Équipe Daara', timezone: 'Africa/Dakar', email: 'admin@demo.sn' };
+  const T = [
+    { id: 'u-t1', name: 'Oustaz Ibrahima Diop', city: 'Thiès', color: '#0e4d3c', gender: 'm', ijaza: true, exp: 14, spec: ['hifz', 'tajwid'], lang: ['Français', 'Wolof', 'Arabe'], bio: 'Hafiz, ijaza en lecture Warch. Patient avec les enfants de 8 à 14 ans, spécialiste de la révision régulière.', slots: [[1, 17], [1, 18], [3, 17], [3, 18], [5, 17], [6, 10], [6, 11]] },
+    { id: 'u-t2', name: 'Sokhna Aminata Fall', city: 'Dakar', color: '#c8553d', gender: 'f', ijaza: false, exp: 8, spec: ['qaida', 'lecture'], lang: ['Français', 'Wolof'], bio: 'Spécialiste des tout-petits : alphabet arabe, qaïda nourania et premières sourates, avec beaucoup de jeux.', slots: [[2, 16], [2, 17], [4, 16], [4, 17], [6, 9], [6, 10], [0, 10]] },
+    { id: 'u-t3', name: 'Oustaz Cheikh Sow', city: 'Saint-Louis', color: '#6b4fa0', gender: 'm', ijaza: true, exp: 11, spec: ['tajwid', 'lecture'], lang: ['Français', 'Pulaar', 'Anglais'], bio: 'Enseigne aussi en anglais pour les familles installées aux États-Unis et au Royaume-Uni.', slots: [[1, 21], [2, 21], [3, 22], [4, 21], [6, 15], [0, 15]] },
+    { id: 'u-t4', name: 'Sokhna Mariama Ba', city: 'Touba', color: '#2c6e91', gender: 'f', ijaza: true, exp: 19, spec: ['hifz', 'qaida'], lang: ['Wolof', 'Arabe', 'Français'], bio: 'Hafiza formée au daara. Programme de mémorisation progressif, très attentive à la prononciation.', slots: [[1, 9], [3, 9], [5, 17], [0, 9], [0, 10]] },
+    { id: 'u-t5', name: 'Oustaz Modou Faye', city: 'Kaolack', color: '#8a5a2b', gender: 'm', ijaza: false, exp: 5, spec: ['lecture'], lang: ['Wolof', 'Français'], bio: 'Jeune enseignant, candidature en cours de vérification.', slots: [[2, 18]], pending: true }
+  ];
+  const profiles = [P, A, ...T.map(t => ({ id: t.id, role: 'teacher', full_name: t.name, timezone: 'Africa/Dakar', country: 'Sénégal', email: t.id.slice(2) + '@demo.sn' }))];
+  const teachers = T.map(t => ({ id: t.id, city: t.city, bio: t.bio, specialties: t.spec, languages: t.lang, years_experience: t.exp, gender: t.gender, ijaza: t.ijaza, verified: !t.pending, verified_at: t.pending ? null : now - 90 * DAY, payout_method: 'wave', payout_account: '+221 77 000 00 00', color: t.color }));
+  const availability = T.flatMap(t => t.slots.map(([w, h]) => ({ id: uid(), teacher_id: t.id, weekday: w, start_minute_utc: h * 60 })));
+  const children = [
+    { id: 'c-aicha', parent_id: P.id, first_name: 'Aïcha', birth_year: 2017, avatar_color: '#e0a526', level: 'debutant' },
+    { id: 'c-moussa', parent_id: P.id, first_name: 'Moussa', birth_year: 2014, avatar_color: '#3fb48f', level: 'hifz' }
+  ];
+  // Cours passés (pour l'historique et les revenus) et à venir
+  const slotAt = (daysFromNow, hourUtc) => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.getTime() + daysFromNow * DAY + hourUtc * H; };
+  const bookings = [];
+  for (let i = 1; i <= 16; i++) bookings.push({ id: uid(), teacher_id: i % 2 ? 'u-t2' : 'u-t1', child_id: i % 2 ? 'c-aicha' : 'c-moussa', parent_id: P.id, starts_at: slotAt(-i * 2, 17), duration_min: 45, status: 'done', room: uid().slice(0, 12) });
+  bookings.push({ id: uid(), teacher_id: 'u-t2', child_id: 'c-aicha', parent_id: P.id, starts_at: slotAt(1, 16), duration_min: 45, status: 'booked', room: 'a1b2c3d4e5', focus_surah: 1 });
+  bookings.push({ id: uid(), teacher_id: 'u-t1', child_id: 'c-moussa', parent_id: P.id, starts_at: slotAt(2, 17), duration_min: 45, status: 'booked', room: 'f6g7h8i9j0', focus_surah: 89 });
+  const memo = [];
+  const mm = (c, s, state, dueIn, reps = 2) => memo.push({ child_id: c, surah: s, state, ease: 2.5, interval_days: 5, reps, last_reviewed_at: now - 5 * DAY, due_at: now + dueIn * DAY });
+  mm('c-aicha', 114, 'memorized', -1); mm('c-aicha', 113, 'memorized', 2); mm('c-aicha', 112, 'memorized', -3); mm('c-aicha', 1, 'learning', 0, 0);
+  for (let s = 99; s <= 114; s++) mm('c-moussa', s, 'memorized', ((s * 7) % 11) - 4, 3);
+  mm('c-moussa', 1, 'memorized', 6, 4); mm('c-moussa', 89, 'learning', 0, 0); mm('c-moussa', 93, 'memorized', -9);
+  const reports = [
+    { id: uid(), child_id: 'c-aicha', teacher_id: 'u-t2', body: "Très bonne séance. Aïcha récite Al-Ikhlas sans faute. On travaille maintenant le ص et le ض dans Al-Fatiha, elle progresse vite.", homework: 'Réciter Al-Fatiha 3 fois par jour avec l\'audio du mode enseignant.', mood: 3, created_at: now - 2 * DAY },
+    { id: uid(), child_id: 'c-moussa', teacher_id: 'u-t1', body: "Al-Fajr, versets 1 à 14 acquis. Attention aux prolongations (madd) au verset 9. Moussa est concentré et motivé.", homework: 'Versets 15 à 22 d\'Al-Fajr, et révision d\'Ad-Duha.', mood: 3, created_at: now - DAY },
+    { id: uid(), child_id: 'c-moussa', teacher_id: 'u-t1', body: "Révision d'Ad-Duha : quelques hésitations au verset 6. À revoir avant la prochaine séance.", homework: '', mood: 2, created_at: now - 5 * DAY }
+  ];
+  const rewards = [
+    { child_id: 'c-aicha', stars: 86, streak: 4, last_active: null, games_won: 6, reviews: 9, listened: 41 },
+    { child_id: 'c-moussa', stars: 342, streak: 12, last_active: null, games_won: 18, reviews: 47, listened: 220 }
+  ];
+  const evals = [1, 2, 3, 4].map(a => ({ id: uid(), child_id: 'c-aicha', teacher_id: 'u-t2', surah: 1, ayah: a, grade: a === 3 ? 'tajwid' : 'ok', created_at: now - 2 * DAY }));
+  const payouts = [{ id: uid(), teacher_id: 'u-t1', amount_fcfa: 48000, sessions: 8, method: 'wave', status: 'paid', created_at: now - 30 * DAY, paid_at: now - 29 * DAY }];
+  return { profiles, teachers, availability, children, bookings, memo, reports, rewards, evals, payouts, recitations: [], safety: [], subscriptions: [{ parent_id: P.id, plan: 'regulier', status: 'active', current_period_end: now + 18 * DAY }] };
+}
+
+let D;
+const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } };
+const persist = () => { try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { /* quota */ } };
+let session = null;
+try { session = localStorage.getItem(SKEY); } catch (e) { /* */ }
+
+// IndexedDB pour garder les enregistrements audio en mode démo
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('daara-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbPut = async (k, v) => { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('a', 'readwrite'); tx.objectStore('a').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); };
+const idbGet = async k => { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('a').objectStore('a').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); };
+
+const prof = id => D.profiles.find(p => p.id === id);
+const teacherFull = t => ({ ...t, full_name: prof(t.id)?.full_name || '', availability: D.availability.filter(a => a.teacher_id === t.id) });
+const bookingFull = b => {
+  const t = D.teachers.find(x => x.id === b.teacher_id), c = D.children.find(x => x.id === b.child_id), p = prof(b.parent_id);
+  return { ...b, teacher_name: prof(b.teacher_id)?.full_name, teacher_color: t?.color, child_name: c?.first_name, child_color: c?.avatar_color, child_birth_year: c?.birth_year, parent_name: p?.full_name, parent_tz: p?.timezone };
+};
+
+const demo = {
+  mode: 'demo',
+  async init() { load(); },
+  async me() { const p = session && prof(session); return p ? { ...p } : null; },
+  async demoAs(role) { const p = D.profiles.find(x => x.role === role); session = p.id; try { localStorage.setItem(SKEY, p.id); } catch (e) { /* */ } return p; },
+  async signIn(email) {
+    const p = D.profiles.find(x => x.email === email.trim().toLowerCase());
+    if (!p) throw new Error('Compte de démonstration introuvable. Utilisez les boutons « Essayer en tant que ».');
+    session = p.id; try { localStorage.setItem(SKEY, p.id); } catch (e) { /* */ } return p;
+  },
+  async signUp({ email, full_name, role, timezone }) {
+    if (D.profiles.some(p => p.email === email)) throw new Error('Cet e-mail est déjà utilisé.');
+    const p = { id: uid(), role: role === 'teacher' ? 'teacher' : 'parent', full_name, timezone, email: email.trim().toLowerCase() };
+    D.profiles.push(p);
+    if (p.role === 'teacher') D.teachers.push({ id: p.id, city: '', bio: '', specialties: [], languages: [], years_experience: 0, verified: false, payout_method: 'wave', color: '#0e4d3c' });
+    else D.subscriptions.push({ parent_id: p.id, plan: 'regulier', status: 'trialing' });
+    persist(); session = p.id; try { localStorage.setItem(SKEY, p.id); } catch (e) { /* */ }
+    return { needsConfirmation: false };
+  },
+  async signOut() { session = null; try { localStorage.removeItem(SKEY); } catch (e) { /* */ } },
+  async resetDemo() { D = seed(); persist(); },
+  async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
+
+  async children() { const me = prof(session); return D.children.filter(c => me.role === 'admin' || c.parent_id === session); },
+  async addChild(c) { const x = { id: uid(), parent_id: session, avatar_color: '#e0a526', level: 'debutant', ...c }; D.children.push(x); D.rewards.push({ child_id: x.id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }); persist(); return x; },
+  async updateChild(id, patch) { Object.assign(D.children.find(c => c.id === id), patch); persist(); },
+  async students() { const ids = new Set(D.bookings.filter(b => b.teacher_id === session && b.status !== 'cancelled').map(b => b.child_id)); return D.children.filter(c => ids.has(c.id)).map(c => ({ ...c, parent_name: prof(c.parent_id)?.full_name })); },
+
+  async subscription() { return D.subscriptions.find(s => s.parent_id === session) || null; },
+  async setPlan(plan) { const s = D.subscriptions.find(x => x.parent_id === session); if (s) { s.plan = plan; s.status = 'active'; } else D.subscriptions.push({ parent_id: session, plan, status: 'active' }); persist(); },
+
+  async teachers({ all = false } = {}) { return D.teachers.filter(t => all || t.verified).map(teacherFull); },
+  async myTeacher() { const t = D.teachers.find(x => x.id === session); return t ? teacherFull(t) : null; },
+  async updateMyTeacher(patch) { const t = D.teachers.find(x => x.id === session); delete patch.verified; Object.assign(t, patch); persist(); },
+  async setAvailability(list) { D.availability = D.availability.filter(a => a.teacher_id !== session).concat(list.map(a => ({ id: uid(), teacher_id: session, ...a }))); persist(); },
+
+  async bookings() { const me = prof(session); return D.bookings.filter(b => me.role === 'admin' || b.parent_id === session || b.teacher_id === session).map(bookingFull).sort((a, b) => a.starts_at - b.starts_at); },
+  async booking(id) { const b = D.bookings.find(x => x.id === id); return b ? bookingFull(b) : null; },
+  async book({ teacher_id, child_id, starts_at, focus_surah }) {
+    if (starts_at < Date.now() + 36e5) throw new Error('Ce créneau est trop proche, choisissez-en un autre.');
+    if (D.bookings.some(b => b.teacher_id === teacher_id && b.starts_at === starts_at && b.status !== 'cancelled')) throw new Error('Ce créneau vient d\'être réservé par une autre famille.');
+    const b = { id: uid(), teacher_id, child_id, parent_id: session, starts_at, duration_min: CONFIG.SESSION_MINUTES, status: 'booked', room: uid().replace(/-/g, '').slice(0, 18), focus_surah };
+    D.bookings.push(b); persist(); return bookingFull(b);
+  },
+  async updateBooking(id, patch) { Object.assign(D.bookings.find(b => b.id === id), patch); persist(); },
+
+  async memorization(child_id) { return Object.fromEntries(D.memo.filter(m => m.child_id === child_id).map(m => [m.surah, m])); },
+  async setMemo(child_id, surah, item) {
+    const i = D.memo.findIndex(m => m.child_id === child_id && m.surah === surah);
+    if (!item) { if (i >= 0) D.memo.splice(i, 1); }
+    else { const x = { ...item, child_id, surah }; if (i >= 0) D.memo[i] = x; else D.memo.push(x); }
+    persist();
+  },
+  async evaluations(child_id, surah) { return D.evals.filter(e => e.child_id === child_id && (surah == null || e.surah === surah)); },
+  async setEvaluation({ child_id, surah, ayah, grade, booking_id }) {
+    D.evals = D.evals.filter(e => !(e.child_id === child_id && e.surah === surah && e.ayah === ayah));
+    if (grade) D.evals.push({ id: uid(), child_id, surah, ayah, grade, booking_id, teacher_id: session, created_at: Date.now() });
+    persist();
+  },
+  async reports(child_id) { return D.reports.filter(r => !child_id || r.child_id === child_id).map(r => ({ ...r, teacher_name: prof(r.teacher_id)?.full_name, child_name: D.children.find(c => c.id === r.child_id)?.first_name })).sort((a, b) => b.created_at - a.created_at); },
+  async addReport(r) { D.reports.push({ id: uid(), teacher_id: session, created_at: Date.now(), ...r }); persist(); },
+
+  async rewards(child_id) { return D.rewards.find(r => r.child_id === child_id) || { child_id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }; },
+  async bump(child_id, delta) {
+    let r = D.rewards.find(x => x.child_id === child_id);
+    if (!r) { r = { child_id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }; D.rewards.push(r); }
+    Object.assign(r, nextStreak(r));
+    for (const k in delta) r[k] = (r[k] || 0) + delta[k];
+    persist(); return { ...r };
+  },
+
+  async recitations(child_id) { const mine = new Set((await this.students()).map(c => c.id)); return D.recitations.filter(r => child_id ? r.child_id === child_id : mine.has(r.child_id)).map(r => ({ ...r, child_name: D.children.find(c => c.id === r.child_id)?.first_name })).sort((a, b) => b.created_at - a.created_at); },
+  async addRecitation(child_id, surah, blob) { const id = uid(); await idbPut(id, blob); D.recitations.push({ id, child_id, surah, storage_path: id, status: 'pending', created_at: Date.now() }); persist(); },
+  async recitationUrl(r) { const b = await idbGet(r.storage_path); return b ? URL.createObjectURL(b) : null; },
+  async reviewRecitation(id, feedback) { Object.assign(D.recitations.find(r => r.id === id), { status: 'reviewed', feedback, teacher_id: session }); persist(); },
+
+  async payouts() { const me = prof(session); return D.payouts.filter(p => me.role === 'admin' || p.teacher_id === session).map(p => ({ ...p, teacher_name: prof(p.teacher_id)?.full_name })).sort((a, b) => b.created_at - a.created_at); },
+  async requestPayout({ amount_fcfa, sessions, method }) { D.payouts.push({ id: uid(), teacher_id: session, amount_fcfa, sessions, method, status: 'requested', created_at: Date.now() }); persist(); },
+  async markPaid(id) { Object.assign(D.payouts.find(p => p.id === id), { status: 'paid', paid_at: Date.now() }); persist(); },
+  async verifyTeacher(id, ok) { const t = D.teachers.find(x => x.id === id); t.verified = ok; t.verified_at = ok ? Date.now() : null; persist(); },
+  async safetyReport(booking_id, body) { D.safety.push({ id: uid(), reporter_id: session, booking_id, body, resolved: false, created_at: Date.now() }); persist(); },
+  async safetyReports() { return D.safety.map(s => ({ ...s, reporter_name: prof(s.reporter_id)?.full_name })).sort((a, b) => b.created_at - a.created_at); },
+  async resolveSafety(id) { D.safety.find(s => s.id === id).resolved = true; persist(); },
+  async adminStats() {
+    const now = Date.now();
+    return { families: D.profiles.filter(p => p.role === 'parent').length, children: D.children.length, teachers: D.teachers.filter(t => t.verified).length, pending: D.teachers.filter(t => !t.verified).length,
+      upcoming: D.bookings.filter(b => b.status === 'booked' && b.starts_at > now).length, done: D.bookings.filter(b => b.status === 'done').length,
+      mrr: D.subscriptions.filter(s => s.status === 'active').length };
+  },
+
+  classChannel(room, onMsg) {
+    const bc = 'BroadcastChannel' in window ? new BroadcastChannel('daara-class-' + room) : null;
+    if (bc) bc.onmessage = e => onMsg(e.data);
+    return { send: m => bc?.postMessage(m), close: () => bc?.close() };
+  }
+};
+
+/* =====================================================================
+   Supabase
+   ===================================================================== */
+let sb;
+const ms = v => (v ? new Date(v).getTime() : null);
+const iso = v => (v == null ? null : new Date(v).toISOString());
+const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+let me_ = null;
+
+const supa = {
+  mode: 'supabase',
+  async init() {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+    sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    sb.auth.onAuthStateChange(() => { me_ = null; });
+  },
+  async me() {
+    if (me_) return me_;
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return null;
+    const p = ok(await sb.from('profiles').select('*').eq('id', user.id).single());
+    me_ = { ...p, email: user.email }; return me_;
+  },
+  async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); me_ = null; },
+  async signUp({ email, password, full_name, role, timezone }) {
+    const d = ok(await sb.auth.signUp({ email, password, options: { data: { full_name, role, timezone }, emailRedirectTo: location.origin + location.pathname } }));
+    return { needsConfirmation: !d.session };
+  },
+  async signOut() { await sb.auth.signOut(); me_ = null; },
+  async updateProfile(patch) { const m = await this.me(); ok(await sb.from('profiles').update(patch).eq('id', m.id)); me_ = null; },
+
+  async children() { return ok(await sb.from('children').select('*').order('created_at')); },
+  async addChild(c) { const m = await this.me(); return ok(await sb.from('children').insert({ ...c, parent_id: m.id }).select().single()); },
+  async updateChild(id, patch) { ok(await sb.from('children').update(patch).eq('id', id)); },
+  async students() { const rows = ok(await sb.from('children').select('*, profiles!children_parent_id_fkey(full_name)')); return rows.map(c => ({ ...c, parent_name: c.profiles?.full_name })); },
+
+  async subscription() { return ok(await sb.from('subscriptions').select('*').maybeSingle()); },
+  async setPlan(plan) { const m = await this.me(); ok(await sb.from('subscriptions').update({ plan }).eq('parent_id', m.id)); },
+
+  async teachers({ all = false } = {}) {
+    let q = sb.from('teachers').select('*, profiles!inner(full_name), availability(*)');
+    if (!all) q = q.eq('verified', true);
+    return ok(await q).map(t => ({ ...t, full_name: t.profiles.full_name, verified_at: ms(t.verified_at) }));
+  },
+  async myTeacher() { const m = await this.me(); const t = ok(await sb.from('teachers').select('*, availability(*)').eq('id', m.id).maybeSingle()); return t && { ...t, full_name: m.full_name }; },
+  async updateMyTeacher(patch) { const m = await this.me(); delete patch.verified; ok(await sb.from('teachers').update(patch).eq('id', m.id)); },
+  async setAvailability(list) { const m = await this.me(); ok(await sb.from('availability').delete().eq('teacher_id', m.id)); if (list.length) ok(await sb.from('availability').insert(list.map(a => ({ ...a, teacher_id: m.id })))); },
+
+  async bookings() {
+    const rows = ok(await sb.from('bookings').select('*, children(first_name, avatar_color, birth_year), teachers(color, profiles(full_name)), parent:profiles!bookings_parent_id_fkey(full_name, timezone)').order('starts_at'));
+    return rows.map(b => ({ ...b, starts_at: ms(b.starts_at), teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name, child_color: b.children?.avatar_color, child_birth_year: b.children?.birth_year, parent_name: b.parent?.full_name, parent_tz: b.parent?.timezone }));
+  },
+  async booking(id) { return (await this.bookings()).find(b => b.id === id) || null; },
+  async book({ teacher_id, child_id, starts_at, focus_surah }) {
+    const m = await this.me();
+    const { data, error } = await sb.from('bookings').insert({ teacher_id, child_id, parent_id: m.id, starts_at: iso(starts_at), duration_min: CONFIG.SESSION_MINUTES, focus_surah }).select().single();
+    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par une autre famille.' : error.message);
+    return { ...data, starts_at: ms(data.starts_at) };
+  },
+  async updateBooking(id, patch) { ok(await sb.from('bookings').update(patch).eq('id', id)); },
+
+  async memorization(child_id) {
+    const rows = ok(await sb.from('memorization').select('*').eq('child_id', child_id));
+    return Object.fromEntries(rows.map(r => [r.surah, { ...r, due_at: ms(r.due_at), last_reviewed_at: ms(r.last_reviewed_at) }]));
+  },
+  async setMemo(child_id, surah, item) {
+    if (!item) return ok(await sb.from('memorization').delete().match({ child_id, surah }));
+    const { state, ease, interval_days, reps } = item;
+    ok(await sb.from('memorization').upsert({ child_id, surah, state, ease, interval_days: interval_days || 0, reps: reps || 0, due_at: iso(item.due_at), last_reviewed_at: iso(item.last_reviewed_at), updated_at: new Date().toISOString() }));
+  },
+  async evaluations(child_id, surah) { let q = sb.from('ayah_evaluations').select('*').eq('child_id', child_id); if (surah != null) q = q.eq('surah', surah); return ok(await q); },
+  async setEvaluation({ child_id, surah, ayah, grade, booking_id }) {
+    const m = await this.me();
+    ok(await sb.from('ayah_evaluations').delete().match({ child_id, surah, ayah, teacher_id: m.id }));
+    if (grade) ok(await sb.from('ayah_evaluations').insert({ child_id, surah, ayah, grade, booking_id, teacher_id: m.id }));
+  },
+  async reports(child_id) {
+    let q = sb.from('reports').select('*, teachers(profiles(full_name)), children(first_name)').order('created_at', { ascending: false });
+    if (child_id) q = q.eq('child_id', child_id);
+    return ok(await q).map(r => ({ ...r, created_at: ms(r.created_at), teacher_name: r.teachers?.profiles?.full_name, child_name: r.children?.first_name }));
+  },
+  async addReport(r) { const m = await this.me(); ok(await sb.from('reports').insert({ ...r, teacher_id: m.id })); },
+
+  async rewards(child_id) { return ok(await sb.from('rewards').select('*').eq('child_id', child_id).maybeSingle()) || { child_id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }; },
+  async bump(child_id, delta) {
+    let r = nextStreak(await this.rewards(child_id));
+    r = { ...r }; for (const k in delta) r[k] = (r[k] || 0) + delta[k];
+    ok(await sb.from('rewards').upsert(r)); return r;
+  },
+
+  async recitations(child_id) {
+    let q = sb.from('recitations').select('*, children(first_name)').order('created_at', { ascending: false });
+    if (child_id) q = q.eq('child_id', child_id);
+    return ok(await q).map(r => ({ ...r, created_at: ms(r.created_at), child_name: r.children?.first_name }));
+  },
+  async addRecitation(child_id, surah, blob) {
+    const path = `${child_id}/${Date.now()}.${(blob.type.split('/')[1] || 'webm').split(';')[0]}`;
+    ok(await sb.storage.from('recitations').upload(path, blob, { contentType: blob.type }));
+    ok(await sb.from('recitations').insert({ child_id, surah, storage_path: path }));
+  },
+  async recitationUrl(r) { const d = ok(await sb.storage.from('recitations').createSignedUrl(r.storage_path, 3600)); return d.signedUrl; },
+  async reviewRecitation(id, feedback) { const m = await this.me(); ok(await sb.from('recitations').update({ status: 'reviewed', feedback, teacher_id: m.id }).eq('id', id)); },
+
+  async payouts() { return ok(await sb.from('payouts').select('*, teachers(profiles(full_name))').order('created_at', { ascending: false })).map(p => ({ ...p, created_at: ms(p.created_at), paid_at: ms(p.paid_at), teacher_name: p.teachers?.profiles?.full_name })); },
+  async requestPayout({ amount_fcfa, sessions, method }) { const m = await this.me(); ok(await sb.from('payouts').insert({ teacher_id: m.id, amount_fcfa, sessions, method })); },
+  async markPaid(id) { ok(await sb.from('payouts').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', id)); },
+  async verifyTeacher(id, v) { ok(await sb.from('teachers').update({ verified: v, verified_at: v ? new Date().toISOString() : null }).eq('id', id)); },
+  async safetyReport(booking_id, body) { const m = await this.me(); ok(await sb.from('safety_reports').insert({ reporter_id: m.id, booking_id, body })); },
+  async safetyReports() { return ok(await sb.from('safety_reports').select('*, profiles(full_name)').order('created_at', { ascending: false })).map(s => ({ ...s, created_at: ms(s.created_at), reporter_name: s.profiles?.full_name })); },
+  async resolveSafety(id) { ok(await sb.from('safety_reports').update({ resolved: true }).eq('id', id)); },
+  async adminStats() {
+    const c = async (t, f) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); if (f) q = f(q); const { count } = await q; return count || 0; };
+    return { families: await c('profiles', q => q.eq('role', 'parent')), children: await c('children'), teachers: await c('teachers', q => q.eq('verified', true)), pending: await c('teachers', q => q.eq('verified', false)),
+      upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')), mrr: await c('subscriptions', q => q.eq('status', 'active')) };
+  },
+
+  classChannel(room, onMsg) {
+    const ch = sb.channel('class:' + room, { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'state' }, ({ payload }) => onMsg(payload)).subscribe();
+    return { send: m => ch.send({ type: 'broadcast', event: 'state', payload: m }), close: () => sb.removeChannel(ch) };
+  }
+};
+
+export const api = isDemo() ? demo : supa;

@@ -1,0 +1,72 @@
+// Catalogue des enseignants et réservation de cours.
+import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
+import { fDay, fTime, fLong, upcomingSlots, DAKAR, TIMEZONES } from '../lib/time.js';
+import { SURAHS, KIDS_PATH } from '../data/surahs.js';
+import { addChildDialog } from './parent.js';
+
+export const SPEC = { qaida: 'Qaïda (débutants)', lecture: 'Lecture', tajwid: 'Tajwid', hifz: 'Mémorisation (hifz)' };
+
+export default async function teachers(el, ctx) {
+  const api = ctx.api, me = ctx.me;
+  const [list, bookings] = await Promise.all([api.teachers(), me ? api.bookings() : Promise.resolve([])]);
+  const taken = new Set(bookings.filter(b => b.status !== 'cancelled').map(b => b.teacher_id + '|' + b.starts_at));
+  const langs = [...new Set(list.flatMap(t => t.languages))].sort();
+  const f = { spec: '', lang: '', gender: '', ijaza: false };
+  let tz = ctx.tz;
+
+  el.innerHTML = `<div class="page-head"><div><h2>Nos enseignants</h2><p class="mut">Tous vivent au Sénégal et ont été vérifiés par notre équipe. Les horaires s'affichent à votre heure.</p></div>
+    ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
+    <div class="filters">
+      <select id="f-spec" aria-label="Spécialité"><option value="">Toutes les spécialités</option>${Object.entries(SPEC).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <select id="f-lang" aria-label="Langue"><option value="">Toutes les langues</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
+      <select id="f-gender" aria-label="Enseignant"><option value="">Homme ou femme</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
+      <label class="chip line" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-ijaza" style="width:auto;min-height:0;margin:0"> Avec ijaza</label>
+    </div>
+    <div class="grid g2" id="list"></div>
+    ${api.mode === 'demo' ? '<p class="small mut" style="margin-top:10px">Profils d\'exemple en mode démonstration.</p>' : ''}`;
+
+  const draw = () => {
+    const rows = list.filter(t => (!f.spec || t.specialties.includes(f.spec)) && (!f.lang || t.languages.includes(f.lang)) && (!f.gender || t.gender === f.gender) && (!f.ijaza || t.ijaza));
+    $('#list', el).innerHTML = rows.length ? rows.map(t => {
+      const slots = upcomingSlots(t.availability || [], 14).slice(0, 14);
+      return `<article class="card tcard">
+        <div class="head">${avatar(t.full_name, t.color, 60)}<div><h3 style="margin:0">${esc(t.full_name)}</h3>
+          <div class="small mut">${esc(t.city || 'Sénégal')} · ${t.years_experience || 0} ans d'expérience</div>
+          <div class="chips" style="margin-top:6px"><span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}</div></div></div>
+        <p style="margin:0">${esc(t.bio || '')}</p>
+        <div class="chips">${t.specialties.map(s => `<span class="chip">${esc(SPEC[s] || s)}</span>`).join('')}${t.languages.map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div>
+        <div><div class="small mut" style="margin-bottom:6px">Prochains créneaux (45 min)</div>
+        <div class="slots">${slots.length ? slots.map(s => { const tk = taken.has(t.id + '|' + s); return `<button class="slot ${tk ? 'taken' : ''}" ${tk ? 'disabled aria-label="Déjà réservé"' : ''} data-t="${t.id}" data-at="${s}"><small>${esc(fDay(s, tz))}</small><b>${esc(fTime(s, tz))}</b><small>${esc(fTime(s, DAKAR))} Dakar</small></button>`; }).join('') : '<span class="mut small">Aucun créneau ces deux prochaines semaines.</span>'}</div></div>
+      </article>`;
+    }).join('') : `<div class="card">${empty('Aucun enseignant ne correspond', 'Essayez d\'élargir les filtres.')}</div>`;
+  };
+  draw();
+
+  const bind = (id, k, prop = 'value') => $(id, el).addEventListener('change', e => { f[k] = e.target[prop]; draw(); });
+  bind('#f-spec', 'spec'); bind('#f-lang', 'lang'); bind('#f-gender', 'gender'); bind('#f-ijaza', 'ijaza', 'checked');
+  $('#tz', el)?.addEventListener('change', e => { tz = e.target.value; draw(); });
+
+  el.addEventListener('click', async e => {
+    const s = e.target.closest('.slot:not(.taken)'); if (!s) return;
+    if (!me) { sessionStorage.setItem('daara.after', '#/enseignants'); toast('Créez un compte pour réserver.'); return ctx.go('inscription'); }
+    if (me.role !== 'parent') return toast('La réservation est réservée aux comptes famille.');
+    let kids = await ctx.children();
+    if (!kids.length) { const c = await addChildDialog(ctx); if (!c) return; kids = [c]; }
+    const t = list.find(x => x.id === s.dataset.t), at = +s.dataset.at;
+    const res = await modal({
+      title: 'Réserver ce cours',
+      body: `<div class="row" style="margin-bottom:10px">${avatar(t.full_name, t.color, 44)}<div><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city)}</div></div></div>
+        <div class="notice"><b>${esc(fLong(at, tz))} à ${esc(fTime(at, tz))}</b><br>${esc(fTime(at, DAKAR))} à Dakar pour l'enseignant · 45 minutes</div>
+        <label class="f" for="bk-c">Pour</label><select id="bk-c">${kids.map(k => `<option value="${k.id}" ${k.id === ctx.state.childId ? 'selected' : ''}>${esc(k.first_name)}</option>`).join('')}</select>
+        <label class="f" for="bk-s">Sourate à travailler (facultatif)</label><select id="bk-s"><option value="">Laisser l'enseignant choisir</option>${KIDS_PATH.map(n => SURAHS[n - 1]).map(x => `<option value="${x.num}">${x.num}. ${esc(x.name)}</option>`).join('')}</select>`,
+      actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Confirmer la réservation', value: ov => ({ child_id: ov.querySelector('#bk-c').value, focus_surah: +ov.querySelector('#bk-s').value || null }) }]
+    });
+    if (!res) return;
+    try {
+      await api.book({ teacher_id: t.id, starts_at: at, ...res });
+      ctx.state.childId = res.child_id;
+      confetti(); toast('Cours réservé ! Retrouvez-le dans votre tableau de bord.', 'good');
+      ctx.go('parent');
+    } catch (x) { toast(x.message, 'bad'); }
+  });
+}

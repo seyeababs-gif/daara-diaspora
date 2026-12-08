@@ -12,6 +12,12 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 - Formules d'abonnement (paiement via Stripe Payment Links)
 - Signalement d'un problème à l'équipe
 
+**Des cours intégrés qui suivent le parcours choisi**
+- **Apprendre à lire** : 15 leçons inspirées de la qaïda nourania. Les 28 lettres avec leur prononciation, les formes attachées, les voyelles, le soukoun, la chadda, le tanwīn, les voyelles longues, les mots d'Al-Fatiha, puis la lecture d'Al-Fatiha avec le récitateur
+- **Le tajwid** : 6 leçons (lettres solaires et lunaires, nūn et mīm sākin, ghunna et qalqala, madd, lām d'Allah), chacune avec des exemples tirés du Coran à écouter
+- **Mémorisation** (Juz Amma, sourates essentielles, ijaza) : les sourates du parcours dans l'ordre et une mémorisation guidée verset par verset (écouter, lire, réciter de mémoire, enchaîner)
+- Chaque leçon : cartes à découvrir, exercice généré, 70 % pour la valider ; l'enseignant voit les leçons réussies
+
 **Pour les adultes**
 - Compte « élève adulte » : l'adulte s'inscrit et réserve pour lui-même
 - Cinq parcours : apprendre à lire, perfectionner son tajwid, mémoriser le Juz Amma, les sourates essentielles (Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi'a, Al-Mulk…), viser une ijaza
@@ -76,7 +82,7 @@ Netlify, Vercel ou Cloudflare Pages fonctionnent aussi : publiez simplement le d
 ## Passer en production avec Supabase
 
 1. Créez un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_init.sql` (tables, sécurité, stockage, temps réel) puis `0002_adults.sql` (élèves adultes).
+2. Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_init.sql` (tables, sécurité, stockage, temps réel) puis `0002_adults.sql` (élèves adultes) et `0003_lessons.sql` (suivi des leçons).
 3. Dans **Authentication → URL Configuration**, ajoutez l'adresse de votre site.
 4. Dans `js/config.js`, renseignez `SUPABASE_URL` et `SUPABASE_ANON_KEY` (la clé publique « anon », jamais la clé `service_role`).
 5. Créez votre compte, puis faites-vous administrateur dans le SQL Editor :

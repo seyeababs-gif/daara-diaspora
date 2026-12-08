@@ -70,7 +70,8 @@ function seed() {
 }
 
 let D;
-const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } };
+const seedLessons = () => { const t = Date.now(); return [['c-aicha', 'lec-1', 100], ['c-aicha', 'lec-2', 83], ['c-aicha', 'lec-3', 88], ['c-khadija', 'lec-1', 100], ['c-khadija', 'taj-1', 88]].map(([child_id, lesson_id, score], i) => ({ child_id, lesson_id, score, passed: true, completed_at: t - (6 - i) * DAY })); };
+const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } };
 const persist = () => { try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { /* quota */ } };
 let session = null;
 try { session = localStorage.getItem(SKEY); } catch (e) { /* */ }
@@ -111,7 +112,7 @@ const demo = {
     return { needsConfirmation: false };
   },
   async signOut() { session = null; try { localStorage.removeItem(SKEY); } catch (e) { /* */ } },
-  async resetDemo() { D = seed(); persist(); },
+  async resetDemo() { D = seed(); D.lessons = seedLessons(); persist(); },
   async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
 
   async children() { const me = prof(session); return D.children.filter(c => me.role === 'admin' || c.parent_id === session); },
@@ -155,6 +156,13 @@ const demo = {
   async reports(child_id) { return D.reports.filter(r => !child_id || r.child_id === child_id).map(r => ({ ...r, teacher_name: prof(r.teacher_id)?.full_name, child_name: D.children.find(c => c.id === r.child_id)?.first_name })).sort((a, b) => b.created_at - a.created_at); },
   async addReport(r) { D.reports.push({ id: uid(), teacher_id: session, created_at: Date.now(), ...r }); persist(); },
 
+  async lessons(child_id) { return Object.fromEntries(D.lessons.filter(l => l.child_id === child_id).map(l => [l.lesson_id, l])); },
+  async saveLesson(child_id, lesson_id, score, passed) {
+    const cur = D.lessons.find(l => l.child_id === child_id && l.lesson_id === lesson_id);
+    if (cur) { cur.score = Math.max(cur.score, score); cur.passed = cur.passed || passed; cur.completed_at = Date.now(); }
+    else D.lessons.push({ child_id, lesson_id, score, passed, completed_at: Date.now() });
+    persist();
+  },
   async rewards(child_id) { return D.rewards.find(r => r.child_id === child_id) || { child_id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }; },
   async bump(child_id, delta) {
     let r = D.rewards.find(x => x.child_id === child_id);
@@ -273,6 +281,14 @@ const supa = {
   },
   async addReport(r) { const m = await this.me(); ok(await sb.from('reports').insert({ ...r, teacher_id: m.id })); },
 
+  async lessons(child_id) {
+    const rows = ok(await sb.from('lesson_progress').select('*').eq('child_id', child_id));
+    return Object.fromEntries(rows.map(r => [r.lesson_id, { ...r, completed_at: ms(r.completed_at) }]));
+  },
+  async saveLesson(child_id, lesson_id, score, passed) {
+    const cur = ok(await sb.from('lesson_progress').select('*').match({ child_id, lesson_id }).maybeSingle());
+    ok(await sb.from('lesson_progress').upsert({ child_id, lesson_id, score: Math.max(score, cur?.score || 0), passed: passed || !!cur?.passed, completed_at: new Date().toISOString() }));
+  },
   async rewards(child_id) { return ok(await sb.from('rewards').select('*').eq('child_id', child_id).maybeSingle()) || { child_id, stars: 0, streak: 0, games_won: 0, reviews: 0, listened: 0 }; },
   async bump(child_id, delta) {
     let r = nextStreak(await this.rewards(child_id));

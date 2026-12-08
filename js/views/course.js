@@ -1,0 +1,82 @@
+// « Mon parcours » : le contenu s'adapte à l'objectif choisi.
+// Lecture ou tajwid : leçons intégrées. Mémorisation : sourates du parcours et mémorisation guidée.
+import { $, esc, toast, modal, avatar, empty } from '../lib/dom.js';
+import { surah, JUZ_AMMA, KIDS_PATH } from '../data/surahs.js';
+import { COURSES, courseFor, nextLesson } from '../data/lessons.js';
+import { GOALS } from '../config.js';
+import { ESSENTIALS } from './student.js';
+
+const MEMO_LISTS = { amma: () => [...JUZ_AMMA].reverse(), essentielles: () => ESSENTIALS, ijaza: () => KIDS_PATH };
+
+export default async function course(el, ctx) {
+  const api = ctx.api, adult = ctx.me.role === 'student';
+  const learners = await ctx.children();
+  if (!learners.length) { el.innerHTML = `<div class="card">${empty('Aucun apprenant', 'Ajoutez d\'abord un enfant depuis le tableau de bord.', '<a class="btn" href="#/parent">Tableau de bord</a>')}</div>`; return; }
+  const who = learners.find(k => k.id === ctx.state.childId) || learners[0];
+  ctx.state.childId = who.id;
+  const [done, memo] = await Promise.all([api.lessons(who.id), api.memorization(who.id)]);
+  const goalId = courseFor(who);
+  const goal = GOALS.find(g => g.id === goalId) || GOALS[0];
+  const isCourse = !!COURSES[goalId];
+  if (!adult) el.className = 'wrap kids-mode';
+
+  const courseBlock = (cid, compact = false) => {
+    const c = COURSES[cid], lessons = c.lessons, n = lessons.filter(l => done[l.id]?.passed).length, nx = nextLesson(cid, done);
+    const units = [...new Set(lessons.map(l => l.unit))];
+    if (compact) return `<div class="card"><div class="row between"><b>${esc(c.name)}</b><span class="small mut">${n}/${lessons.length}</span></div><div class="bar g" style="margin:10px 0"><i style="width:${n / lessons.length * 100}%"></i></div><a class="btn soft block" href="#/lecon/${(nx || lessons[0]).id}">${nx ? (n ? 'Continuer' : 'Commencer') + ' : ' + esc(nx.title) : 'Revoir le cours'}</a></div>`;
+    return units.map(u => `<div class="card" style="margin-bottom:12px"><h3>${esc(u)}</h3><div class="list">${lessons.filter(l => l.unit === u).map(l => {
+      const d = done[l.id], i = lessons.indexOf(l) + 1, cur = nx && nx.id === l.id;
+      return `<div class="row between"><div class="row"><span class="avatar" style="--c:${d?.passed ? 'var(--gd)' : cur ? 'var(--acc)' : 'var(--sand)'};--s:38px;color:${d?.passed || cur ? '#fff' : 'var(--mut)'}">${d?.passed ? '✓' : i}</span><div><b>${esc(l.title)}</b>${d ? `<div class="small mut">Meilleur score : ${d.score} %</div>` : cur ? '<div class="small" style="color:var(--g)">Leçon suivante</div>' : ''}</div></div>
+        <a class="btn ${cur ? '' : 'ghost'} sm" href="#/lecon/${l.id}">${d?.passed ? 'Revoir' : cur ? 'Commencer' : 'Ouvrir'}</a></div>`;
+    }).join('')}</div></div>`).join('');
+  };
+
+  let hero, body, side;
+  if (isCourse) {
+    const c = COURSES[goalId], nx = nextLesson(goalId, done), n = c.lessons.filter(l => done[l.id]?.passed).length;
+    hero = nx
+      ? `<span style="opacity:.85">Leçon ${c.lessons.indexOf(nx) + 1} sur ${c.lessons.length} · ${esc(nx.unit)}</span><div class="big">${esc(nx.title)}</div><div style="opacity:.92">${esc(nx.intro)}</div>
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/lecon/${nx.id}">${n ? 'Continuer' : 'Commencer'} la leçon</a></div>`
+      : `<span style="opacity:.85">Cours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Toutes les leçons de « ${esc(c.name)} » sont réussies. Continuez avec votre enseignant${goalId === 'lecture' ? ' ou passez au tajwid' : ''}.</div>
+         ${goalId === 'lecture' ? '<div class="row" style="margin-top:14px"><button class="btn acc" data-goal="tajwid">Passer au parcours tajwid</button></div>' : ''}`;
+    body = courseBlock(goalId);
+    side = `<div class="card"><h3>Votre progression</h3><div class="stat"><b>${n}/${c.lessons.length}</b><span>leçons réussies</span></div><div class="bar g" style="margin-top:10px"><i style="width:${n / c.lessons.length * 100}%"></i></div>
+      <p class="small mut" style="margin-top:12px">Chaque leçon se termine par un exercice : 70 % de bonnes réponses pour la valider. ${adult ? 'Votre enseignant' : 'L\'enseignant'} voit les leçons réussies et reprend en cours ce qui reste difficile.</p></div>
+      ${goalId === 'tajwid' ? courseBlock('lecture', true) : courseBlock('tajwid', true)}`;
+  } else {
+    const list = MEMO_LISTS[goalId](), mem = n => memo[n]?.state === 'memorized';
+    const nxt = list.find(n => memo[n]?.state === 'learning') || list.find(n => !mem(n));
+    const d = list.filter(mem).length;
+    hero = nxt
+      ? `<span style="opacity:.85">${d} sourate${d > 1 ? 's' : ''} sur ${list.length} · prochaine étape</span><div class="big">${esc(surah(nxt).name)} <span class="ar" style="font-size:.8em">${surah(nxt).ar}</span></div>
+         <div style="opacity:.92">${surah(nxt).ayahs} versets. Le guide vous fait écouter, lire puis réciter de mémoire chaque verset, et les enchaîner.</div>
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/jeu/memoriser/${nxt}">Mémoriser avec le guide</a><a class="btn ghost" href="#/jeu/ecoute/${nxt}">Écouter d'abord</a></div>`
+      : `<span style="opacity:.85">Parcours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Toutes les sourates du parcours sont mémorisées. Gardez-les avec les révisions du jour.</div>`;
+    body = `<div class="card"><h3>Les sourates du parcours</h3><div class="list">${list.slice(0, goalId === 'ijaza' ? 40 : list.length).map(n => {
+      const m = memo[n], s = surah(n);
+      return `<div class="row between"><div><b>${s.num}. ${esc(s.name)}</b> <span class="ar" style="font-size:20px">${s.ar}</span><div class="small mut">${s.ayahs} versets</div></div>
+        <div class="row">${m?.state === 'memorized' ? '<span class="chip ok">Mémorisée</span>' : m?.state === 'learning' ? '<span class="chip warn">En cours</span>' : ''}<a class="btn ${n === nxt ? '' : 'ghost'} sm" href="#/jeu/memoriser/${n}">${m?.state === 'memorized' ? 'Réviser' : 'Mémoriser'}</a></div></div>`;
+    }).join('')}${goalId === 'ijaza' ? '<p class="small mut">Les 40 premières étapes sont affichées. La carte complète est dans « Progression ».</p>' : ''}</div></div>`;
+    side = `<div class="card"><h3>Les bases</h3><p class="small mut">Une mémorisation solide demande une lecture juste. Ces cours sont là si besoin.</p></div>${courseBlock('lecture', true)}${courseBlock('tajwid', true)}`;
+  }
+
+  el.innerHTML = `
+  <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.name)} · ${esc(goal.desc)}</p></div>
+    <button class="btn ghost" id="goal">Changer de parcours</button></div>
+  ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
+  <div class="next-card" style="margin-bottom:16px">${hero}</div>
+  <div class="dash"><div>${body}</div><div class="stack">${side}</div></div>`;
+
+  el.addEventListener('click', async e => {
+    const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('parcours'); }
+    const g0 = e.target.closest('[data-goal]'); if (g0) { await api.updateChild(who.id, { goal: g0.dataset.goal }); toast('Parcours mis à jour.', 'good'); return ctx.go('parcours'); }
+    if (e.target.closest('#goal')) {
+      const g = await modal({
+        title: adult ? 'Choisir mon parcours' : `Parcours de ${who.first_name}`,
+        body: `<div class="list">${GOALS.map(x => `<label class="row" style="align-items:flex-start;cursor:pointer"><input type="radio" name="g" value="${x.id}" ${x.id === goalId ? 'checked' : ''} style="width:auto;min-height:0;margin-top:5px"><span><b>${esc(x.name)}</b><br><span class="small mut">${esc(x.desc)}</span></span></label>`).join('')}</div>`,
+        actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Valider', value: ov => ov.querySelector('[name=g]:checked')?.value }]
+      });
+      if (g && g !== goalId) { await api.updateChild(who.id, { goal: g }); toast('Parcours mis à jour.', 'good'); ctx.go('parcours'); }
+    }
+  });
+}

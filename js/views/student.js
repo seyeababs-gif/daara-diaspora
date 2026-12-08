@@ -5,12 +5,20 @@ import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
 import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
 import { GAMES } from './kids.js';
+import { COURSES, nextLesson } from '../data/lessons.js';
+
+const ADULT_TOOLS = {
+  memoriser: ['Mémorisation guidée', 'Écouter, lire, réciter de mémoire puis enchaîner, verset par verset.'],
+  ecoute: ['Écouter et répéter', 'Le récitateur lit chaque verset plusieurs fois, vous répétez.'],
+  ordre: ['Ordre des versets', 'Retrouvez l\'ordre de versets mélangés.'],
+  suivant: ['Enchaîner les versets', 'Trouvez le verset qui suit : idéal pour la récitation de mémoire.'],
+  enregistre: ['S\'enregistrer', 'Récitez et envoyez l\'audio à votre enseignant pour une correction.']
+};
 
 export const ESSENTIALS = [1, 18, 36, 55, 56, 67, 32, 103, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
-const LECTURE_STAGES = [[0, 'Alphabet et qaïda'], [7, 'Lecture lente des sourates courtes'], [15, 'Lecture courante'], [20, 'Lecture autonome']];
 
 /** Avancement du parcours choisi : { pct, label, next: [sourates suggérées] } */
-export function pathProgress(goal, memo, evals, sessionsDone) {
+export function pathProgress(goal, memo, evals, sessionsDone, lessons = {}) {
   const mem = n => memo[n]?.state === 'memorized';
   const listPath = list => { const d = list.filter(mem).length; return { pct: d / list.length, label: `${d} sourates sur ${list.length}`, next: list.filter(n => !mem(n)).slice(0, 3) }; };
   if (goal === 'amma') return listPath([...JUZ_AMMA].reverse());
@@ -19,12 +27,12 @@ export function pathProgress(goal, memo, evals, sessionsDone) {
     const a = Object.values(memo).filter(m => m.state === 'memorized').reduce((s, m) => s + surah(m.surah).ayahs, 0);
     return { pct: a / TOTAL_AYAHS, label: `${a} versets mémorisés sur ${TOTAL_AYAHS}`, next: KIDS_PATH.filter(n => !mem(n)).slice(0, 3) };
   }
+  const list = COURSES[goal]?.lessons || COURSES.lecture.lessons, n = list.filter(l => lessons[l.id]?.passed).length;
   if (goal === 'tajwid') {
     const ok = evals.filter(e => e.grade === 'ok').length;
-    return { pct: evals.length ? ok / evals.length : 0, label: evals.length ? `${ok} versets maîtrisés sur ${evals.length} évalués en classe` : 'Pas encore de verset évalué en classe', next: [] };
+    return { pct: n / list.length, label: `${n} leçons sur ${list.length}` + (evals.length ? ` · ${ok}/${evals.length} versets maîtrisés en classe` : ''), next: [], lesson: nextLesson('tajwid', lessons) };
   }
-  const stage = [...LECTURE_STAGES].reverse().find(([min]) => sessionsDone >= min);
-  return { pct: Math.min(1, sessionsDone / 20), label: `Étape : ${stage[1]} · ${sessionsDone} séance${sessionsDone > 1 ? 's' : ''} (parcours indicatif de 20)`, next: [] };
+  return { pct: n / list.length, label: `${n} leçons sur ${list.length} · ${sessionsDone} cours avec l'enseignant`, next: [], lesson: nextLesson('lecture', lessons) };
 }
 
 export default async function student(el, ctx) {
@@ -32,7 +40,7 @@ export default async function student(el, ctx) {
   const [me] = await ctx.children();
   if (!me) { el.innerHTML = `<div class="card">${empty('Profil introuvable', 'Contactez l\'équipe pour finaliser votre compte.')}</div>`; return; }
   ctx.state.childId = me.id;
-  const [bookings, reports, memo, rw, sub, evals] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.rewards(me.id), api.subscription(), api.evaluations(me.id)]);
+  const [bookings, reports, memo, rw, sub, evals, lessons] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.rewards(me.id), api.subscription(), api.evaluations(me.id), api.lessons(me.id)]);
   const mine = bookings.filter(b => b.child_id === me.id);
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
   const next = upcoming[0];
@@ -41,7 +49,7 @@ export default async function student(el, ctx) {
   const due = mem.filter(m => isDue(m, now)).sort((a, b) => (a.due_at || 0) - (b.due_at || 0));
   const learning = Object.values(memo).find(m => m.state === 'learning')?.surah;
   const goal = GOALS.find(g => g.id === me.goal) || GOALS[0];
-  const path = pathProgress(goal.id, memo, evals, done.length);
+  const path = pathProgress(goal.id, memo, evals, done.length, lessons);
   const plan = PLANS_ADULT.find(p => p.id === sub?.plan) || PLANS_ADULT[1];
   const week = upcoming.filter(b => b.starts_at < now + 7 * DAY).length;
   const current = learning || path.next[0] || 1;
@@ -65,7 +73,9 @@ export default async function student(el, ctx) {
       <p class="small mut">${esc(goal.desc)}</p>
       <div class="bar g" style="margin:10px 0 6px"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
       <div class="row between small"><span>${esc(path.label)}</span><b>${Math.round(path.pct * 100)} %</b></div>
-      ${path.next.length ? `<div class="small mut" style="margin-top:12px">Prochaines sourates du parcours</div><div class="chips" style="margin-top:6px">${path.next.map(n => `<a class="chip line" href="#/jeu/ecoute/${n}" style="text-decoration:none;color:inherit">${esc(surah(n).name)}</a>`).join('')}</div>` : ''}
+      ${path.lesson ? `<a class="btn block" href="#/lecon/${path.lesson.id}" style="margin-top:14px">Leçon suivante : ${esc(path.lesson.title)}</a>` : ''}
+      ${path.next.length ? `<a class="btn block" href="#/jeu/memoriser/${path.next[0]}" style="margin-top:14px">Mémoriser ${esc(surah(path.next[0]).name)} avec le guide</a><div class="small mut" style="margin-top:12px">Ensuite</div><div class="chips" style="margin-top:6px">${path.next.slice(1).map(n => `<a class="chip line" href="#/jeu/memoriser/${n}" style="text-decoration:none;color:inherit">${esc(surah(n).name)}</a>`).join('')}</div>` : ''}
+      <a class="small" href="#/parcours" style="display:inline-block;margin-top:10px">Voir tout mon parcours →</a>
     </div>
   </div>
 
@@ -90,7 +100,7 @@ export default async function student(el, ctx) {
   </div>
 
   <h3 style="margin:24px 0 10px">S'entraîner entre deux cours</h3>
-  <div class="grid g4">${GAMES.map(g => `<a class="card" href="#/jeu/${g.id}/${g.id === 'ordre' && due[0] ? due[0].surah : current}" style="text-decoration:none;color:inherit"><span style="display:block;height:5px;border-radius:5px;background:${g.color};margin-bottom:12px"></span><b>${esc(g.id === 'ecoute' ? 'Écouter et répéter' : g.id === 'ordre' ? 'Ordre des versets' : g.id === 'suivant' ? 'Enchaîner les versets' : 'S\'enregistrer')}</b><p class="small mut" style="margin:4px 0 0">${esc(g.id === 'enregistre' ? 'Récitez et envoyez l\'audio à votre enseignant pour une correction.' : g.id === 'ecoute' ? 'Le récitateur lit chaque verset plusieurs fois, vous répétez.' : g.id === 'ordre' ? 'Retrouvez l\'ordre de versets mélangés.' : 'Trouvez le verset qui suit : idéal pour la récitation de mémoire.')}</p></a>`).join('')}</div>
+  <div class="grid g4">${GAMES.map(g => { const t = ADULT_TOOLS[g.id]; return `<a class="card" href="#/jeu/${g.id}/${g.id === 'ordre' && due[0] ? due[0].surah : current}" style="text-decoration:none;color:inherit"><span style="display:block;height:5px;border-radius:5px;background:${g.color};margin-bottom:12px"></span><b>${esc(t[0])}</b><p class="small mut" style="margin:4px 0 0">${esc(t[1])}</p></a>`; }).join('')}</div>
 
   <div class="grid g2" style="margin-top:16px">
     <div class="card">

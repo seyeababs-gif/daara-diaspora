@@ -98,7 +98,7 @@ export default async function parent(el, ctx) {
           <div class="row"><a class="btn soft sm" href="#/classe/${b.id}">Salle</a><button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div></div>`).join('') : '<p class="mut">Aucun cours réservé.</p>'}</div>
       </div>
       <div class="card">
-        <h3>En cours d'apprentissage</h3>
+        <div class="row between"><h3 style="margin:0">En cours d'apprentissage</h3><a class="small" href="#/parcours">Parcours et leçons →</a></div>
         <div class="chips">${learning.length ? learning.map(m => `<span class="chip warn">${esc(surah(m.surah).name)}</span>`).join('') : '<span class="mut">Rien pour le moment.</span>'}</div>
         ${recs.length ? `<h3 style="margin-top:16px">Récitations envoyées</h3><div class="list">${recs.slice(0, 3).map(r => `<div><div class="row between"><span>${r.surah ? esc(surah(r.surah).name) : 'Récitation'} <span class="small mut">· ${esc(fDay(r.created_at, tz))}</span></span><span class="chip ${r.status === 'reviewed' ? 'ok' : 'warn'}">${r.status === 'reviewed' ? 'Corrigée' : 'En attente'}</span></div>${r.feedback ? `<p class="small" style="margin:4px 0 0">${esc(r.feedback)}</p>` : ''}</div>`).join('')}</div>` : ''}
       </div>

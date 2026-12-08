@@ -14,16 +14,18 @@ const ROUTES = {
   'progression': () => import('./views/progress.js'),
   'enfant': () => import('./views/kids.js'),
   'eleve': () => import('./views/student.js'),
+  'parcours': () => import('./views/course.js'),
+  'lecon': () => import('./views/lesson.js'),
   'jeu': () => import('./views/games.js'),
   'enseignant': () => import('./views/teacher.js'),
   'profil-enseignant': () => import('./views/teacher-profile.js'),
   'admin': () => import('./views/admin.js'),
   'compte': () => import('./views/account.js')
 };
-const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
+const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], lecon: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
 const NAV = {
-  parent: [['parent', 'Tableau de bord'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
-  student: [['eleve', 'Mon espace'], ['enseignants', 'Enseignants'], ['progression', 'Ma progression'], ['compte', 'Compte']],
+  parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
+  student: [['eleve', 'Mon espace'], ['parcours', 'Mon parcours'], ['enseignants', 'Enseignants'], ['progression', 'Ma progression'], ['compte', 'Compte']],
   teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
   admin: [['admin', 'Administration'], ['enseignants', 'Enseignants'], ['compte', 'Compte']]
 };

@@ -4,6 +4,13 @@ import { surah, KIDS_PATH } from '../data/surahs.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, OFFLINE_SURAHS } from '../data/quran.js';
 import { GAMES, setQuest } from './kids.js';
 
+const ADULT_TITLES = {
+  memoriser: ['Mémorisation guidée', 'Verset par verset : écouter, lire, réciter de mémoire, puis enchaîner depuis le début.'],
+  ecoute: ['Écouter et répéter', 'Le récitateur lit chaque verset plusieurs fois : répétez après lui.'],
+  ordre: ['Ordre des versets', 'Les versets sont mélangés : touchez-les dans le bon ordre.'],
+  suivant: ['Enchaîner les versets', 'Lisez un verset et trouvez celui qui vient juste après.'],
+  enregistre: ['S\'enregistrer', 'Récitez et envoyez l\'enregistrement à votre enseignant.']
+};
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 export default async function games(el, ctx, params) {
@@ -22,7 +29,7 @@ export default async function games(el, ctx, params) {
   el.innerHTML = `<div class="play">
     <div class="row between" style="margin-bottom:14px"><a class="btn ghost sm" href="#/${ctx.me.role === 'student' ? 'eleve' : 'enfant'}">← Mon espace</a>
       <select id="pick" style="width:auto" aria-label="Sourate">${choices.map(x => `<option value="${x}" ${x === n ? 'selected' : ''}>${esc(surah(x).name)}</option>`).join('')}</select></div>
-    <div class="card" style="background:${game.color};color:#fff;border:0"><h2 style="margin:0">${esc(game.title)}</h2><p style="margin:4px 0 0;opacity:.9">${esc(game.desc)}</p></div>
+    <div class="card" style="background:${game.color};color:#fff;border:0"><h2 style="margin:0">${esc(ctx.me.role === 'student' ? ADULT_TITLES[game.id][0] : game.title)}</h2><p style="margin:4px 0 0;opacity:.9">${esc(ctx.me.role === 'student' ? ADULT_TITLES[game.id][1] : game.desc)}</p></div>
     <div class="card" id="g" style="margin-top:14px"></div></div>`;
   $('#pick', el).onchange = e => ctx.go(`jeu/${game.id}/${e.target.value}`);
   const g = $('#g', el);
@@ -33,6 +40,60 @@ export default async function games(el, ctx, params) {
     setQuest(kid.id, quest);
     toast(ctx.me.role === 'student' ? 'Exercice réussi. Bravo !' : `+${stars} étoiles ! Tu en as ${r.stars}.`, 'good');
   };
+
+  // ---------- Mémorisation guidée ----------
+  if (game.id === 'memoriser') {
+    const adult = ctx.me.role === 'student', tu = (t, v) => (adult ? v : t);
+    const KEY = `daara.memo.${kid.id}.${n}`;
+    let st = { i: 0 }; try { st = JSON.parse(localStorage.getItem(KEY) || '{"i":0}'); } catch (e) { /* */ }
+    let phase = 'ecoute', reads = 0, revealed = false, plays = 0;
+    const reciter = localStorage.getItem('daara.reciter') || RECITERS[0].id;
+    const audio = new Audio();
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* */ } };
+    const PH = [['ecoute', 'Écouter'], ['lire', 'Lire'], ['reciter', 'Réciter'], ['enchainer', 'Enchaîner']];
+    const text = (k, hide) => `<span class="ay ${hide ? 'hide' : ''}">${ayahs[k]} <span class="num">﴿${arabicDigits(k + 1)}﴾</span></span>`;
+    const draw = () => {
+      const i = st.i, phases = i ? PH : PH.slice(0, 3);
+      let main = '', act = '';
+      if (phase === 'ecoute') {
+        main = text(i, false);
+        act = `<p class="mut">${tu('Écoute le verset trois fois en suivant le texte des yeux.', 'Écoutez le verset trois fois en suivant le texte des yeux.')}</p><div class="row" style="justify-content:center"><button class="btn soft" id="pl">${plays ? 'Réécouter' : 'Écouter'} (${Math.min(plays, 3)}/3)</button><button class="btn" id="go">${tu('J\'ai écouté', 'C\'est fait')}</button></div>`;
+      } else if (phase === 'lire') {
+        main = text(i, false);
+        act = `<p class="mut">${tu('Lis le verset à voix haute, trois fois.', 'Lisez le verset à voix haute, trois fois.')}</p><div class="counter">${[0, 1, 2].map(k => `<i class="${k < reads ? 'on' : ''}"></i>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn" id="rd">${reads < 3 ? `Lecture ${reads + 1} faite` : 'Suivant'}</button></div>`;
+      } else {
+        const from = phase === 'enchainer' ? 0 : i;
+        main = Array.from({ length: i - from + 1 }, (_, k) => text(from + k, !revealed)).join(' ');
+        act = `<p class="mut">${phase === 'enchainer' ? tu(`Récite de mémoire du verset 1 au verset ${i + 1}, sans regarder.`, `Récitez de mémoire du verset 1 au verset ${i + 1}, sans regarder.`) : tu('Le texte est caché : récite le verset de mémoire.', 'Le texte est caché : récitez le verset de mémoire.')}</p>
+          <div class="row" style="justify-content:center">${revealed ? `<button class="btn danger" id="ko">${tu('Pas encore', 'À refaire')}</button><button class="btn" id="ok">${tu('Je l\'ai bien récité', 'Récité sans erreur')}</button>` : `<button class="btn" id="rv">${tu('Vérifier', 'Afficher pour vérifier')}</button>`}</div>`;
+      }
+      g.innerHTML = `<div class="steps-bar">${phases.map(([k, l]) => `<span class="${k === phase ? 'on' : ''}">${l}</span>`).join('')}</div>
+        <p class="small mut" style="text-align:center">Verset ${i + 1} sur ${ayahs.length}</p>
+        <div class="ar mushaf-lite">${main}</div><div style="text-align:center;margin-top:10px">${act}</div>
+        <div class="bar g" style="margin-top:16px"><i style="width:${i / ayahs.length * 100}%"></i></div>
+        ${i ? `<p class="small mut" style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="restart">Recommencer la sourate</button></p>` : ''}`;
+      $('#pl', g)?.addEventListener('click', () => { audio.src = audioUrl(reciter, n, i + 1); audio.play().then(() => { plays++; }).catch(() => toast('Audio indisponible : lisez le texte avec attention, puis continuez.', 'bad')); });
+      $('#go', g)?.addEventListener('click', () => { audio.pause(); phase = 'lire'; reads = 0; draw(); });
+      $('#rd', g)?.addEventListener('click', () => { if (reads < 3) { reads++; draw(); } else { phase = 'reciter'; revealed = false; draw(); } });
+      $('#rv', g)?.addEventListener('click', () => { revealed = true; draw(); });
+      $('#ko', g)?.addEventListener('click', () => { phase = phase === 'enchainer' ? 'enchainer' : 'lire'; reads = 0; revealed = false; draw(); });
+      $('#ok', g)?.addEventListener('click', async () => {
+        revealed = false;
+        if (phase === 'reciter' && st.i > 0) { phase = 'enchainer'; return draw(); }
+        if (st.i < ayahs.length - 1) { st.i++; save(); phase = 'ecoute'; plays = 0; return draw(); }
+        try { localStorage.removeItem(KEY); } catch (e) { /* */ }
+        const m = memo[n];
+        if (!m || m.state !== 'memorized') await api.setMemo(kid.id, n, { ...(m || {}), state: 'learning' });
+        await win(12, 'jeu', { games_won: 1 });
+        g.innerHTML = `<div style="text-align:center"><div style="font-size:56px">🌟</div><h2>${tu(`Tu as appris ${esc(surah(n).name)} !`, `${esc(surah(n).name)} est apprise`)}</h2>
+          <p class="mut">${tu('Récite-la à ton enseignant au prochain cours : c\'est lui qui la validera. Tu peux aussi t\'enregistrer et lui envoyer.', 'Récitez-la à votre enseignant au prochain cours pour la valider, ou enregistrez-vous et envoyez-lui l\'audio.')}</p>
+          <div class="row" style="justify-content:center"><a class="btn" href="#/jeu/enregistre/${n}">${tu('M\'enregistrer', 'M\'enregistrer')}</a><a class="btn ghost" href="#/${adult ? 'parcours' : 'enfant'}">${adult ? 'Retour au parcours' : 'Mon espace'}</a></div></div>`;
+      });
+      $('#restart', g)?.addEventListener('click', () => { st.i = 0; save(); phase = 'ecoute'; plays = 0; draw(); });
+    };
+    draw();
+    return () => audio.pause();
+  }
 
   // ---------- Écoute et répète ----------
   if (game.id === 'ecoute') {

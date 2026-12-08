@@ -3,6 +3,7 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay } from '../lib/time.js';
 import { SURAHS, surah, GROUPS, JUZ_AMMA, TOTAL_AYAHS } from '../data/surahs.js';
 import { schedule, isDue, GRADES } from '../lib/srs.js';
+import { COURSES } from '../data/lessons.js';
 
 export default async function progress(el, ctx) {
   const api = ctx.api, tz = ctx.tz;
@@ -12,6 +13,7 @@ export default async function progress(el, ctx) {
   ctx.state.childId = kid.id;
   let memo = await api.memorization(kid.id);
   const evals = await api.evaluations(kid.id);
+  const lessons = await api.lessons(kid.id);
   let showRest = false;
 
   const draw = () => {
@@ -34,6 +36,8 @@ export default async function progress(el, ctx) {
             <div class="c"><b>${pct}%</b><span class="small mut">du Juz Amma</span></div></div>
           <p class="small mut" style="text-align:center;margin:8px 0 0">${ammaDone} sourates sur 37</p>
         </div>
+        <div class="card"><h3>Leçons intégrées</h3>${Object.entries(COURSES).map(([id, c]) => { const n = c.lessons.filter(l => lessons[l.id]?.passed).length; return `<div style="margin-top:10px"><div class="row between small"><span>${esc(c.name)}</span><b>${n}/${c.lessons.length}</b></div><div class="bar g" style="margin-top:4px"><i style="width:${n / c.lessons.length * 100}%"></i></div></div>`; }).join('')}
+          ${ctx.me.role !== 'teacher' ? '<a class="btn soft block" href="#/parcours" style="margin-top:14px">Ouvrir le parcours</a>' : '<p class="small mut" style="margin-top:10px">Réussies en autonomie par l\'élève entre les cours.</p>'}</div>
         <div class="card">
           <h3>Révisions du jour ${due.length ? `<span class="chip bad">${due.length}</span>` : ''}</h3>
           <p class="small mut">Faites réciter la sourate de mémoire, puis indiquez comment ça s'est passé. La prochaine révision est programmée automatiquement.</p>

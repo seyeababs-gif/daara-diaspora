@@ -10,12 +10,29 @@ Le site n'a besoin ni de PHP, ni de Node.js, ni de base de données chez Hosting
 
 ## 2. Relier GitHub
 
+Deux chemins possibles dans Hostinger. Le premier est le plus simple ; le second fonctionne aussi si vous êtes passé par l'assistant « application Node.js ».
+
+### Chemin A (recommandé) : site web classique + Git
+
 1. **hPanel → Sites web → Tableau de bord du site → Avancé → Git**.
 2. Cliquez sur **Continuer avec GitHub**, autorisez l'application Hostinger sur votre compte (au minimum sur le dépôt `daara-diaspora`).
 3. Choisissez le dépôt **seyeababs-gif/daara-diaspora**, branche **main**, dossier **public_html** (racine du site).
 4. Cliquez sur **Deploy**.
 
 Le déploiement automatique est activé par défaut : chaque modification poussée sur `main` met le site à jour toute seule.
+
+### Chemin B : assistant « Application Node.js »
+
+Si Hostinger vous propose d'importer un dépôt pour une application Node.js, le projet contient un `package.json` prévu pour ça :
+
+- **Framework** : Autre / Other
+- **Commande d'installation** : `npm install` (rien n'est téléchargé, le projet n'a aucune dépendance)
+- **Commande de build** : `npm run build`
+- **Dossier de sortie** : `dist`
+- **Commande de démarrage** (si on vous la demande) : `npm start`
+- **Version de Node** : 18 ou plus
+
+Avec ce chemin, c'est Hostinger qui sert les fichiers : le `.htaccess` peut ne pas être pris en compte. Activez alors le SSL et la redirection HTTPS depuis hPanel.
 
 > Déployez à la **racine du domaine** (`public_html`), pas dans un sous-dossier : la page d'erreur 404 est prévue pour la racine. Pour un sous-domaine (par exemple `app.votredomaine.com`), créez d'abord le sous-domaine dans hPanel, puis déployez dans son dossier.
 

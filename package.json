@@ -1,0 +1,11 @@
+{
+  "name": "daara-diaspora",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plateforme d'apprentissage du Coran en ligne pour la diaspora, avec des enseignants du Sénégal",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "node scripts/serve.js"
+  },
+  "engines": { "node": ">=18" }
+}

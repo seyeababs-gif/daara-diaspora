@@ -14,6 +14,8 @@ DirectoryIndex index.html
   RewriteRule (^|/)\.git(/|$) - [F,L]
   RewriteRule (^|/)\.github(/|$) - [F,L]
   RewriteRule ^supabase(/|$) - [F,L]
+  RewriteRule ^(scripts|node_modules)(/|$) - [F,L]
+  RewriteRule ^package(-lock)?\.json$ - [F,L]
   RewriteRule \.(md|sql|yml|yaml|log|sh)$ - [F,L]
 </IfModule>
 

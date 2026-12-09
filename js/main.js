@@ -126,5 +126,16 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-term
   catch (e) { console.error(e); toast('Connexion au serveur impossible, réessayez.', 'bad'); }
   addEventListener('hashchange', route);
   route();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Mise à jour automatique : dès qu'une nouvelle version du site est publiée, chaque appareil
+  // l'installe et recharge la page une fois, pour ne jamais rester sur une ancienne version.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      setInterval(check, 5 * 60e3);
+    }).catch(() => {});
+  }
 })();

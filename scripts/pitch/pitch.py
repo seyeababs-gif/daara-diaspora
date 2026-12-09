@@ -109,33 +109,34 @@ def track(x):
 
 
 def tonic(p):
-    """Note de base : là où le récitateur termine ses phrases (fin de chaque passage chanté avant une pause)."""
-    ends, i, n = [], 0, len(p)
-    while i < n:
-        if not np.isnan(p[i]):
-            j = i
-            while j < n and not np.isnan(p[j]): j += 1
-            gap = 0
-            while j + gap < n and np.isnan(p[j + gap]): gap += 1
-            if j - i >= 10 and gap >= 12:                          # phrase ≥ 0,2 s suivie d'une pause ≥ 0,24 s
-                ends.append(np.median(p[max(i, j - 8):j]))
-            i = j + gap
-        else:
-            i += 1
-    v = p[~np.isnan(p)]
-    if len(ends) >= 3:
-        st = 12 * np.log2(np.array(ends) / 100.0)
-        h, edges = np.histogram(st, bins=np.arange(st.min() - 0.5, st.max() + 1.5, 1.0))
-        k = int(np.argmax(h)); c = (edges[k] + edges[k + 1]) / 2
-        close = st[np.abs(st - c) <= 1.0]
-        return float(100.0 * 2 ** (np.median(close) / 12))
-    return float(np.percentile(v, 20)) if v.size else 100.0
+    """Note de base : le bas de la tessiture tenue par le récitateur.
+    On garde les notes tenues (stables à ±0,3 demi-ton pendant 100 ms), puis on prend leur 10e centile :
+    la voix descend rarement en dessous, et c'est sur ce plancher que se posent les fins de phrase."""
+    st = 12 * np.log2(p / 100.0)
+    keep = []
+    for i in range(2, len(st) - 2):
+        w = st[i - 2:i + 3]
+        if not np.isnan(w).any() and (w.max() - w.min()) < 0.6: keep.append(st[i])
+    v = np.array(keep) if len(keep) >= 20 else st[~np.isnan(st)]
+    if not v.size: return 100.0
+    return float(100.0 * 2 ** (np.percentile(v, 10) / 12))
+
+
+def fold(tones):
+    """Dernières erreurs d'octave : une note à plus de 2,5 tons sous la base ou à plus de 6,5 tons au-dessus
+    est presque toujours une octave mal lue (6 tons) ; on la ramène dans la tessiture."""
+    out = np.copy(tones)
+    for i, v in enumerate(out):
+        if np.isnan(v): continue
+        if v < -2.5 and -1.5 <= v + 6 <= 6: out[i] = v + 6
+        elif v > 6.5 and -1.5 <= v - 6 <= 6: out[i] = v - 6
+    return out
 
 
 def analyse(x):
     p, _, _ = track(x)
     t0 = tonic(p)
-    tones = 6 * np.log2(p / t0)                                      # 1 ton = 2 demi-tons
+    tones = fold(6 * np.log2(p / t0))                                # 1 ton = 2 demi-tons
     out = [None if np.isnan(v) else int(round(max(-3.0, min(8.0, v)) * 20)) for v in tones]
     return {'v': 1, 'step': HOP, 'tonic': round(t0, 2), 't': out}
 

@@ -22,7 +22,7 @@ export default async function classroom(el, ctx, params) {
   const learning = Object.values(memo).find(m => m.state === 'learning');
   const S = {
     surah: b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1,
-    cur: 0, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
+    cur: 0, word: null, letter: null, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
     reciter: localStorage.getItem('daara.reciter') || RECITERS[0].id, repeat: 3, playing: false, evals: {}, ayahs: []
   };
   const chan = api.classChannel(b.room, msg => {
@@ -30,6 +30,7 @@ export default async function classroom(el, ctx, params) {
     if (msg.hello) { if (isTeacher) share(true); return; }
     if (isTeacher || !S.follow) return;
     if (msg.evals) S.evals = msg.evals;
+    S.word = msg.word ?? null; S.letter = msg.letter ?? null;
     if (msg.surah !== S.surah) { S.surah = msg.surah; S.cur = msg.cur; S.hide = msg.hide; loadSurah(); }
     else { S.cur = msg.cur; S.hide = msg.hide; drawMushaf(); }
   }, st => { liveSt = st; applyLive(); });
@@ -39,7 +40,7 @@ export default async function classroom(el, ctx, params) {
     const T = { live: ['ok', isTeacher ? '● En direct : l\'élève voit ce que vous montrez' : '● En direct avec l\'enseignant'], down: ['bad', '● Pas de liaison en direct : rechargez la page'], local: ['warn', '● Liaison limitée à cet appareil'] }[st];
     if (T) { live.className = 'chip ' + T[0]; live.textContent = T[1]; }
   }
-  const share = (withEvals = false) => isTeacher && chan.send({ surah: S.surah, cur: S.cur, hide: S.hide, ...(withEvals ? { evals: S.evals } : {}) });
+  const share = (withEvals = false) => isTeacher && chan.send({ surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, ...(withEvals ? { evals: S.evals } : {}) });
   if (!isTeacher) chan.send({ hello: true });
 
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&config.disableDeepLinking=true&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
@@ -61,9 +62,10 @@ export default async function classroom(el, ctx, params) {
         </div>
         <div class="basmala ar" id="basm"></div>
         <div class="mushaf ar" id="mushaf" aria-live="polite"></div>
+        <div class="loupe" id="loupe" hidden></div>
       </div>
       ${isTeacher ? `<div class="card">
-        <div class="row between"><h3 style="margin:0">Verset <span id="ayn"></span></h3><span class="small mut">Raccourcis : 1, 2, 3 pour noter · flèches pour avancer</span></div>
+        <div class="row between"><h3 style="margin:0">Verset <span id="ayn"></span></h3><span class="small mut">Touchez un mot pour le souligner, puis une lettre dans la loupe · 1, 2, 3 pour noter · flèches pour avancer</span></div>
         <div class="evbar" style="margin-top:10px">
           <button class="btn" data-g="ok">Maîtrisé</button><button class="btn acc" data-g="review">À revoir</button>
           <button class="btn danger" data-g="tajwid">Erreur de tajwid</button><button class="btn ghost" data-g="">Effacer</button>
@@ -123,15 +125,28 @@ export default async function classroom(el, ctx, params) {
     $('#basm', el).textContent = S.surah !== 1 && S.surah !== 9 ? BASMALA : '';
     drawMushaf();
   }
+  // Chaque verset est découpé en mots (on peut toucher un mot) ; un mot est découpé en lettres
+  // avec leurs voyelles pour la loupe (on peut toucher une lettre).
+  const words = a => a.split(/\s+/).filter(Boolean);
+  const letters = w => { const out = []; for (const ch of w) { if (/\p{M}/u.test(ch) && out.length) out[out.length - 1] += ch; else out.push(ch); } return out; };
+  function drawLoupe() {
+    const box = $('#loupe', el), w = S.word != null ? words(S.ayahs[S.cur] || '')[S.word] : null;
+    if (!w || (S.hide && !isTeacher)) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="loupe-head"><span>${isTeacher ? 'Touchez une lettre pour la montrer' : 'L\'enseignant montre ce mot'}</span>${isTeacher ? '<button class="btn ghost sm" id="unsel">Effacer</button>' : ''}</div>
+      <div class="loupe-word ar">${w}</div>
+      <div class="loupe-letters ar">${letters(w).map((l, k) => `<button class="lt ${k === S.letter ? 'on' : ''}" data-l="${k}" ${isTeacher ? '' : 'tabindex="-1"'}>${l}</button>`).join('')}</div>`;
+  }
   function drawMushaf() {
-    $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${S.evals[i] || ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${a} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
+    $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${S.evals[i] || ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${words(a).map((w, k) => `<span class="w ${i === S.cur && k === S.word ? 'wsel' : ''}" data-w="${k}">${w}</span>`).join(' ')} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
+    drawLoupe();
     $('#ayn', el).textContent = S.ayahs.length ? `${S.cur + 1} / ${S.ayahs.length}` : '';
     $('#hide', el).textContent = S.hide ? 'Afficher' : 'Masquer';
     const v = Object.values(S.evals), c = g => v.filter(x => x === g).length;
-    $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez un verset pour le montrer à l\'élève, puis notez-le.' : 'Les versets notés par l\'enseignant changent de couleur.');
+    $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez un mot pour le montrer à l\'élève, puis notez le verset.' : 'Les versets notés par l\'enseignant changent de couleur.');
     el.querySelector('.ay.cur')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  const move = d => { if (!S.ayahs.length) return; S.cur = Math.max(0, Math.min(S.ayahs.length - 1, S.cur + d)); drawMushaf(); share(); };
+  const move = d => { if (!S.ayahs.length) return; S.cur = Math.max(0, Math.min(S.ayahs.length - 1, S.cur + d)); S.word = S.letter = null; drawMushaf(); share(); };
   async function grade(g) {
     if (!S.ayahs.length) return;
     if (g) S.evals[S.cur] = g; else delete S.evals[S.cur];
@@ -154,11 +169,24 @@ export default async function classroom(el, ctx, params) {
   }
   audio.addEventListener('ended', () => { playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
 
-  $sur.addEventListener('change', () => { S.surah = +$sur.value; S.cur = 0; stop(); loadSurah().then(share); });
+  $sur.addEventListener('change', () => { S.surah = +$sur.value; S.cur = 0; S.word = S.letter = null; stop(); loadSurah().then(share); });
   $('#hide', el).onclick = () => { S.hide = !S.hide; drawMushaf(); share(); };
   const resize = d => { const cur = parseFloat(getComputedStyle($('#mushaf', el)).fontSize); S.size = Math.max(20, Math.min(64, cur + d)); $('#mushaf', el).style.setProperty('--qsize', S.size + 'px'); try { localStorage.setItem('daara.qsize', S.size); } catch (e) { /* */ } };
   $('#szm', el).onclick = () => resize(-4); $('#szp', el).onclick = () => resize(4);
-  $('#mushaf', el).addEventListener('click', e => { const a = e.target.closest('.ay'); if (!a) return; S.cur = +a.dataset.i; drawMushaf(); share(); });
+  $('#mushaf', el).addEventListener('click', e => {
+    const a = e.target.closest('.ay'); if (!a) return;
+    const i = +a.dataset.i, w = e.target.closest('.w');
+    // L'enseignant touche un mot : il est souligné chez les deux. Retoucher le même mot le désélectionne.
+    if (isTeacher && w) { const k = +w.dataset.w; const same = S.cur === i && S.word === k; S.cur = i; S.word = same ? null : k; S.letter = null; }
+    else { if (S.cur !== i) { S.word = S.letter = null; } S.cur = i; }
+    drawMushaf(); share();
+  });
+  $('#loupe', el).addEventListener('click', e => {
+    if (!isTeacher) return;
+    if (e.target.closest('#unsel')) { S.word = S.letter = null; drawMushaf(); share(); return; }
+    const l = e.target.closest('[data-l]'); if (!l) return;
+    S.letter = S.letter === +l.dataset.l ? null : +l.dataset.l; drawLoupe(); share();
+  });
   $('#mushaf', el).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const a = e.target.closest('.ay'); if (a) { e.preventDefault(); S.cur = +a.dataset.i; drawMushaf(); share(); } } });
 
   if (isTeacher) {

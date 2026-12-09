@@ -345,3 +345,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 }
 html.big-text { zoom: 1.15 }
 @media (max-width: 760px) { #logout { display: none } }
+.role-pick { display: grid; gap: 12px; margin-top: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)) }
+.role-pick button { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 18px; border-radius: 18px; border: 2px solid var(--line); background: var(--card); cursor: pointer; min-height: 120px }
+.role-pick button:hover, .role-pick button:focus-visible { border-color: var(--g) }
+.role-pick b { font-size: 20px; color: var(--g) }
+.role-pick small { color: var(--mut); font-size: 13px }

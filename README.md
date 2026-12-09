@@ -65,6 +65,12 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 
 **Protection de l'enfant** : un enseignant n'accède qu'aux enfants qu'il a en cours, il n'existe aucune messagerie privée enseignant–enfant, un enseignant ne peut pas valider son propre profil, et les fichiers audio sont privés. Ces règles sont appliquées par la base de données (Row Level Security), pas seulement par l'interface.
 
+## Phase de conception (accès libre)
+
+Pour l'instant, `DESIGN_MODE: true` dans `js/config.js` : pas de mot de passe ni d'inscription. Sur « Entrer », chacun choisit son espace (parent, élève adulte, enseignant, équipe) et découvre la plateforme avec des données d'exemple gardées dans son navigateur. Le bouton « Changer d'espace » de la bande jaune permet de passer d'un rôle à l'autre.
+
+Une fois le fonctionnement validé, passez `DESIGN_MODE` à `false` : les vrais comptes Supabase (déjà installés et testés) prennent le relais.
+
 ## Essayer tout de suite (mode démonstration)
 
 Sans clés Supabase, l'application tourne en mode démonstration. Avec les clés, la démonstration reste accessible par le bouton « Essayer la démonstration » de la page de connexion : les données d'exemple sont stockées dans le navigateur. Sur la page de connexion, les boutons « Parent », « Élève adulte », « Enseignant » et « Administrateur » ouvrent chaque espace.

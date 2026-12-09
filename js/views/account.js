@@ -32,7 +32,7 @@ export default async function account(el, ctx) {
         <h3>Confort</h3>
         <label class="switch"><input type="checkbox" id="big" ${getBigText() ? 'checked' : ''}><span><b>Texte plus grand</b><br><span class="small mut">Agrandit tout l'affichage, pratique sur téléphone.</span></span></label>
         <div class="row" style="margin-top:14px"><button class="btn ghost" id="tour">Revoir le guide de bienvenue</button><a class="btn ghost" href="#/aide">Aide</a></div>
-        <hr class="sep"><button class="btn ghost block" id="out">Se déconnecter</button>
+        <hr class="sep"><button class="btn ghost block" id="out">${ctx.CONFIG.DESIGN_MODE ? 'Changer d\'espace' : 'Se déconnecter'}</button>
       </div>
     </div>
     <div class="stack">
@@ -61,7 +61,7 @@ export default async function account(el, ctx) {
     try { await api.setPassword(v); sessionStorage.removeItem('daara.recovery'); $('#np', el).value = ''; toast('Mot de passe changé.', 'good'); } catch (x) { toast(x.message, 'bad'); }
   });
   $('#big', el).addEventListener('change', e => { applyBigText(e.target.checked); toast(e.target.checked ? 'Texte agrandi.' : 'Taille normale.'); });
-  $('#out', el).addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
+  $('#out', el).addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(ctx.CONFIG.DESIGN_MODE ? 'connexion' : ''); toast('À bientôt !'); });
   $('#tour', el).addEventListener('click', () => maybeTour(me.role, true));
   $('#add', el)?.addEventListener('click', async () => { if (await addChildDialog(ctx)) ctx.go('compte'); });
   el.addEventListener('click', async e => {

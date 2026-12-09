@@ -4,6 +4,11 @@
 export const CONFIG = {
   APP_NAME: 'Daara Diaspora',
 
+  // Phase de conception : pas d'authentification. Chacun choisit son espace (parent, élève, enseignant, admin)
+  // sans mot de passe, avec des données d'exemple gardées dans son navigateur.
+  // Passez à false pour activer les vrais comptes Supabase (déjà installés et testés).
+  DESIGN_MODE: true,
+
   SUPABASE_URL: 'https://kpsltmttwaljrzsdjsoq.supabase.co',
   // Clé publique « anon » : elle est faite pour être dans le navigateur, la sécurité vient des règles RLS.
   // Ne mettez jamais ici la clé « service_role ».
@@ -52,5 +57,5 @@ export const GOALS = [
 export const hasBackend = () => !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
 // La démonstration reste accessible même quand la vraie base est branchée (bouton sur la page de connexion).
 const forcedDemo = () => { try { return localStorage.getItem('daara.forceDemo') === '1'; } catch (e) { return false; } };
-export const isDemo = () => !hasBackend() || forcedDemo();
+export const isDemo = () => CONFIG.DESIGN_MODE || !hasBackend() || forcedDemo();
 export function setDemo(on) { try { on ? localStorage.setItem('daara.forceDemo', '1') : localStorage.removeItem('daara.forceDemo'); } catch (e) { /* */ } location.hash = '#/'; location.reload(); }

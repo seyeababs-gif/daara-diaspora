@@ -48,7 +48,7 @@ const TABS = {
   student: [['eleve', 'Accueil', 'home'], ['parcours', 'Parcours', 'book'], ['progression', 'Progrès', 'chart'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
   teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
   admin: [['admin', 'Admin', 'shield'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
-  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['aide', 'Aide', 'book'], ['connexion', 'Connexion', 'key']]
+  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['aide', 'Aide', 'book'], ['connexion', 'Entrer', 'key']]
 };
 
 export const HOME = { parent: 'parent', student: 'eleve', teacher: 'enseignant', admin: 'admin' };
@@ -78,13 +78,16 @@ function renderChrome(active = '') {
     `<a href="#/" class="${active === '' ? 'on' : ''}">Accueil</a><a href="#/enseignants" class="${active === 'enseignants' ? 'on' : ''}">Nos enseignants</a>`;
   $('#user').innerHTML = me
     ? `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
-    : `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a><a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>`;
+    : `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${CONFIG.DESIGN_MODE ? '<a class="btn acc sm" href="#/connexion">Entrer</a>' : '<a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>'}`;
   let tb = $('#tabbar'); if (!tb) { tb = document.createElement('nav'); tb.id = 'tabbar'; tb.className = 'tabbar'; tb.setAttribute('aria-label', 'Navigation'); document.body.appendChild(tb); }
   tb.innerHTML = TABS[me ? me.role : 'guest'].map(([p, l, i]) => `<a href="#/${p}" class="${active === p ? 'on' : ''}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[i]}</svg><span>${esc(l)}</span></a>`).join('');
   $('#help-btn')?.classList.toggle('on', active === 'aide');
   $('#logout')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
   $('#demo-bar').innerHTML = api.mode === 'demo'
-    ? `<div class="demo-bar">Mode démonstration : les données restent dans ce navigateur. <button id="reset-demo">Réinitialiser</button>${hasBackend() ? '<button id="quit-demo">Quitter la démonstration</button>' : ''}</div>` : '';
+    ? (CONFIG.DESIGN_MODE
+      ? `<div class="demo-bar">Version de conception : accès libre sans mot de passe, données d'exemple gardées dans ce navigateur. ${me ? '<button id="switch-role">Changer d\'espace</button>' : ''}<button id="reset-demo">Réinitialiser</button></div>`
+      : `<div class="demo-bar">Mode démonstration : les données restent dans ce navigateur. <button id="reset-demo">Réinitialiser</button>${hasBackend() ? '<button id="quit-demo">Quitter la démonstration</button>' : ''}</div>`) : '';
+  $('#switch-role')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go('connexion'); });
   $('#quit-demo')?.addEventListener('click', async () => { await api.signOut(); setDemo(false); });
   $('#reset-demo')?.addEventListener('click', async () => { await api.resetDemo(); await api.signOut(); ctx.me = null; ctx.go(''); toast('Démonstration réinitialisée.'); });
 }

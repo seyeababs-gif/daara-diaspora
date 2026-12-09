@@ -15,6 +15,24 @@ export default async function auth(el, ctx, params, name) {
     if (next && next !== location.hash) location.hash = next; else ctx.go(HOME[ctx.me.role]);
   };
 
+  // Phase de conception : uniquement le choix de l'espace, sans formulaire.
+  if (ctx.CONFIG.DESIGN_MODE) {
+    el.innerHTML = `<div class="auth" style="margin-top:12px;max-width:620px">
+      <h2 style="text-align:center">Choisissez votre espace</h2>
+      <p class="mut" style="text-align:center">Accès libre pendant la conception, sans mot de passe. Les données sont des exemples, gardées dans ce navigateur.</p>
+      <div class="role-pick">
+        <button data-demo="parent"><b>Parent</b><span>Je fais apprendre le Coran à mes enfants</span><small>Exemple : Fatou, à Paris, avec Aïcha et Moussa</small></button>
+        <button data-demo="student"><b>Élève adulte</b><span>J'apprends pour moi-même</span><small>Exemple : Khadija, à Montréal</small></button>
+        <button data-demo="teacher"><b>Enseignant</b><span>J'enseigne depuis le Sénégal</span><small>Exemple : Oustaz Ibrahima, à Thiès</small></button>
+        <button data-demo="admin"><b>Équipe Daara</b><span>J'administre la plateforme</span><small>Validation des enseignants, versements</small></button>
+      </div></div>`;
+    el.addEventListener('click', async e => {
+      const d = e.target.closest('[data-demo]'); if (!d) return;
+      await ctx.api.demoAs(d.dataset.demo); after();
+    });
+    return;
+  }
+
   const draw = () => {
     el.innerHTML = `<div class="auth" style="margin-top:12px">
       ${demo ? `<div class="card" style="margin-bottom:16px">

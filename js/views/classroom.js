@@ -22,16 +22,24 @@ export default async function classroom(el, ctx, params) {
   const learning = Object.values(memo).find(m => m.state === 'learning');
   const S = {
     surah: b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1,
-    cur: 0, word: null, letter: null, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
+    cur: 0, word: null, letter: null, pupil: null, pupilSurah: null, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
     reciter: localStorage.getItem('daara.reciter') || RECITERS[0].id, repeat: 3, playing: false, evals: {}, ayahs: []
   };
   // Synchronisation robuste (téléphones qui se mettent en veille, onglets en arrière-plan) :
   // - l'enseignant envoie l'état complet à chaque geste ET toutes les 3 secondes ;
   // - l'élève redemande l'état dès qu'il se reconnecte ou revient sur l'onglet ;
   // - un message plus ancien que le dernier reçu est ignoré, un état identique ne redessine rien.
-  let lastT = 0, lastKey = '';
+  // Couleurs par personne, sur les deux écrans : enseignant en bleu (verset, mot ou lettre),
+  // élève en doré (verset seulement). L'élève déplace son soulignage sans toucher à celui de l'enseignant.
+  let lastT = 0, lastKey = '', lastPT = 0;
   const chan = api.classChannel(b.room, msg => {
-    if (msg.hello) { if (isTeacher) share(); return; }
+    if (msg.hello) { if (isTeacher) share(); else sharePupil(); return; }
+    if (msg.pupil) {
+      if (!isTeacher) return;
+      if (msg.t && msg.t < lastPT) return; lastPT = msg.t || lastPT;
+      if (S.pupil !== msg.pupil.cur || S.pupilSurah !== msg.pupil.surah) { S.pupil = msg.pupil.cur; S.pupilSurah = msg.pupil.surah; drawMushaf(false); }
+      return;
+    }
     if (isTeacher || !S.follow || !msg.state) return;
     if (msg.t && msg.t < lastT) return;
     lastT = msg.t || lastT;
@@ -39,11 +47,11 @@ export default async function classroom(el, ctx, params) {
     if (key === lastKey) return;
     lastKey = key;
     S.evals = st.evals || {}; S.word = st.word ?? null; S.letter = st.letter ?? null; S.hide = !!st.hide;
-    if (st.surah !== S.surah) { S.surah = st.surah; S.cur = st.cur; loadSurah(); }
+    if (st.surah !== S.surah) { S.surah = st.surah; S.cur = st.cur; S.pupil = null; loadSurah(); }
     else { S.cur = st.cur; drawMushaf(); }
   }, st => {
     liveSt = st; applyLive();
-    if (st === 'live') { if (isTeacher) share(); else chan.send({ hello: true }); }
+    if (st === 'live') { if (isTeacher) { share(); chan.send({ hello: true }); } else { chan.send({ hello: true }); sharePupil(); } }
   });
   let liveSt = null;
   function applyLive() {
@@ -52,9 +60,10 @@ export default async function classroom(el, ctx, params) {
     if (T) { live.className = 'chip ' + T[0]; live.textContent = T[1]; }
   }
   const share = () => isTeacher && chan.send({ t: Date.now(), state: { surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals } });
+  const sharePupil = () => !isTeacher && S.pupil != null && chan.send({ t: Date.now(), pupil: { surah: S.surah, cur: S.pupil } });
   if (!isTeacher) chan.send({ hello: true });
-  const beat = isTeacher ? setInterval(() => { if (!document.hidden) share(); }, 3000) : null;
-  const onVis = () => { if (!document.hidden) { if (isTeacher) share(); else chan.send({ hello: true }); } };
+  const beat = setInterval(() => { if (!document.hidden) { if (isTeacher) share(); else sharePupil(); } }, 3000);
+  const onVis = () => { if (!document.hidden) { if (isTeacher) { share(); chan.send({ hello: true }); } else { chan.send({ hello: true }); sharePupil(); } } };
   document.addEventListener('visibilitychange', onVis);
 
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&config.disableDeepLinking=true&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
@@ -67,6 +76,7 @@ export default async function classroom(el, ctx, params) {
     <div class="stack">
       <div class="board">
         <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span>
+          <span class="chip line who"><i class="dot t"></i>Enseignant <i class="dot p"></i>Élève</span>
           ${isTeacher ? '<div class="seg" id="modes" role="group" aria-label="Soulignage"><button type="button" data-mode="ayah">Verset</button><button type="button" data-mode="word">Mot</button><button type="button" data-mode="letter">Lettre</button></div>' : ''}</div>
         <div class="board-top">
           <select id="sur" aria-label="Sourate">${KIDS_PATH.map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('')}</select>
@@ -152,15 +162,16 @@ export default async function classroom(el, ctx, params) {
       <div class="loupe-word ar">${w}</div>
       <div class="loupe-letters ar">${letters(w).map((l, k) => `<button class="lt ${k === S.letter ? 'on' : ''}" data-l="${k}" ${isTeacher ? '' : 'tabindex="-1"'}>${l}</button>`).join('')}</div>`;
   }
-  function drawMushaf() {
-    $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${S.evals[i] || ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${words(a).map((w, k) => `<span class="w ${i === S.cur && k === S.word ? 'wsel' : ''}" data-w="${k}">${w}</span>`).join(' ')} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
+  function drawMushaf(scroll = true) {
+    const pupilHere = S.pupil != null && (isTeacher ? S.pupilSurah === S.surah : true);
+    $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${pupilHere && i === S.pupil ? 'mine' : ''} ${S.evals[i] || ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${words(a).map((w, k) => `<span class="w ${i === S.cur && k === S.word ? 'wsel' : ''}" data-w="${k}">${w}</span>`).join(' ')} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
     drawLoupe();
     el.querySelectorAll('#modes [data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === mode()));
-    $('#ayn', el).textContent = S.ayahs.length ? `${S.cur + 1} / ${S.ayahs.length}` : '';
+    $('#ayn', el).textContent = S.ayahs.length ? `${(isTeacher ? S.cur : (S.pupil ?? S.cur)) + 1} / ${S.ayahs.length}` : '';
     $('#hide', el).textContent = S.hide ? 'Afficher' : 'Masquer';
     const v = Object.values(S.evals), c = g => v.filter(x => x === g).length;
-    $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez pour souligner, double-touchez pour passer au mot puis à la lettre.' : 'Les versets notés par l\'enseignant changent de couleur.');
-    el.querySelector('.ay.cur')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez pour souligner, double-touchez pour passer au mot puis à la lettre.' : 'Touchez un verset pour le souligner en doré : l\'enseignant le voit aussi.');
+    if (scroll) (el.querySelector('.w.wsel') || el.querySelector('.ay.cur'))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   const move = d => { if (!S.ayahs.length) return; S.cur = Math.max(0, Math.min(S.ayahs.length - 1, S.cur + d)); S.word = S.letter = null; drawMushaf(); share(); };
   async function grade(g) {
@@ -185,7 +196,7 @@ export default async function classroom(el, ctx, params) {
   }
   audio.addEventListener('ended', () => { playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
 
-  $sur.addEventListener('change', () => { S.surah = +$sur.value; S.cur = 0; S.word = S.letter = null; stop(); loadSurah().then(share); });
+  $sur.addEventListener('change', () => { S.surah = +$sur.value; S.cur = 0; S.word = S.letter = null; if (!isTeacher) S.pupil = null; stop(); loadSurah().then(share); });
   $('#hide', el).onclick = () => { S.hide = !S.hide; drawMushaf(); share(); };
   const resize = d => { const cur = parseFloat(getComputedStyle($('#mushaf', el)).fontSize); S.size = Math.max(20, Math.min(64, cur + d)); $('#mushaf', el).style.setProperty('--qsize', S.size + 'px'); try { localStorage.setItem('daara.qsize', S.size); } catch (e) { /* */ } };
   $('#szm', el).onclick = () => resize(-4); $('#szp', el).onclick = () => resize(4);
@@ -219,7 +230,7 @@ export default async function classroom(el, ctx, params) {
   $('#mushaf', el).addEventListener('click', e => {
     const a = e.target.closest('.ay'); if (!a) return;
     const i = +a.dataset.i, w = e.target.closest('.w'), k = w ? +w.dataset.w : null;
-    if (!isTeacher) { if (S.cur !== i) { S.word = S.letter = null; } S.cur = i; drawMushaf(); return; }
+    if (!isTeacher) { S.pupil = i; drawMushaf(false); sharePupil(); return; }
     if (isDouble(`${i}|${k}`)) nextMode(i, k); else selectAt(i, k, null);
     drawMushaf(); share();
   });
@@ -258,7 +269,7 @@ export default async function classroom(el, ctx, params) {
     $('#follow', el).onchange = e => { S.follow = e.target.checked; };
     $('#rec', el).onchange = e => { S.reciter = e.target.value; try { localStorage.setItem('daara.reciter', S.reciter); } catch (x) { /* */ } };
     $('#rep', el).onchange = e => { S.repeat = +e.target.value; };
-    $('#play', el).onclick = () => { if (S.playing) return stop(); S.playing = true; playIdx = S.cur; playRep = 0; $('#play', el).firstChild.textContent = 'Arrêter · verset '; playOne(); };
+    $('#play', el).onclick = () => { if (S.playing) return stop(); S.playing = true; playIdx = S.pupil ?? S.cur; playRep = 0; $('#play', el).firstChild.textContent = 'Arrêter · verset '; playOne(); };
   }
 
   const onKey = e => {

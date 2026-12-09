@@ -384,3 +384,16 @@ html.big-text { zoom: 1.15 }
 }
 /* Le verset suivi ne passe jamais sous la loupe ni sous l'en-tête quand la page défile */
 .ay { scroll-margin-top: 90px; scroll-margin-bottom: 240px }
+
+/* Couleurs par personne, identiques sur les deux écrans : enseignant = bleu, élève = doré */
+.ay.cur, .student-view .ay.cur { background: #2c6e9133; box-shadow: 0 0 0 2px #2c6e91b3 }
+.w.wsel, .student-view .w.wsel { background: #2c6e9140; box-shadow: 0 0 0 2px #2c6e91; text-decoration: underline 3px #2c6e91; text-underline-offset: 12px }
+.lt.on, .student-view .lt.on { background: #2c6e91; border-color: #1d4f6b; color: #fff }
+.ay.mine, .student-view .ay.mine { background: #e0a5265c; box-shadow: 0 0 0 2px var(--acc) }
+/* Les deux sur le même verset : fond doré de l'élève, contour bleu de l'enseignant */
+.ay.cur.mine { background: #e0a5265c; box-shadow: 0 0 0 3px #2c6e91b3 }
+.ay.cur.mine:has(.w.wsel) { background: #e0a52633; box-shadow: none }
+.ay.mine:not(.cur) .w { cursor: pointer }
+.who { gap: 6px; font-size: 13px }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 4px }
+.dot.t { background: #2c6e91 } .dot.p { background: var(--acc) }

@@ -30,9 +30,9 @@ const ROUTES = {
 };
 const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], lecon: ['parent', 'student'], akhdari: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
 const NAV = {
-  parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
-  student: [['eleve', 'Mon espace'], ['parcours', 'Mon parcours'], ['enseignants', 'Enseignants'], ['progression', 'Ma progression'], ['compte', 'Compte']],
-  teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
+  parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
+  student: [['eleve', 'Mon espace'], ['parcours', 'Mon parcours'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Ma progression'], ['compte', 'Compte']],
+  teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['ecoute', 'Écoute animée'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
   admin: [['admin', 'Administration'], ['enseignants', 'Enseignants'], ['compte', 'Compte']]
 };
 // Barre d'onglets en bas de l'écran sur téléphone : 4 ou 5 destinations, avec icônes.
@@ -45,14 +45,15 @@ const IC = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>'
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+  listen: '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'
 };
 const TABS = {
   parent: [['parent', 'Accueil', 'home'], ['parcours', 'Leçons', 'book'], ['enfant', 'Enfant', 'star'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
   student: [['eleve', 'Accueil', 'home'], ['parcours', 'Parcours', 'book'], ['progression', 'Progrès', 'chart'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
-  teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
+  teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['ecoute', 'Écouter', 'listen'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
   admin: [['admin', 'Admin', 'shield'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
-  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['aide', 'Aide', 'book'], ['connexion', 'Entrer', 'key']]
+  guest: [['', 'Accueil', 'home'], ['ecoute', 'Écouter', 'listen'], ['enseignants', 'Enseignants', 'people'], ['aide', 'Aide', 'book'], ['connexion', 'Entrer', 'key']]
 };
 
 export const HOME = { parent: 'parent', student: 'eleve', teacher: 'enseignant', admin: 'admin' };
@@ -81,7 +82,7 @@ let cleanup = null;
 function renderChrome(active = '') {
   const me = ctx.me;
   $('#nav').innerHTML = me ? NAV[me.role].map(([p, l]) => `<a href="#/${p}" class="${active === p ? 'on' : ''}">${esc(l)}</a>`).join('') :
-    `<a href="#/" class="${active === '' ? 'on' : ''}">Accueil</a><a href="#/enseignants" class="${active === 'enseignants' ? 'on' : ''}">Nos enseignants</a>`;
+    `<a href="#/" class="${active === '' ? 'on' : ''}">Accueil</a><a href="#/ecoute" class="${active === 'ecoute' ? 'on' : ''}">Écoute animée</a><a href="#/enseignants" class="${active === 'enseignants' ? 'on' : ''}">Nos enseignants</a>`;
   $('#user').innerHTML = me
     ? `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
     : `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${CONFIG.DESIGN_MODE ? '<a class="btn acc sm" href="#/connexion">Entrer</a>' : '<a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>'}`;

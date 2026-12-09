@@ -3,7 +3,7 @@
 // Texte, translittération, traduction (Hamidullah) et minutage des mots : API de quran.com.
 // Cheikh Touré : synchronisé verset par verset quand sa sourate est découpée sur le Supabase du projet.
 import { $, esc, toast } from '../lib/dom.js';
-import { surah } from '../data/surahs.js';
+import { surah, SURAHS } from '../data/surahs.js';
 import { audioUrl, hasVerseAudio, arabicDigits } from '../data/quran.js';
 
 const QC = 'https://api.quran.com/api/v4';
@@ -71,6 +71,8 @@ function pitchTrack(buf) {
 }
 
 export default async function listen(el, ctx, params) {
+  // Sans sourate dans le lien : la dernière écoutée (sinon Al-Ikhlas).
+  if (!params[0]) { try { params = (localStorage.getItem('daara.listen.last') || '112').split('/'); } catch (e) { params = ['112']; } }
   const n = Math.min(114, Math.max(1, +params[0] || 112)), S = surah(n);
   const [a0, b0] = String(params[1] || '').split('-').map(Number);
   let from = a0 >= 1 && a0 <= S.ayahs ? a0 : 1, to = b0 >= from && b0 <= S.ayahs ? b0 : (a0 && !b0 ? Math.min(S.ayahs, from) : Math.min(S.ayahs, from + 9));
@@ -99,6 +101,7 @@ export default async function listen(el, ctx, params) {
       <button class="lx-btn" id="lx-next" aria-label="Verset suivant">⏭</button>
     </div>
     <div class="lx-opts">
+      <select id="lx-sur" aria-label="Sourate">${SURAHS.map(x => `<option value="${x.num}" ${x.num === n ? 'selected' : ''}>${x.num}. ${esc(x.name)} · ${x.ar}</option>`).join('')}</select>
       <select id="lx-rec" aria-label="Récitateur">${LREC.map(r => `<option value="${r.id}" ${r.id === rec.id ? 'selected' : ''} ${r.toure && !toureOk ? 'disabled' : ''}>${esc(r.label)}${r.toure && !toureOk ? ' (bientôt)' : ''}</option>`).join('')}</select>
       <label>Versets <select id="lx-from">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === from ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
         à <select id="lx-to">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === to ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
@@ -108,6 +111,8 @@ export default async function listen(el, ctx, params) {
     <p class="lx-note" id="lx-note"></p>
   </div>`;
 
+  const remember = () => { try { localStorage.setItem('daara.listen.last', `${n}/${from}-${to}`); } catch (e) { /* */ } };
+  remember();
   const audio = new Audio(); audio.preload = 'auto';
   let verses = [], cur = from, playing = false, raf = 0, pitch = null, blobUrl = '', token = 0, actx = null;
   const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g2 = cv.getContext('2d');
@@ -254,9 +259,10 @@ export default async function listen(el, ctx, params) {
     const o = el.querySelector('#lx-rec option[value="toure"]'); o.disabled = !toureOk; o.textContent = LREC[0].label + (toureOk ? '' : ' (bientôt)');
     if (rec.toure && !toureOk) { rec = LREC[1]; $('#lx-rec', el).value = rec.id; load(); return history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`); }
     header(); show(cur);
-    history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`);
+    history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`); remember();
   };
   $('#lx-from', el).onchange = setRange; $('#lx-to', el).onchange = setRange;
+  $('#lx-sur', el).onchange = e => { location.hash = `#/ecoute/${e.target.value}`; };
   $('#lx-trc', el).onchange = e => { showTr = e.target.checked; try { localStorage.setItem('daara.listen.tr', showTr ? '1' : '0'); } catch (x) { /* */ } show(cur); };
   $('#lx-rep', el).onchange = e => { repeat = e.target.checked; };
   const onResize = () => paint(audio.currentTime || 0);

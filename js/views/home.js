@@ -120,7 +120,9 @@ export default async function home(el, ctx) {
           <li><b>Du verset à la lettre.</b> Un double toucher passe du verset au mot, puis à la lettre. La loupe s'ouvre à côté du mot, avec chaque lettre et ses voyelles.</li>
           <li><b>La visio en un bouton.</b> Dans l'application Jitsi sur téléphone, dans un onglet sur ordinateur. Le parent peut rejoindre la séance.</li>
           <li><b>Un compte-rendu après chaque séance.</b> Versets maîtrisés, à revoir, erreurs de tajwid et devoirs pour la prochaine fois.</li>
+          <li><b>L'écoute animée.</b> Entre deux cours, le texte suit la récitation mot à mot, avec la translittération, la traduction et la mélodie de la voix.</li>
         </ul>
+        <a class="btn" href="#/ecoute/112" style="margin-top:16px">Essayer l'écoute animée</a>
       </div>
       ${classPreview()}
     </div>

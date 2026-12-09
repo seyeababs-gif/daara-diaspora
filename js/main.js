@@ -20,6 +20,7 @@ const ROUTES = {
   'parcours': () => import('./views/course.js'),
   'lecon': () => import('./views/lesson.js'),
   'akhdari': () => import('./views/akhdari.js'),
+  'ecoute': () => import('./views/listen.js'),
   'jeu': () => import('./views/games.js'),
   'enseignant': () => import('./views/teacher.js'),
   'profil-enseignant': () => import('./views/teacher-profile.js'),

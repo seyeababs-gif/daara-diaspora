@@ -71,6 +71,7 @@ export default async function games(el, ctx, params) {
       g.innerHTML = `<div class="steps-bar">${phases.map(([k, l]) => `<span class="${k === phase ? 'on' : ''}">${l}</span>`).join('')}</div>
         <p class="small mut" style="text-align:center">Verset ${i + 1} sur ${ayahs.length}</p>
         <div class="ar mushaf-lite" id="mt">${main}</div><div class="loupe" id="lp" hidden></div><div style="text-align:center;margin-top:10px">${act}</div>
+        ${phase === 'ecoute' ? `<p class="small" style="text-align:center;margin-top:6px"><a class="btn ghost sm" href="#/ecoute/${n}/${i + 1}-${Math.min(ayahs.length, i + 5)}">Écoute animée (mot à mot)</a></p>` : ''}
         ${phase === 'ecoute' && surahAudioUrl(reciter, n) ? `<p class="small" style="text-align:center;margin-top:10px"><button class="btn ghost sm" id="full">${fullOn ? 'Arrêter' : 'Écouter toute la sourate'} · Cheikh Touré</button></p>` : ''}
         <div class="bar g" style="margin-top:16px"><i style="width:${i / ayahs.length * 100}%"></i></div>
         ${i ? `<p class="small mut" style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="restart">Recommencer la sourate</button></p>` : ''}`;

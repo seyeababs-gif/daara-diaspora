@@ -70,7 +70,7 @@ export default async function student(el, ctx) {
       ${next ? `<div class="big">${esc(fDay(next.starts_at, tz))} · ${esc(fTime(next.starts_at, tz))}</div>
         <div style="opacity:.92">Avec ${esc(next.teacher_name)} · ${esc(fTime(next.starts_at, DAKAR))} à Dakar · ${esc(relative(next.starts_at))}</div>
         ${next.focus_surah ? `<div style="opacity:.92">Au programme : ${esc(surah(next.focus_surah).name)}</div>` : ''}
-        <div class="row" style="margin-top:14px"><a class="btn acc" href="#/classe/${next.id}">Ouvrir la salle de classe</a><a class="btn ghost" href="#/jeu/ecoute/${next.focus_surah || current}">Préparer le cours</a></div>`
+        <div class="row" style="margin-top:14px"><a class="btn acc" href="#/classe/${next.id}">Ouvrir la salle de classe</a><a class="btn ghost" href="#/ecoute/${next.focus_surah || current}">Préparer le cours</a></div>`
       : `<div class="big">Aucun cours prévu</div><div style="opacity:.9">Choisissez un créneau en soirée ou le week-end.</div><div class="row" style="margin-top:14px"><a class="btn acc" href="#/enseignants">Choisir un enseignant</a></div>`}
     </div>
     <div class="card">
@@ -97,7 +97,7 @@ export default async function student(el, ctx) {
     <div class="card">
       <h3>Révisions du jour ${due.length ? `<span class="chip bad">${due.length}</span>` : ''}</h3>
       <p class="small mut">Récitez la sourate de mémoire, puis indiquez honnêtement comment ça s'est passé : la prochaine révision est calculée pour vous.</p>
-      <div class="list">${due.length ? due.slice(0, 6).map(m => `<div><div class="row between"><b>${esc(surah(m.surah).name)}</b><a class="small" href="#/jeu/ecoute/${m.surah}">Écouter</a></div>
+      <div class="list">${due.length ? due.slice(0, 6).map(m => `<div><div class="row between"><b>${esc(surah(m.surah).name)}</b><a class="small" href="#/ecoute/${m.surah}">Écouter</a></div>
         <div class="row" style="margin-top:6px">${GRADES.map(g => `<button class="btn sm ${g.cls === 'good' ? '' : g.cls === 'mid' ? 'acc' : 'danger'}" data-rev="${m.surah}" data-q="${g.q}" title="${esc(g.hint)}">${esc(g.label)}</button>`).join('')}</div></div>`).join('') : (mem.length ? '<p class="mut">Tout est révisé. Bravo !</p>' : '<p class="mut">Les sourates que vous mémorisez reviendront ici au bon moment pour être révisées.</p>')}</div>
     </div>
     <div class="card">

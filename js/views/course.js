@@ -62,7 +62,7 @@ export default async function course(el, ctx) {
     hero = nxt
       ? `<span style="opacity:.85">${d} sourate${d > 1 ? 's' : ''} sur ${list.length} · prochaine étape</span><div class="big">${esc(surah(nxt).name)} <span class="ar" style="font-size:.8em">${surah(nxt).ar}</span></div>
          <div style="opacity:.92">${surah(nxt).ayahs} versets. Le guide vous fait écouter, lire puis réciter de mémoire chaque verset, et les enchaîner.</div>
-         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/jeu/memoriser/${nxt}">Mémoriser avec le guide</a><a class="btn ghost" href="#/jeu/ecoute/${nxt}">Écouter d'abord</a></div>`
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/jeu/memoriser/${nxt}">Mémoriser avec le guide</a><a class="btn ghost" href="#/ecoute/${nxt}">Écoute animée</a></div>`
       : `<span style="opacity:.85">Parcours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Toutes les sourates du parcours sont mémorisées. Gardez-les avec les révisions du jour.</div>`;
     body = `<div class="card"><h3>Les sourates du parcours</h3><div class="list">${list.slice(0, goalId === 'ijaza' ? 40 : list.length).map(n => {
       const m = memo[n], s = surah(n);

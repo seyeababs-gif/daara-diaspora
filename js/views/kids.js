@@ -63,7 +63,7 @@ export default async function kids(el, ctx) {
       <h3>Ma sourate du moment</h3>
       <div class="ar" style="font-size:44px;line-height:1.4;color:var(--g)">${surah(current).ar}</div>
       <p><b>${esc(surah(current).name)}</b> <span class="mut">· ${surah(current).ayahs} versets</span></p>
-      <div class="row"><a class="btn" href="#/jeu/ecoute/${current}">Écouter</a><a class="btn ghost" href="#/jeu/enregistre/${current}">M'enregistrer</a></div>
+      <div class="row"><a class="btn" href="#/jeu/ecoute/${current}">Écouter</a><a class="btn ghost" href="#/ecoute/${current}">Écoute animée</a><a class="btn ghost" href="#/jeu/enregistre/${current}">M'enregistrer</a></div>
       ${due.length ? `<p class="notice" style="margin-top:14px">À réviser aujourd'hui : ${esc(due.map(m => surah(m.surah).name).join(', '))}</p>` : ''}
     </div>
   </div>

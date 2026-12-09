@@ -105,7 +105,7 @@ export default async function listen(el, ctx, params) {
 
   const audio = new Audio(); audio.preload = 'auto';
   const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g = cv.getContext('2d');
-  let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true;
+  let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true, lastLine = -1;
   const note = t => { $('#lx-note', el).textContent = t || ''; };
   const V = i => text[i - 1];
   const T = i => tim?.verses[i];
@@ -138,8 +138,10 @@ export default async function listen(el, ctx, params) {
     if (i === cur && !instant) return;
     cur = i; wordIx = -1;
     const v = V(i); if (!v) return;
-    const nx = i < to ? V(i + 1) : null;
-    stage.innerHTML = `<div class="lx-v on ar ${instant ? '' : 'enter'}" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${wordsHTML(v)}</div>${nx ? `<div class="lx-v next ar">${wordsHTML(nx)}</div>` : ''}`;
+    // Seul le verset récité est affiché : la mélodie reste visible sur le même écran.
+    const size = v.words.length > 14 ? 'xl' : v.words.length > 8 ? 'l' : '';
+    stage.innerHTML = `<div class="lx-v on ar ${size} ${instant ? '' : 'enter'}" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${wordsHTML(v)}</div>`;
+    stage.scrollTop = 0; lastLine = -1;
     const fr = $('#lx-fr', el);
     fr.classList.remove('in'); void fr.offsetWidth;
     fr.innerHTML = v.fr ? `« ${esc(v.fr)} »<small>Traduction : Muhammad Hamidullah · ${n}:${v.n}</small>` : '';
@@ -155,10 +157,16 @@ export default async function listen(el, ctx, params) {
     });
     const w = ws[k];
     if (!w) { hl.style.opacity = 0; return; }
-    const r = w.getBoundingClientRect(), b = box.getBoundingClientRect();
+    // verset long : la zone de texte défile toute seule pour garder la ligne récitée au centre
+    if (w.offsetTop !== lastLine) {
+      lastLine = w.offsetTop;
+      const target = w.offsetTop - (stage.clientHeight - w.offsetHeight) / 2;
+      stage.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+    }
     hl.style.opacity = 1;
-    hl.style.transform = `translate(${r.left - b.left}px, ${r.top - b.top}px)`;
-    hl.style.width = `${r.width}px`; hl.style.height = `${r.height}px`;
+    // position dans la mise en page (insensible aux animations et au défilement)
+    hl.style.transform = `translate(${w.offsetLeft}px, ${w.offsetTop}px)`;
+    hl.style.width = `${w.offsetWidth}px`; hl.style.height = `${w.offsetHeight}px`;
   }
 
   /* ---------- Lecture continue : un seul fichier, le texte suit le temps ---------- */
@@ -224,9 +232,11 @@ export default async function listen(el, ctx, params) {
     const v = V(cur), t = T(cur);
     if (v && t) {
       g.textAlign = 'center';
+      let lastX = -1e9;
       v.words.forEach((w, j) => {
         const sg = t.seg[w.pos]; if (!sg) return;
         const x = px((sg[0] + sg[1]) / 2000); if (x < 24 || x > W - 24) return;
+        if (Math.abs(x - lastX) < 56 && j !== wordIx) return; lastX = x;
         g.fillStyle = j === wordIx ? '#e0a526' : '#ffffff70'; g.font = j === wordIx ? '600 11px system-ui, sans-serif' : '11px system-ui, sans-serif';
         g.fillText(w.tr, x, H - 11);
       });
@@ -275,6 +285,7 @@ export default async function listen(el, ctx, params) {
   $('#lx-from', el).onchange = setRange; $('#lx-to', el).onchange = setRange;
   $('#lx-trc', el).onchange = e => { showTr = e.target.checked; try { localStorage.setItem('daara.listen.tr', showTr ? '1' : '0'); } catch (x) { /* */ } const c = cur; cur = 0; showVerse(c, true); };
   $('#lx-rep', el).onchange = e => { repeat = e.target.checked; };
+  $('#lx-fr', el).onclick = e => e.currentTarget.classList.toggle('open');
   const onResize = () => { if (wordIx >= 0) moveHighlight(wordIx, 0); paint(); };
   window.addEventListener('resize', onResize);
   const onKey = e => { if (e.code === 'Space' && !/SELECT|INPUT/.test(e.target.tagName)) { e.preventDefault(); playing ? stop() : start(); } };

@@ -509,3 +509,14 @@ html.big-text { zoom: 1.15 }
 .tabbar a.tab-main svg { box-sizing: content-box; padding: 9px; margin-top: -22px; border-radius: 50%; background: #e0a526; color: #1d1503; box-shadow: 0 6px 18px -4px #0007, 0 0 0 4px var(--card) }
 .tabbar a.tab-main span { color: #b07a00; font-weight: 700 }
 .tabbar a.tab-main.on { background: transparent }
+
+/* Écoute animée : uniquement le verset récité, dans une zone limitée qui défile ; la mélodie reste à l'écran */
+.lx-stage { min-height: 0; max-height: 34vh; overflow: hidden; display: block; position: relative; -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); padding: 10px 0 }
+.lx-v.l .lx-w .ar { font-size: clamp(26px, 6vw, 38px) }
+.lx-v.xl .lx-w .ar { font-size: clamp(22px, 5vw, 32px) }
+.lx-v.xl .lx-w small, .lx-v.l .lx-w small { font-size: 11px }
+.lx-fr { font-size: 16px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 0; cursor: pointer }
+.lx-fr.open { -webkit-line-clamp: unset }
+.lx-fr small { display: none }
+.lx-fr.open small { display: block }
+@media (max-width: 760px) { .lx { gap: 10px; padding-top: 10px } .lx-pitch { height: 170px } .lx-ar { font-size: 22px } }

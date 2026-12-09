@@ -32,7 +32,13 @@ export default async function classroom(el, ctx, params) {
     if (msg.evals) S.evals = msg.evals;
     if (msg.surah !== S.surah) { S.surah = msg.surah; S.cur = msg.cur; S.hide = msg.hide; loadSurah(); }
     else { S.cur = msg.cur; S.hide = msg.hide; drawMushaf(); }
-  });
+  }, st => { liveSt = st; applyLive(); });
+  let liveSt = null;
+  function applyLive() {
+    const st = liveSt, live = el.querySelector('#live'); if (!live || !st) return;
+    const T = { live: ['ok', isTeacher ? '● En direct : l\'élève voit ce que vous montrez' : '● En direct avec l\'enseignant'], down: ['bad', '● Pas de liaison en direct : rechargez la page'], local: ['warn', '● Liaison limitée à cet appareil'] }[st];
+    if (T) { live.className = 'chip ' + T[0]; live.textContent = T[1]; }
+  }
   const share = (withEvals = false) => isTeacher && chan.send({ surah: S.surah, cur: S.cur, hide: S.hide, ...(withEvals ? { evals: S.evals } : {}) });
   if (!isTeacher) chan.send({ hello: true });
 
@@ -45,6 +51,7 @@ export default async function classroom(el, ctx, params) {
   <div class="room">
     <div class="stack">
       <div class="board">
+        <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span></div>
         <div class="board-top">
           <select id="sur" aria-label="Sourate">${KIDS_PATH.map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('')}</select>
           <div class="row">
@@ -101,6 +108,8 @@ export default async function classroom(el, ctx, params) {
   </div>`;
 
   const $sur = $('#sur', el);
+  if (!isTeacher) el.classList.add('student-view');
+  applyLive();
   if (S.size) $('#mushaf', el).style.setProperty('--qsize', S.size + 'px');
 
   async function loadSurah() {

@@ -28,7 +28,7 @@ async function realtimeClient() {
   }
   return rtClient;
 }
-function liveChannel(room, onMsg, client) {
+function liveChannel(room, onMsg, client, onStatus = () => {}) {
   const me = Math.random().toString(36).slice(2);
   const seen = new Set();
   const deliver = m => { if (!m || m._from === me || seen.has(m._id)) return; seen.add(m._id); if (seen.size > 200) seen.clear(); onMsg(m); };
@@ -39,12 +39,13 @@ function liveChannel(room, onMsg, client) {
   (async () => {
     try {
       const sbc = client || (hasBackend() ? await realtimeClient() : null);
-      if (!sbc || closed) return;
+      if (!sbc || closed) return onStatus('local');
       ch = sbc.channel('class:' + room, { config: { broadcast: { self: false } } });
       ch.on('broadcast', { event: 'state' }, ({ payload }) => deliver(payload)).subscribe(st => {
-        if (st === 'SUBSCRIBED') { ready = true; queue.splice(0).forEach(push); }
+        if (st === 'SUBSCRIBED') { ready = true; onStatus('live'); queue.splice(0).forEach(push); }
+        else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { ready = false; if (!closed) onStatus('down'); }
       });
-    } catch (e) { console.warn('Synchronisation en direct indisponible', e); }
+    } catch (e) { console.warn('Synchronisation en direct indisponible', e); onStatus('down'); }
   })();
   return {
     send: m => { const msg = { ...m, _from: me, _id: me + Date.now() + Math.random() }; bc?.postMessage(msg); if (ready) push(msg); else queue.push(msg); },
@@ -258,7 +259,7 @@ const demo = {
       mrr: D.subscriptions.filter(s => s.status === 'active').length };
   },
 
-  classChannel(room, onMsg) { return liveChannel(room, onMsg); }
+  classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, null, onStatus); }
 };
 
 /* =====================================================================
@@ -401,7 +402,7 @@ const supa = {
       upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')), mrr: await c('subscriptions', q => q.eq('status', 'active')) };
   },
 
-  classChannel(room, onMsg) { return liveChannel(room, onMsg, sb); }
+  classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, sb, onStatus); }
 };
 
 export const api = isDemo() ? demo : supa;

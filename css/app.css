@@ -350,3 +350,6 @@ html.big-text { zoom: 1.15 }
 .role-pick button:hover, .role-pick button:focus-visible { border-color: var(--g) }
 .role-pick b { font-size: 20px; color: var(--g) }
 .role-pick small { color: var(--mut); font-size: 13px }
+/* Côté élève : le verset montré par l'enseignant est surligné en bleu transparent */
+.student-view .ay.cur { background: #2c6e9133; box-shadow: 0 0 0 2px #2c6e9199 }
+.student-view .ay.playing { background: #3fb48f40 }

@@ -6,17 +6,18 @@
 //   du récitateur (la note sur laquelle il termine ses phrases), fichiers JSON dans le stockage Supabase.
 import { $, esc, toast } from '../lib/dom.js';
 import { surah, SURAHS } from '../data/surahs.js';
-import { arabicDigits } from '../data/quran.js';
+import { arabicDigits, loadToure, toureFullUrl, toureTiming, saveToureTiming, checkTourePin } from '../data/quran.js';
+import { modal } from '../lib/dom.js';
 import { CONFIG } from '../config.js';
 
 const QC = 'https://api.quran.com/api/v4';
 const QDC = 'https://api.qurancdn.com/api/qdc/audio/reciters';
 const PITCH = `${CONFIG.SUPABASE_URL}/storage/v1/object/public/quran-audio/pitch`;
 const LREC = [
-  { id: 'husary', label: 'Mahmoud Khalil Al-Husary', qdc: 6 },
   { id: 'minshawi', label: 'Mohamed Siddiq Al-Minshawi', qdc: 9 },
-  { id: 'alafasy', label: 'Mishary Rashid Alafasy', qdc: 7 },
-  { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré', soon: true }
+  { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré', toure: true },
+  { id: 'husary', label: 'Mahmoud Khalil Al-Husary', qdc: 6 },
+  { id: 'alafasy', label: 'Mishary Rashid Alafasy', qdc: 7 }
 ];
 const memo = new Map();
 const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn().catch(e => { memo.delete(key); throw e; })); return memo.get(key); };
@@ -40,7 +41,7 @@ const loadText = n => once(`t${n}`, async () => {
 });
 
 /** Enregistrement complet + minutage (ms) de chaque verset et de chaque mot. */
-const loadTiming = (n, rec) => once(`a${n}:${rec.id}`, async () => {
+const loadTiming = (n, rec) => rec.toure ? loadToureTiming(n) : once(`a${n}:${rec.id}`, async () => {
   const r = await fetch(`${QDC}/${rec.qdc}/audio_files?chapter=${n}&segments=true`);
   if (!r.ok) throw new Error('audio');
   const f = (await r.json()).audio_files?.[0];
@@ -55,6 +56,22 @@ const loadTiming = (n, rec) => once(`a${n}:${rec.id}`, async () => {
   return { url: f.audio_url, verses };
 });
 
+/** Cheikh Touré : enregistrement complet + minutage des versets (automatique, à vérifier). Pas de minutage des mots. */
+async function loadToureTiming(n) {
+  const m = await loadToure(n);
+  if (!Object.keys(m).length) throw new Error('minutage');
+  const verses = {};
+  for (const [k, t] of Object.entries(m)) verses[k] = { from: t.from * 1000, to: t.to * 1000, seg: {}, checked: t.checked };
+  return { url: toureFullUrl(n), verses, toure: true };
+}
+/** Mots d'un verset répartis dans sa durée selon leur longueur (approximation pour Cheikh Touré). */
+function approxWords(v, t) {
+  const L = w => (w.ar.match(/[\u0621-\u064A\u0671]/g) || []).length || 1;
+  const tot = v.words.reduce((a, w) => a + L(w), 0), dur = t.to - t.from;
+  let x = t.from; t.seg = {};
+  for (const w of v.words) { const d = dur * L(w) / tot; t.seg[w.pos] = [x, x + d]; x += d; }
+}
+
 /** Mélodie précalculée (peut ne pas exister encore pour une sourate). */
 const loadPitch = (n, rec) => once(`p${n}:${rec.id}`, async () => {
   const r = await fetch(`${PITCH}/${rec.id}/${String(n).padStart(3, '0')}.json`);
@@ -68,7 +85,7 @@ export default async function listen(el, ctx, params) {
   const [a0, b0] = String(params[1] || '').split('-').map(Number);
   let from = a0 >= 1 && a0 <= S.ayahs ? a0 : 1;
   let to = b0 >= from && b0 <= S.ayahs ? b0 : a0 && !b0 ? from : Math.min(S.ayahs, from + 9);
-  let rec = LREC.find(r => r.id === localStorage.getItem('daara.listen.rec') && !r.soon) || LREC[0];
+  let rec = LREC.find(r => r.id === localStorage.getItem('daara.listen.rec')) || LREC[0];
   let showTr = localStorage.getItem('daara.listen.tr') !== '0', repeat = false;
   const remember = () => { try { localStorage.setItem('daara.listen.last', `${n}/${from}-${to}`); } catch (e) { /* */ } };
   remember();
@@ -94,25 +111,26 @@ export default async function listen(el, ctx, params) {
     </div>
     <div class="lx-opts">
       <select id="lx-sur" aria-label="Sourate">${SURAHS.map(x => `<option value="${x.num}" ${x.num === n ? 'selected' : ''}>${x.num}. ${esc(x.name)} · ${x.ar}</option>`).join('')}</select>
-      <select id="lx-rec" aria-label="Récitateur">${LREC.map(r => `<option value="${r.id}" ${r.id === rec.id ? 'selected' : ''} ${r.soon ? 'disabled' : ''}>${esc(r.label)}${r.soon ? ' (bientôt)' : ''}</option>`).join('')}</select>
+      <select id="lx-rec" aria-label="Récitateur">${LREC.map(r => `<option value="${r.id}" ${r.id === rec.id ? 'selected' : ''}>${esc(r.label)}${r.toure ? ' (à vérifier)' : ''}</option>`).join('')}</select>
       <label>Versets <select id="lx-from">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === from ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
         à <select id="lx-to">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === to ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
       <label class="lx-chk"><input type="checkbox" id="lx-trc" ${showTr ? 'checked' : ''}> Translittération</label>
       <label class="lx-chk"><input type="checkbox" id="lx-rep"> En boucle</label>
     </div>
     <p class="lx-note" id="lx-note"></p>
+    <div class="lx-fix" id="lx-fix" hidden></div>
   </div>`;
 
   const audio = new Audio(); audio.preload = 'auto';
   const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g = cv.getContext('2d');
-  let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true, lastLine = -1;
+  let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true, lastLine = -1, clipEnd = null;
   const note = t => { $('#lx-note', el).textContent = t || ''; };
   const V = i => text[i - 1];
   const T = i => tim?.verses[i];
 
   function header() {
     $('#lx-range', el).textContent = from === to ? `VERSET ${from}` : `VERSETS ${from} À ${to}`;
-    $('#lx-by', el).textContent = rec.label;
+    $('#lx-by', el).textContent = rec.label + (rec.toure ? ' · minutage à vérifier' : '');
   }
 
   async function load() {
@@ -120,13 +138,21 @@ export default async function listen(el, ctx, params) {
     try {
       [text, tim] = await Promise.all([loadText(n), loadTiming(n, rec)]);
     } catch (e) {
-      stage.innerHTML = '<p class="lx-note">La récitation n\'a pas pu être chargée. Vérifiez la connexion, puis réessayez.</p>';
+      stage.innerHTML = rec.toure
+        ? '<p class="lx-note">Le minutage de Cheikh Touré pour cette sourate n\'est pas encore prêt. Choisissez un autre récitateur en attendant.</p>'
+        : '<p class="lx-note">La récitation n\'a pas pu être chargée. Vérifiez la connexion, puis réessayez.</p>';
+      $('#lx-fix', el).hidden = true;
       return;
     }
     if (!alive) return;
     audio.src = tim.url;
     note('');
-    loadPitch(n, rec).then(p => { if (alive) { pitch = p; if (p) { const v = p.t.filter(x => x != null).map(x => x / 20).sort((a, b) => a - b); p.hi = Math.ceil(v[Math.floor(v.length * 0.98)] || 4) + 0; } if (!p) note('La mélodie de cette sourate est en cours de préparation : le texte suit déjà la voix mot à mot.'); paint(); } }).catch(() => {});
+    if (tim.toure) {
+      for (const [k, t] of Object.entries(tim.verses)) { const v = V(+k); if (v) approxWords(v, t); }
+      note('Cheikh Touré : le début et la fin de chaque verset ont été trouvés automatiquement et sont à vérifier. Le mot surligné est approximatif.');
+    }
+    drawFix();
+    loadPitch(n, rec).then(p => { if (alive) { pitch = p; if (!p && tim?.toure) return paint(); if (p) { const v = p.t.filter(x => x != null).map(x => x / 20).sort((a, b) => a - b); p.hi = Math.ceil(v[Math.floor(v.length * 0.98)] || 4) + 0; } if (!p) note('La mélodie de cette sourate est en cours de préparation : le texte suit déjà la voix mot à mot.'); paint(); } }).catch(() => {});
     showVerse(from, true);
     paint();
   }
@@ -142,6 +168,7 @@ export default async function listen(el, ctx, params) {
     const size = v.words.length > 14 ? 'xl' : v.words.length > 8 ? 'l' : '';
     stage.innerHTML = `<div class="lx-v on ar ${size} ${instant ? '' : 'enter'}" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${wordsHTML(v)}</div>`;
     stage.scrollTop = 0; lastLine = -1;
+    drawFix?.();
     const fr = $('#lx-fr', el);
     fr.classList.remove('in'); void fr.offsetWidth;
     fr.innerHTML = v.fr ? `« ${esc(v.fr)} »<small>Traduction : Muhammad Hamidullah · ${n}:${v.n}</small>` : '';
@@ -173,7 +200,7 @@ export default async function listen(el, ctx, params) {
   const tStart = () => (T(from)?.from ?? 0) / 1000;
   const tEnd = () => (T(to)?.to ?? audio.duration * 1000) / 1000;
   function stop(silent = false) {
-    playing = false; audio.pause(); cancelAnimationFrame(raf);
+    clipEnd = null; playing = false; audio.pause(); cancelAnimationFrame(raf);
     const b = $('#lx-play', el); if (b) { b.textContent = '▶'; b.classList.remove('on'); }
     if (!silent) paint();
   }
@@ -190,6 +217,7 @@ export default async function listen(el, ctx, params) {
     const step = () => {
       if (!playing) return;
       const ms = audio.currentTime * 1000;
+      if (clipEnd != null && ms / 1000 >= clipEnd) { clipEnd = null; stop(); return; }
       if (ms / 1000 >= tEnd()) {
         if (repeat) { audio.currentTime = tStart(); showVerse(from); }
         else { stop(); $('#lx-prog', el).style.width = '100%'; return; }
@@ -268,6 +296,45 @@ export default async function listen(el, ctx, params) {
       if (glow) glow.style.opacity = playing ? String(0.35 + Math.max(0, Math.min(1, here / 20 / 4)) * 0.45) : '0.25';
     } else if (glow) glow.style.opacity = '0.2';
   }
+
+  /* ---------- Correction du minutage (Cheikh Touré) : début et fin de chaque verset, à l'oreille ---------- */
+  const fmt = x => (x / 1000).toFixed(2).replace('.', ',') + ' s';
+  function drawFix() {
+    const box = $('#lx-fix', el);
+    if (!tim?.toure) { box.hidden = true; return; }
+    const t = T(cur); box.hidden = false;
+    if (!t) { box.innerHTML = `<p class="lx-note">Verset ${cur} : pas de minutage.</p>`; return; }
+    box.innerHTML = `<div class="lx-fix-h"><b>Corriger le verset ${cur}</b><span class="lx-tag ${t.checked ? 'ok' : ''}">${t.checked ? 'vérifié' : 'à vérifier'}</span></div>
+      <div class="lx-fix-row"><span>Début ${fmt(t.from)}</span><button data-fx="s-">−0,1 s</button><button data-fx="s+">+0,1 s</button><button data-fx="s=">Ici</button></div>
+      <div class="lx-fix-row"><span>Fin ${fmt(t.to)}</span><button data-fx="e-">−0,1 s</button><button data-fx="e+">+0,1 s</button><button data-fx="e=">Ici</button></div>
+      <div class="lx-fix-row"><button data-fx="play">▶ Réécouter le verset</button><button data-fx="ok" class="lx-ok">✓ Valider</button></div>
+      <p class="lx-note">« Ici » prend le moment de l'écoute en cours. Validez quand le verset commence et finit au bon endroit.</p>`;
+  }
+  async function getPin() {
+    try { const p = localStorage.getItem('daara.toure.pin'); if (p) return p; } catch (e) { /* */ }
+    const pin = await modal({ title: 'Code de correction', body: '<p class="mut">Ce code protège le minutage de Cheikh Touré.</p><input id="pin" inputmode="numeric" autocomplete="off" placeholder="Code à 6 chiffres">',
+      actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Continuer', value: ov => ov.querySelector('#pin').value.trim() }] });
+    if (!pin) return null;
+    if (!(await checkTourePin(pin))) { toast('Code incorrect.', 'bad'); return null; }
+    try { localStorage.setItem('daara.toure.pin', pin); } catch (e) { /* */ }
+    return pin;
+  }
+  $('#lx-fix', el).addEventListener('click', async e => {
+    const b = e.target.closest('[data-fx]'); if (!b) return;
+    const t = T(cur); if (!t) return;
+    const now = audio.currentTime * 1000, f = b.dataset.fx;
+    if (f === 's-') t.from = Math.max(0, t.from - 100); else if (f === 's+') t.from = Math.min(t.to - 200, t.from + 100);
+    else if (f === 'e-') t.to = Math.max(t.from + 200, t.to - 100); else if (f === 'e+') t.to += 100;
+    else if (f === 's=') { if (now < t.to - 200) t.from = now; } else if (f === 'e=') { if (now > t.from + 200) t.to = now; }
+    else if (f === 'play') { stop(true); audio.currentTime = t.from / 1000; clipEnd = t.to / 1000; playing = true; $('#lx-play', el).textContent = '⏸'; await audio.play().catch(() => {}); tick(); return; }
+    else if (f === 'ok') {
+      const pin = await getPin(); if (!pin) return;
+      try { await saveToureTiming(n, cur, t.from / 1000, t.to / 1000, pin); t.checked = true; toast(`Verset ${cur} enregistré.`, 'good'); }
+      catch (x) { if (/code/i.test(x.message)) { try { localStorage.removeItem('daara.toure.pin'); } catch (y) { /* */ } } toast(x.message, 'bad'); }
+    }
+    const v = V(cur); if (v) approxWords(v, t);
+    drawFix(); paint();
+  });
 
   // ---------- Commandes ----------
   const seekVerse = i => { i = Math.max(from, Math.min(to, i)); showVerse(i, true); if (T(i)) audio.currentTime = T(i).from / 1000; paint(); };

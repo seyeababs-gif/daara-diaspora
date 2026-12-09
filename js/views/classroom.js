@@ -3,7 +3,7 @@
 import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
-import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio } from '../data/quran.js';
+import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
 import { words, letters, placeLoupe } from '../lib/mushaf.js';
 import { AKH_CHAPTERS, akhChapter, akhSegments, hasText as akhHasText } from '../data/akhdari.js';
@@ -146,6 +146,7 @@ export default async function classroom(el, ctx, params) {
   if (S.size) $('#mushaf', el).style.setProperty('--qsize', S.size + 'px');
 
   async function loadSurah() {
+    loadToure(S.surah).then(() => recNote());
     recNote();
     $sur.value = S.surah;
     $('#mushaf', el).innerHTML = '<div class="spinner"></div>';
@@ -203,7 +204,7 @@ export default async function classroom(el, ctx, params) {
     if (!S.playing) return;
     if (playIdx >= S.ayahs.length) { stop(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); toast('Bravo, sourate écoutée !', 'good'); return; }
     el.querySelectorAll('.ay').forEach((x, i) => x.classList.toggle('playing', i === playIdx));
-    audio.src = audioUrl(S.reciter, S.surah, playIdx + 1);
+    setAudio(audio, S.reciter, S.surah, playIdx + 1);
     audio.play().catch(() => { stop(); toast('Audio indisponible pour le moment.', 'bad'); });
   }
   // Sourate entière : avec la voix de Cheikh Touré (enregistrement complet), sinon verset après verset.
@@ -212,7 +213,7 @@ export default async function classroom(el, ctx, params) {
   function recNote() {
     const n = $('#recnote', el); if (!n) return;
     const r = reciterOf(S.reciter);
-    n.textContent = r.whole && !hasVerseAudio(S.reciter, S.surah) ? 'Quand un verset de Cheikh Touré n\'est pas encore découpé, il est récité par Al-Husary ; « Toute la sourate » garde la voix de Cheikh Touré.' : '';
+    n.textContent = r.whole ? (hasVerseAudio(S.reciter, S.surah) ? 'Cheikh Touré : début et fin des versets trouvés automatiquement, à vérifier.' : 'Cheikh Touré : minutage de cette sourate pas encore prêt ; un verset seul est récité par Al-Minshawi.') : '';
   }
   audio.addEventListener('ended', () => { if (fullOn) { stopFull(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); return toast('Bravo, sourate écoutée !', 'good'); } playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
 
@@ -293,7 +294,7 @@ export default async function classroom(el, ctx, params) {
       if (fullOn) return stopFull();
       stop(); const url = surahAudioUrl(S.reciter, S.surah);
       if (!url) { S.playing = true; playIdx = 0; playRep = S.repeat - 1; $('#play', el).firstChild.textContent = 'Arrêter · verset '; return playOne(); }
-      fullOn = true; $('#full', el).textContent = 'Arrêter la sourate';
+      fullOn = true; audio._clipOff?.(); $('#full', el).textContent = 'Arrêter la sourate';
       audio.src = url; audio.play().catch(() => { stopFull(); toast('Audio indisponible pour le moment.', 'bad'); });
     };
     $('#rep', el).onchange = e => { S.repeat = +e.target.value; };

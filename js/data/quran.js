@@ -44,38 +44,50 @@ export async function getSurahText(n) {
   }
 }
 
-// Récitateurs. Par défaut : Cheikh Mohamed El Hadi Touré (Sénégal). Ses enregistrements sont par sourate
-// entière (archive.org, source tvQuran) : pour écouter un seul verset (répétition, mémorisation),
-// on utilise la voix verset par verset d'Al-Husary en mode enseignant.
+// Récitateurs. Par défaut : Al-Minshawi (murattal), verset par verset.
+// Cheikh Mohamed El Hadi Touré (Sénégal) : enregistrements par sourate entière, copiés sur le Supabase du projet ;
+// un verset seul est joué grâce au minutage de la table toure_timings (automatique, « à vérifier », corrigé à l'oreille).
 export const RECITERS = [
-  { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré (Sénégal)', whole: true },
+  { id: 'Minshawy_Murattal_128kbps', label: 'Al-Minshawi (murattal)' },
+  { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré (minutage à vérifier)', whole: true },
   { id: 'Husary_Muallim_128kbps', label: 'Al-Husary — mode enseignant (lent)' },
   { id: 'Husary_64kbps', label: 'Mahmoud Khalil Al-Husary' },
-  { id: 'Alafasy_64kbps', label: 'Mishary Alafasy' },
-  { id: 'Minshawy_Murattal_128kbps', label: 'Al-Minshawi (murattal)' }
+  { id: 'Alafasy_64kbps', label: 'Mishary Alafasy' }
 ];
-export const DEFAULT_RECITER = 'toure';
-export const VERSE_FALLBACK = 'Husary_Muallim_128kbps';
-// Copie sur le Supabase du projet (bucket public « quran-audio ») : versets découpés et sourates entières.
-// manifest.json dit, sourate par sourate, si le découpage par verset est disponible (voir scripts/toure).
-const STORE = `${CONFIG.SUPABASE_URL}/storage/v1/object/public/quran-audio/toure`;
-let MAN = null;
-try { MAN = JSON.parse(localStorage.getItem('daara.toure.manifest') || 'null'); } catch (e) { MAN = null; }
-export async function loadAudioManifest() {
-  if (!CONFIG.SUPABASE_URL) return;
-  try {
-    const r = await fetch(`${STORE}/manifest.json`, { cache: 'no-cache' });
-    if (r.ok) { MAN = await r.json(); try { localStorage.setItem('daara.toure.manifest', JSON.stringify(MAN)); } catch (e) { /* */ } }
-  } catch (e) { /* hors ligne : on garde la dernière version connue */ }
-}
-const toureEntry = n => MAN?.surahs?.[String(n)] || null;
-const SURAH_AUDIO = {
-  toure: n => (toureEntry(n)?.full ? `${STORE}/s/${pad(n)}.mp3` : `https://archive.org/download/hadi-turi/${pad(n)}.mp3`)
-};
-
+export const DEFAULT_RECITER = 'Minshawy_Murattal_128kbps';
+export const VERSE_FALLBACK = 'Minshawy_Murattal_128kbps';
+const SB = CONFIG.SUPABASE_URL, ANON = CONFIG.SUPABASE_ANON_KEY;
+const STORE = `${SB}/storage/v1/object/public/quran-audio/toure`;
 const pad = (x, n = 3) => String(x).padStart(n, '0');
+export const toureFullUrl = n => `${STORE}/s/${pad(n)}.mp3`;
+
+/* ---------- Minutage de Cheikh Touré (début et fin de chaque verset, en secondes) ---------- */
+const TT = new Map();   // sourate -> { verset: { from, to, checked } }
+export function loadToure(n) {
+  if (TT.has(n)) return Promise.resolve(TT.get(n));
+  if (!SB) return Promise.resolve({});
+  return fetch(`${SB}/rest/v1/toure_timings?select=verse,t_from,t_to,checked&surah=eq.${n}`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } })
+    .then(r => (r.ok ? r.json() : []))
+    .then(rows => { const m = {}; for (const r of rows) m[r.verse] = { from: r.t_from, to: r.t_to, checked: r.checked }; TT.set(n, m); return m; })
+    .catch(() => ({}));
+}
+export const toureTiming = (n, a) => TT.get(n)?.[a] || null;
+export function setToureTiming(n, a, t) { const m = TT.get(n) || {}; m[a] = t; TT.set(n, m); }
+/** Vérifie un code de correction. */
+export async function checkTourePin(pin) {
+  const r = await fetch(`${SB}/rest/v1/rpc/check_toure_pin`, { method: 'POST', headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_pin: pin }) });
+  return r.ok && (await r.json()) === true;
+}
+/** Enregistre la correction d'un verset (marqué comme vérifié). */
+export async function saveToureTiming(n, a, from, to, pin) {
+  const r = await fetch(`${SB}/rest/v1/rpc/save_toure_timing`, { method: 'POST', headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_surah: n, p_verse: a, p_from: from, p_to: to, p_checked: true, p_pin: pin }) });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || 'Enregistrement impossible'); }
+  setToureTiming(n, a, { from, to, checked: true });
+}
+
 export const reciterOf = id => RECITERS.find(r => r.id === id) || RECITERS[0];
-/** Récitateur choisi (Cheikh Touré par défaut, y compris pour ceux qui n'avaient jamais changé l'ancien réglage). */
+/** Récitateur choisi (Al-Minshawi par défaut, y compris pour ceux qui avaient l'ancien réglage par défaut). */
 export function savedReciter() {
   try {
     if (localStorage.getItem('daara.reciter.def') !== DEFAULT_RECITER) {
@@ -85,24 +97,35 @@ export function savedReciter() {
   } catch (e) { return DEFAULT_RECITER; }
 }
 export function saveReciter(id) { try { localStorage.setItem('daara.reciter', id); localStorage.setItem('daara.reciter.def', DEFAULT_RECITER); } catch (e) { /* */ } }
-/** Vrai si ce récitateur a ce verset (ou, sans numéro de verset, toute la sourate) en fichier séparé.
- *  Cheikh Touré : seuls les versets dont le découpage est sûr sont publiés (manifest « v » : 1 = oui). */
+/** Vrai si ce récitateur peut jouer ce verset seul. */
 export function hasVerseAudio(id, s, a = null) {
   if (!reciterOf(id).whole) return true;
-  const e = id === 'toure' ? toureEntry(s) : null;
-  if (!e) return false;
-  if (!e.v) return false;            // ancien format (découpage sans marge de sécurité) : on ne s'y fie pas
-  if (a == null) return !e.v.includes('0');
-  return e.v[a - 1] === '1';
+  if (id !== 'toure') return false;
+  return a == null ? Object.keys(TT.get(s) || {}).length > 0 : !!toureTiming(s, a);
 }
-/** Nombre de versets de Cheikh Touré disponibles pour une sourate. */
-export const toureVerseCount = s => (toureEntry(s)?.v || '').split('').filter(c => c === '1').length;
-/** La voix utilisée pour un verset seul. */
 export const verseReciter = (id, s, a = null) => (hasVerseAudio(id, s, a) ? id : VERSE_FALLBACK);
-export const audioUrl = (reciter, s, a) => (reciter === 'toure' && hasVerseAudio('toure', s, a)
-  ? `${STORE}/v/${pad(s)}${pad(a)}.mp3`
-  : `${CONFIG.AUDIO_BASE}/${verseReciter(reciter, s, a)}/${pad(s)}${pad(a)}.mp3`);
-/** Un seul fichier pour la sourate entière (null si on la joue verset après verset). */
-export const surahAudioUrl = (reciter, n) => (hasVerseAudio(reciter, n) ? null : SURAH_AUDIO[reciter]?.(n) || null);
+/** Fichier d'un verset (récitateurs verset par verset). Pour Cheikh Touré, utiliser setAudio. */
+export const audioUrl = (reciter, s, a) => `${CONFIG.AUDIO_BASE}/${reciter === 'toure' ? VERSE_FALLBACK : verseReciter(reciter, s, a)}/${pad(s)}${pad(a)}.mp3`;
+/** La sourate entière en un fichier (Cheikh Touré) ; null pour les récitateurs verset par verset. */
+export const surahAudioUrl = (reciter, n) => (reciter === 'toure' ? toureFullUrl(n) : null);
+
+/**
+ * Prépare la lecture d'un verset dans un élément audio. Pour Cheikh Touré : on lit le passage du verset dans
+ * l'enregistrement complet, et on émet « ended » à la fin du verset, comme pour un fichier séparé.
+ */
+export function setAudio(audio, reciter, s, a) {
+  if (audio._clipOff) { audio._clipOff(); audio._clipOff = null; }
+  const t = reciter === 'toure' ? toureTiming(s, a) : null;
+  if (!t) { audio.src = audioUrl(reciter, s, a); return; }
+  const url = toureFullUrl(s);
+  const seek = () => { try { audio.currentTime = t.from; } catch (e) { /* */ } };
+  if (audio.src !== url) { audio.src = url; audio.addEventListener('loadedmetadata', seek, { once: true }); } else seek();
+  const iv = setInterval(() => {
+    if (!audio.paused && audio.currentTime >= t.to) {
+      clearInterval(iv); audio._clipOff = null; audio.pause(); audio.dispatchEvent(new Event('ended'));
+    }
+  }, 30);
+  audio._clipOff = () => clearInterval(iv);
+}
 
 export const arabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);

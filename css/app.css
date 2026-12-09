@@ -520,3 +520,12 @@ html.big-text { zoom: 1.15 }
 .lx-fr small { display: none }
 .lx-fr.open small { display: block }
 @media (max-width: 760px) { .lx { gap: 10px; padding-top: 10px } .lx-pitch { height: 170px } .lx-ar { font-size: 22px } }
+/* Correction du minutage (Cheikh Touré) */
+.lx-fix { background: #0b1f19; border: 1px solid #e0a52655; border-radius: 16px; padding: 12px; display: grid; gap: 8px; color: #eef3ef }
+.lx-fix-h { display: flex; justify-content: space-between; align-items: center }
+.lx-tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #c8553d33; color: #ffb4a3 }
+.lx-tag.ok { background: #3fb48f33; color: #8fe0c4 }
+.lx-fix-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.lx-fix-row span { min-width: 110px; font-variant-numeric: tabular-nums; font-size: 14px }
+.lx-fix-row button { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #ffffff2a; background: #ffffff10; color: #fff; cursor: pointer; font-size: 14px }
+.lx-fix-row button.lx-ok { background: #e0a526; color: #1d1503; border: 0; font-weight: 600 }

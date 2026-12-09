@@ -1,7 +1,7 @@
 // Jeux de l'espace enfant : écoute et répète, remettre dans l'ordre, verset suivant, s'enregistrer.
 import { $, esc, toast, confetti } from '../lib/dom.js';
 import { surah, KIDS_PATH } from '../data/surahs.js';
-import { getSurahText, audioUrl, RECITERS, arabicDigits, OFFLINE_SURAHS, savedReciter, surahAudioUrl } from '../data/quran.js';
+import { getSurahText, audioUrl, RECITERS, arabicDigits, OFFLINE_SURAHS, savedReciter, surahAudioUrl, setAudio, loadToure } from '../data/quran.js';
 import { GAMES, setQuest } from './kids.js';
 import { ayahWords, selfLoupe } from '../lib/mushaf.js';
 
@@ -20,6 +20,7 @@ export default async function games(el, ctx, params) {
   const kid = kids.find(k => k.id === ctx.state.childId) || kids[0];
   const game = GAMES.find(g => g.id === params[0]) || GAMES[0];
   let n = +params[1] || 1;
+  loadToure(n);
   const memo = await api.memorization(kid.id);
   const choices = [...new Set([n, ...KIDS_PATH.filter(x => memo[x]), ...OFFLINE_SURAHS])];
   let ayahs;
@@ -82,7 +83,7 @@ export default async function games(el, ctx, params) {
         if (loopOn) { loopOn = false; audio.pause(); audio.onended = null; return draw(); }
         loopOn = true; plays = 0;
         const once = () => {
-          audio.src = audioUrl(reciter, n, i + 1);
+          setAudio(audio, reciter, n, i + 1);
           audio.play().catch(() => { loopOn = false; draw(); toast('Audio indisponible : lisez le texte avec attention, puis continuez.', 'bad'); });
         };
         audio.onended = () => {
@@ -94,7 +95,7 @@ export default async function games(el, ctx, params) {
       });
       $('#full', g)?.addEventListener('click', () => {
         if (fullOn) { fullOn = false; audio.pause(); return draw(); }
-        loopOn = false; clearTimeout(loopTimer); fullOn = true; audio.src = surahAudioUrl(reciter, n); audio.onended = () => { fullOn = false; draw(); };
+        loopOn = false; clearTimeout(loopTimer); fullOn = true; audio._clipOff?.(); audio.src = surahAudioUrl(reciter, n); audio.onended = () => { fullOn = false; draw(); };
         audio.play().catch(() => { fullOn = false; toast('Audio indisponible pour le moment.', 'bad'); }); draw();
       });
       $('#go', g)?.addEventListener('click', () => { fullOn = false; loopOn = false; clearTimeout(loopTimer); audio.onended = null; audio.pause(); phase = 'lire'; reads = 0; draw(); });
@@ -140,7 +141,7 @@ export default async function games(el, ctx, params) {
       $('#nx', g).onclick = () => next();
       $('#rp', g).onchange = e => { reps = +e.target.value; rep = 0; draw(); };
     };
-    const play = () => { audio.src = audioUrl(reciter, n, i + 1); audio.play().catch(() => { on = false; draw(); toast('Audio indisponible, vérifie la connexion.', 'bad'); }); };
+    const play = () => { setAudio(audio, reciter, n, i + 1); audio.play().catch(() => { on = false; draw(); toast('Audio indisponible, vérifie la connexion.', 'bad'); }); };
     const next = async () => {
       rep = 0;
       if (i >= ayahs.length - 1) { on = false; audio.pause(); draw(); g.insertAdjacentHTML('afterbegin', `<p class="notice" style="text-align:center">Tu as écouté toute la sourate ${esc(surah(n).name)} !</p>`); await win(5, 'ecoute', { listened: ayahs.length }); return; }

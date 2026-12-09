@@ -77,7 +77,7 @@ export default async function classroom(el, ctx, params) {
           <div class="vid">${ctx.CONFIG.RECORDING ? '<span class="rec">● Enregistré</span>' : ''}${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 64)}<b>${esc(b.teacher_name)}</b></div>
           <div class="vid">${avatar(b.child_name, b.child_color || '#e0a526', 64)}<b>${esc(b.child_name)}</b></div>
         </div>
-        <button class="btn block" id="join" style="margin-top:10px">Démarrer la visio</button></div>
+        <button class="btn block" id="join" style="margin-top:10px">${ctx.CONFIG.JITSI_DOMAIN === 'meet.jit.si' ? 'Ouvrir la visio' : 'Démarrer la visio'}</button></div>
         <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
       </div>
       <div class="card row between">
@@ -183,6 +183,17 @@ export default async function classroom(el, ctx, params) {
   document.addEventListener('keydown', onKey);
 
   $('#join', el).onclick = () => {
+    // Le serveur public meet.jit.si coupe les visios intégrées dans une page au bout de 5 minutes.
+    // On l'ouvre donc dans un onglet (ou l'application Jitsi), sans limite. Avec 8x8 JaaS ou votre
+    // propre serveur (JITSI_DOMAIN), la visio s'affiche directement dans la classe.
+    if (ctx.CONFIG.JITSI_DOMAIN === 'meet.jit.si') {
+      window.open(jitsiUrl(), '_blank', 'noopener');
+      $('#video', el).insertAdjacentHTML('beforeend', `<div class="notice" style="margin-top:10px">La visio s'est ouverte dans un nouvel onglet : revenez ici pour suivre le Coran pendant le cours.${isTeacher ? ' Si Jitsi vous demande de vous connecter, c\'est normal : la première personne de la salle doit s\'identifier (compte Google par exemple).' : ' Si la salle n\'est pas encore ouverte, patientez : l\'enseignant va la démarrer.'}
+        <br><a href="${esc(jitsiUrl())}" target="_blank" rel="noopener">Rouvrir la visio</a></div>`);
+      $('#join', el).remove();
+      if (!tick) $('#tbtn', el).click();
+      return;
+    }
     $('#video', el).innerHTML = `<iframe class="jitsi" src="${esc(jitsiUrl())}" allow="camera; microphone; fullscreen; display-capture; autoplay" title="Visioconférence"></iframe>
       <div class="row between small" style="margin-top:8px"><span class="mut">Salle sécurisée ${esc(b.room.slice(0, 6))}…</span><a href="${esc(jitsiUrl())}" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a></div>`;
     if (!tick) $('#tbtn', el).click();

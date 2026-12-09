@@ -208,7 +208,7 @@ export default async function classroom(el, ctx, params) {
     if (m === 'ayah') { S.word = S.letter = null; }
     else if (m === 'word') { S.word = k ?? S.word ?? 0; S.letter = null; }
     else { S.word = k ?? S.word ?? 0; S.letter = 0; }
-    toast({ ayah: 'Soulignage par verset', word: 'Soulignage par mot', letter: 'Soulignage par lettre' }[m]);
+    // Le niveau en cours est affiché par les boutons Verset · Mot · Lettre (pas de message qui masquerait la loupe).
   }
   function setMode(m) {
     if (m === 'ayah') { S.word = S.letter = null; }

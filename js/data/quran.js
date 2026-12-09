@@ -91,8 +91,9 @@ export function hasVerseAudio(id, s, a = null) {
   if (!reciterOf(id).whole) return true;
   const e = id === 'toure' ? toureEntry(s) : null;
   if (!e) return false;
-  if (a == null) return !!e.ok;
-  return e.v ? e.v[a - 1] === '1' : !!e.ok;
+  if (!e.v) return false;            // ancien format (découpage sans marge de sécurité) : on ne s'y fie pas
+  if (a == null) return !e.v.includes('0');
+  return e.v[a - 1] === '1';
 }
 /** Nombre de versets de Cheikh Touré disponibles pour une sourate. */
 export const toureVerseCount = s => (toureEntry(s)?.v || '').split('').filter(c => c === '1').length;

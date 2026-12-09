@@ -254,7 +254,9 @@ def cut(src, a, b, dst, kbps=48):
                     '-ac', '1', '-ar', '22050', '-b:a', f'{kbps}k', dst], check=True)
 
 
-def whole(src, dst, kbps=48):
+def whole(src, dst, kbps=48, duration=None):
+    # le stockage refuse les fichiers de plus de 50 Mo : débit réduit pour les très longues sourates
+    if duration: kbps = max(24, min(kbps, int(46 * 8 * 1024 / duration)))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '22050', '-b:a', f'{kbps}k', dst], check=True)
 
 
@@ -304,7 +306,7 @@ def process(n, store, man):
         res = segment(n, x, weights, marks)
         # Copie de la sourate entière, toujours (c'est la sauvegarde, et la lecture « toute la sourate »).
         dst = os.path.join(tmp, f'{n:03d}.mp3')
-        whole(src, dst)
+        whole(src, dst, duration=len(x) / SR)
         store.put(f'{DIR}/s/{n:03d}.mp3', open(dst, 'rb').read(), 'audio/mpeg')
         entry = {'n': len(weights), 'full': True}
         if res:

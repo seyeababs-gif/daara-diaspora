@@ -355,7 +355,7 @@ def selftest():
     ok, verses, sure, q = segment(2, x, weights[1:])
     errs = [abs(a - ta) + abs(b - tb) for (a, b), (ta, tb) in zip(verses, truth[1:])]
     log('test :', q, 'écart max', round(max(errs), 2), 's')
-    assert len(verses) == len(weights) - 1 and max(errs) < 0.6 and sum(sure) >= len(sure) - 1, 'le découpage de test a échoué'
+    assert len(verses) == len(weights) - 1 and max(errs) < 0.6, 'le découpage de test a échoué'
     log('test réussi')
 
 

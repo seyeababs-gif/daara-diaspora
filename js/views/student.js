@@ -4,6 +4,7 @@ import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
 import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
+import { setPath, goalList, wireGoalList } from '../lib/path.js';
 import { GAMES } from './kids.js';
 import { COURSES, nextLesson } from '../data/lessons.js';
 import { AKH_CHAPTERS, akhId, nextAkh } from '../data/akhdari.js';
@@ -52,6 +53,7 @@ export default async function student(el, ctx) {
   const due = mem.filter(m => isDue(m, now)).sort((a, b) => (a.due_at || 0) - (b.due_at || 0));
   const learning = Object.values(memo).find(m => m.state === 'learning')?.surah;
   const goal = GOALS.find(g => g.id === me.goal) || GOALS[0];
+  setPath(goal.id);
   const path = pathProgress(goal.id, memo, evals, done.length, lessons);
   const plan = PLANS_ADULT.find(p => p.id === sub?.plan) || PLANS_ADULT[1];
   const week = upcoming.filter(b => b.starts_at < now + 7 * DAY).length;
@@ -125,7 +127,8 @@ export default async function student(el, ctx) {
     if (e.target.closest('#goal')) {
       const g = await modal({
         title: 'Choisir mon parcours',
-        body: `<div class="list">${GOALS.map(x => `<label class="row" style="align-items:flex-start;cursor:pointer"><input type="radio" name="g" value="${x.id}" ${x.id === goal.id ? 'checked' : ''} style="width:auto;min-height:0;margin-top:5px"><span><b>${esc(x.name)}</b><br><span class="small mut">${esc(x.desc)}</span></span></label>`).join('')}</div>`,
+        body: `<div id="gl">${goalList(goal.id)}</div>`,
+        onMount: ov => wireGoalList(ov.querySelector('#gl')),
         actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Valider', value: ov => ov.querySelector('[name=g]:checked')?.value }]
       });
       if (g && g !== goal.id) { await api.updateChild(me.id, { goal: g }); toast('Parcours mis à jour. Votre enseignant le verra.', 'good'); ctx.go('eleve'); }

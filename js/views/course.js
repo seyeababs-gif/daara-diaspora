@@ -4,6 +4,7 @@ import { $, esc, toast, modal, avatar, empty } from '../lib/dom.js';
 import { surah, JUZ_AMMA, KIDS_PATH } from '../data/surahs.js';
 import { COURSES, courseFor, nextLesson } from '../data/lessons.js';
 import { GOALS } from '../config.js';
+import { setPath, goalList, wireGoalList, goalChip } from '../lib/path.js';
 import { ESSENTIALS } from './student.js';
 import { AKH_CHAPTERS, AKH_PARTS, akhId, nextAkh } from '../data/akhdari.js';
 
@@ -19,6 +20,7 @@ export default async function course(el, ctx) {
   const goalId = courseFor(who);
   const goal = GOALS.find(g => g.id === goalId) || GOALS[0];
   const isCourse = !!COURSES[goalId];
+  setPath(goalId);
   if (!adult) el.className = 'wrap kids-mode';
 
   const courseBlock = (cid, compact = false) => {
@@ -71,7 +73,7 @@ export default async function course(el, ctx) {
   }
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.name)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button> · ${esc(goal.desc)}</p></div>
+  <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${goalChip(goal)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button> · ${esc(goal.desc)}</p></div>
     <button class="btn ghost" id="goal">Changer de parcours</button></div>
   ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
   <div class="next-card" style="margin-bottom:16px">${hero}</div>
@@ -83,7 +85,8 @@ export default async function course(el, ctx) {
     if (e.target.closest('#goal')) {
       const g = await modal({
         title: adult ? 'Choisir mon parcours' : `Parcours de ${who.first_name}`,
-        body: `<div class="list">${GOALS.map(x => `<label class="row" style="align-items:flex-start;cursor:pointer"><input type="radio" name="g" value="${x.id}" ${x.id === goalId ? 'checked' : ''} style="width:auto;min-height:0;margin-top:5px"><span><b>${esc(x.name)}</b><br><span class="small mut">${esc(x.desc)}</span></span></label>`).join('')}</div>`,
+        body: `<div id="gl">${goalList(goalId)}</div>`,
+        onMount: ov => wireGoalList(ov.querySelector('#gl')),
         actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Valider', value: ov => ov.querySelector('[name=g]:checked')?.value }]
       });
       if (g && g !== goalId) { await api.updateChild(who.id, { goal: g }); toast('Parcours mis à jour.', 'good'); ctx.go('parcours'); }

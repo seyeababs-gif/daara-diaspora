@@ -1,6 +1,7 @@
 // Page d'accueil publique.
 import { esc } from '../lib/dom.js';
 import { PLANS, PLANS_ADULT, GOALS } from '../config.js';
+import { goalList } from '../lib/path.js';
 
 const ic = {
   video: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg>',
@@ -93,7 +94,7 @@ export default async function home(el, ctx) {
         <p class="mut" style="max-width:34em">Parents qui veulent accompagner leurs enfants, étudiants, nouveaux musulmans : apprenez à votre rythme, en tête-à-tête, avec un enseignant ou une enseignante du Sénégal. Cours en soirée et le week-end, sans jeu ni étoiles si vous préférez, avec le même suivi verset par verset.</p>
         <div class="row" style="margin-top:14px"><a class="btn" href="#/inscription/adulte">Créer mon compte élève</a><span class="small mut">À partir de ${PLANS_ADULT[0].price} € par mois</span></div>
       </div>
-      <div class="list card">${GOALS.map(g => `<div><b>${esc(g.name)}</b><div class="small mut">${esc(g.desc)}</div></div>`).join('')}</div>
+      <div class="card">${goalList(null, 'list')}</div>
     </div>
   </div></section>
 

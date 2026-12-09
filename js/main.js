@@ -4,6 +4,7 @@ import { $, esc, toast, avatar } from './lib/dom.js';
 import { guessTz } from './lib/time.js';
 import { CONFIG, hasBackend, setDemo } from './config.js';
 import { applyBigText, showGlossary } from './lib/help.js';
+import { setPath, restorePath } from './lib/path.js';
 
 const ROUTES = {
   '': () => import('./views/home.js'),
@@ -59,6 +60,7 @@ const state = {
   set childId(v) { try { localStorage.setItem('daara.child', v); } catch (e) { /* */ } }
 };
 
+restorePath();
 const ctx = {
   api, state, me: null, CONFIG,
   get tz() { return ctx.me?.timezone || guessTz(); },
@@ -105,6 +107,7 @@ async function route() {
     return ctx.go(HOME[ctx.me.role]);
   }
   if (key === '' && ctx.me) return ctx.go(HOME[ctx.me.role]);
+  if (!ctx.me || !['parent', 'student'].includes(ctx.me.role)) setPath(null);
   renderChrome(key);
   el.className = 'wrap';
   el.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';

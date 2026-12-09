@@ -4,6 +4,7 @@ import { surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { isDue } from '../lib/srs.js';
 import { levelOf, levelArt, computeBadges } from '../lib/rewards.js';
 import { COURSES, courseFor, nextLesson } from '../data/lessons.js';
+import { setPath } from '../lib/path.js';
 
 export const GAMES = [
   { id: 'memoriser', title: 'Mémorise une sourate', desc: 'Le guide t\'aide verset par verset : écoute, lis, récite de mémoire, enchaîne.', color: 'linear-gradient(150deg,#2c6e91,#4f93b8)', icon: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3a6 6 0 016 6c0 3-2 4-2 6H8c0-2-2-3-2-6a6 6 0 016-6z"/><path d="M9 18h6M10 21h4"/></svg>' },
@@ -23,6 +24,7 @@ export default async function kids(el, ctx) {
   if (!list.length) { el.innerHTML = `<div class="card" style="margin-top:20px">${empty('Pas encore d\'enfant', 'Ajoutez votre enfant depuis le tableau de bord.', '<a class="btn" href="#/parent">Tableau de bord</a>')}</div>`; return; }
   const kid = list.find(k => k.id === ctx.state.childId) || list[0];
   const [memo, rw, lessons] = await Promise.all([api.memorization(kid.id), api.rewards(kid.id), api.lessons(kid.id)]);
+  setPath(courseFor(kid));
   const cid = courseFor(kid), course = COURSES[cid], nxl = course ? nextLesson(cid, lessons) : null;
   const items = Object.values(memo), mem = items.filter(m => m.state === 'memorized');
   const due = mem.filter(m => isDue(m));

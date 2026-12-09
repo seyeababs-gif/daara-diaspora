@@ -1,11 +1,13 @@
 // Matière Al-Akhdari : sommaire des chapitres et lecture d'un chapitre (arabe + explication).
 import { $, esc, toast, avatar, empty, confetti } from '../lib/dom.js';
 import { AKH_PARTS, AKH_CHAPTERS, akhChapter, akhId, hasText, akhSegments, nextAkh, akhLink } from '../data/akhdari.js';
+import { setPath } from '../lib/path.js';
 import { ayahWords, selfLoupe } from '../lib/mushaf.js';
 import { setQuest } from './kids.js';
 
 export default async function akhdari(el, ctx, params) {
   const api = ctx.api, adult = ctx.me.role === 'student';
+  setPath('akhdari');
   const learners = await ctx.children();
   if (!learners.length) { el.innerHTML = `<div class="card">${empty('Aucun apprenant', 'Ajoutez d\'abord un enfant depuis le tableau de bord.', '<a class="btn" href="#/parent">Tableau de bord</a>')}</div>`; return; }
   const who = learners.find(k => k.id === ctx.state.childId) || learners[0];

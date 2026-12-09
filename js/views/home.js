@@ -1,6 +1,6 @@
-// Page d'accueil publique.
+// Page d'accueil publique : ce que fait le site, pour qui, et comment commencer.
 import { esc } from '../lib/dom.js';
-import { PLANS, PLANS_ADULT, GOALS } from '../config.js';
+import { PLANS, PLANS_ADULT } from '../config.js';
 import { goalList } from '../lib/path.js';
 
 const ic = {
@@ -8,48 +8,81 @@ const ic = {
   book: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/></svg>',
   shield: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   clock: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  star: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>',
+  heart: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>',
+  game: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/></svg>',
+  list: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
   wallet: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h2"/><path d="M3 9h18"/></svg>'
 };
 
-const FEATURES = [
-  ['video', 'Cours en direct, en tête-à-tête', "Visioconférence intégrée, sans application à installer. Le parent peut rejoindre la séance à tout moment."],
-  ['book', 'Un mushaf partagé', "L'enseignant montre le verset à réciter, l'écoute et note chaque verset : maîtrisé, à revoir ou erreur de tajwid."],
-  ['clock', 'Révisions intelligentes', "Chaque sourate apprise revient au bon moment pour ne jamais être oubliée : c'est la muraja'a, organisée automatiquement."],
-  ['star', 'Un espace enfant ludique', 'Étoiles, badges, un baobab qui grandit, et des jeux pour apprendre l\'ordre des versets entre deux cours.'],
-  ['shield', 'Sécurité de l\'enfant', 'Enseignants à identité vérifiée, parent libre d\'assister à chaque séance, aucun message privé entre enseignant et enfant.'],
-  ['wallet', 'Juste pour les enseignants', 'Les enseignants au Sénégal sont payés chaque mois par Wave ou Orange Money, en FCFA.']
+// Entre deux cours : ce que l'apprenant fait seul, guidé par le site.
+const BETWEEN = [
+  ['list', 'Le plan du jour', 'Chaque jour, deux ou trois choses simples à faire : une leçon, quelques versets, une révision.'],
+  ['book', 'Des leçons intégrées', 'Apprendre à lire (qaïda nourania) et les règles du tajwid pas à pas, en écoutant chaque lettre. Et les chapitres de l\'Akhdari avec leur explication.'],
+  ['clock', 'Des révisions au bon moment', 'Chaque sourate apprise revient juste avant d\'être oubliée : la muraja\'a est organisée pour vous.'],
+  ['game', 'Des jeux pour les enfants', 'Remettre les versets dans l\'ordre, retrouver un mot, gagner des étoiles et faire grandir son baobab.']
+];
+
+// Confiance : ce qui protège l'enfant et respecte l'enseignant.
+const TRUST = [
+  ['shield', 'Enseignants vérifiés', 'Identité, références, test de récitation et de pédagogie. Les enseignants qui ont une ijaza sont signalés.'],
+  ['video', 'Le parent peut assister', 'Le parent rejoint la séance quand il veut. Aucun message privé entre l\'enseignant et l\'enfant.'],
+  ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, pour que personne ne reste sans apprendre.'],
+  ['wallet', 'Juste pour les enseignants', 'Les enseignants rémunérés au Sénégal sont payés chaque mois par Wave ou Orange Money, en FCFA.']
 ];
 
 const FAQ = [
-  ["À partir de quel âge ?", "Dès 5 ans pour l'alphabet et la qaïda. Les séances durent 45 minutes, avec des pauses et des jeux pour les plus jeunes."],
-  ["Quelle langue parlent les enseignants ?", "Le français et le wolof pour la plupart, certains aussi le pulaar, l'anglais ou l'arabe. Vous filtrez selon la langue de votre enfant."],
-  ["Et le décalage horaire ?", "Le Sénégal est à l'heure GMT toute l'année : une ou deux heures d'écart avec l'Europe. Les créneaux s'affichent toujours à votre heure."],
-  ["Comment sont choisis les enseignants ?", "Entretien, vérification de l'identité et des références, test de récitation et de pédagogie avec des enfants. Les enseignants avec une ijaza sont signalés."],
-  ["Et pour les adultes ?", "Oui. Un adulte crée son propre compte élève et choisit son parcours : apprendre à lire, perfectionner son tajwid, mémoriser le Juz Amma ou les sourates essentielles, ou viser une ijaza. Vous pouvez choisir un enseignant ou une enseignante, en soirée ou le week-end."],
-  ["Y a-t-il des cours gratuits ?", "Oui. Des enseignants et enseignantes bénévoles donnent des cours gratuits. Dans la liste des enseignants, cochez « Cours gratuits ». Pour que chacun en profite, un élève peut avoir 2 cours gratuits à venir à la fois."],
-  ["Puis-je arrêter quand je veux ?", "Oui, l'abonnement est sans engagement et se gère depuis votre compte."]
+  ['À partir de quel âge ?', 'Dès 5 ans pour l\'alphabet et la qaïda. Les séances durent 45 minutes, avec des pauses et des jeux pour les plus jeunes. Les adultes ont leur propre espace, sans jeux s\'ils préfèrent.'],
+  ['Comment se passe la vidéo ?', 'Au moment du cours, un bouton ouvre la visio (Jitsi) : dans l\'application sur téléphone, dans un onglet sur ordinateur. Le texte reste sur la page Daara Diaspora : l\'enseignant y souligne le verset, le mot ou la lettre, et l\'élève le voit en direct.'],
+  ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié dans les daaras du Sénégal : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
+  ['Quelle langue parlent les enseignants ?', 'Le français et le wolof pour la plupart, certains aussi le pulaar, le diola, l\'anglais ou l\'arabe. Vous filtrez selon votre langue.'],
+  ['Et le décalage horaire ?', 'Le Sénégal est à l\'heure GMT toute l\'année : une ou deux heures d\'écart avec l\'Europe. Les créneaux s\'affichent toujours à votre heure.'],
+  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des enseignants, cochez « Cours gratuits ». Pour que chacun en profite, un élève peut avoir 2 cours gratuits à venir à la fois.'],
+  ['Puis-je arrêter quand je veux ?', 'Oui, l\'abonnement est sans engagement et se gère depuis votre compte.']
 ];
 
+/** Illustration : la tablette partagée, le verset de l'enseignant en bleu, celui de l'élève en doré, et la loupe. */
 function heroArt() {
-  return `<svg viewBox="0 0 520 440" width="100%" role="img" aria-label="Une tablette coranique en bois entre un enseignant au Sénégal et un enfant en Europe">
+  return `<svg viewBox="0 0 520 440" width="100%" role="img" aria-label="Une tablette coranique partagée entre un enseignant au Sénégal et un élève en Europe : le verset de l’enseignant en bleu, celui de l’élève en doré, et la loupe sur les lettres">
     <defs><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dfb6"/><stop offset="1" stop-color="#d9bd84"/></linearGradient></defs>
     <circle cx="260" cy="220" r="200" fill="#ffffff0d"/><circle cx="260" cy="220" r="140" fill="#ffffff0a"/>
     <path d="M70 200 C 150 80, 370 80, 450 200" stroke="#e0a526" stroke-width="2" stroke-dasharray="6 8" fill="none"/>
-    <g transform="translate(170 70)">
+    <g transform="translate(170 60)">
       <rect x="6" y="10" width="180" height="300" rx="90" fill="#0006"/>
       <rect width="180" height="300" rx="90" fill="url(#wd)"/>
       <rect x="10" y="10" width="160" height="280" rx="80" fill="none" stroke="#b8955488" stroke-dasharray="4 5"/>
-      <text x="90" y="110" text-anchor="middle" font-family="Amiri" font-size="30" fill="#3b2a10" direction="rtl">قُلْ هُوَ ٱللَّهُ أَحَدٌ</text>
-      <rect x="22" y="128" width="136" height="40" rx="10" fill="#e0a52655"/>
-      <text x="90" y="157" text-anchor="middle" font-family="Amiri" font-size="28" fill="#3b2a10" direction="rtl">ٱللَّهُ ٱلصَّمَدُ</text>
-      <text x="90" y="206" text-anchor="middle" font-family="Amiri" font-size="24" fill="#3b2a10" direction="rtl">لَمْ يَلِدْ وَلَمْ يُولَدْ</text>
+      <rect x="16" y="80" width="148" height="44" rx="10" fill="#2c6e9140" stroke="#2c6e91" stroke-width="2"/>
+      <text x="90" y="110" text-anchor="middle" font-family="Amiri" font-size="23" fill="#3b2a10" direction="rtl">قُلْ هُوَ ٱللَّهُ أَحَدٌ</text>
+      <rect x="22" y="130" width="136" height="40" rx="10" fill="#e0a52666" stroke="#e0a526" stroke-width="2"/>
+      <text x="90" y="159" text-anchor="middle" font-family="Amiri" font-size="25" fill="#3b2a10" direction="rtl">ٱللَّهُ ٱلصَّمَدُ</text>
+      <text x="90" y="206" text-anchor="middle" font-family="Amiri" font-size="22" fill="#3b2a10" direction="rtl">لَمْ يَلِدْ وَلَمْ يُولَدْ</text>
       <rect x="66" y="244" width="48" height="6" rx="3" fill="#b89554"/>
     </g>
-    <g transform="translate(26 150)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#ffffff30"/><circle cx="64" cy="40" r="17" fill="#c8553d"/><path d="M34 86c4-18 16-26 30-26s26 8 30 26" fill="#c8553d"/><text x="10" y="-10" fill="#cfe6dd" font-family="Outfit" font-size="13">Thiès, 17:00</text></g>
-    <g transform="translate(366 150)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#ffffff30"/><circle cx="64" cy="42" r="15" fill="#e0a526"/><path d="M38 86c4-15 14-22 26-22s22 7 26 22" fill="#e0a526"/><text x="10" y="-10" fill="#cfe6dd" font-family="Outfit" font-size="13">Paris, 18:00</text></g>
-    <g transform="translate(392 300)"><circle r="22" fill="#e0a526"/><path d="M0 -10l3 6.5 7 .8-5.2 4.8 1.4 7L0 5.8-6.2 9l1.4-7-5.2-4.8 7-.8z" fill="#0e4d3c"/></g>
+    <g transform="translate(26 140)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#2c6e91" stroke-width="2"/><circle cx="64" cy="40" r="17" fill="#c8553d"/><path d="M34 86c4-18 16-26 30-26s26 8 30 26" fill="#c8553d"/><text x="10" y="-10" fill="#cfe6dd" font-family="Outfit" font-size="13">Thiès, 17:00</text></g>
+    <g transform="translate(366 140)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#e0a526" stroke-width="2"/><circle cx="64" cy="42" r="15" fill="#e0a526"/><path d="M38 86c4-15 14-22 26-22s22 7 26 22" fill="#e0a526"/><text x="10" y="-10" fill="#cfe6dd" font-family="Outfit" font-size="13">Paris, 18:00</text></g>
+    <g transform="translate(300 300)"><path d="M28 2l10 -12 10 12" fill="#fff8e8" stroke="#b89554" stroke-width="2"/><rect width="168" height="84" rx="14" fill="#fff8e8" stroke="#b89554" stroke-width="2"/>
+      <text x="84" y="30" text-anchor="middle" font-family="Amiri" font-size="22" fill="#1d1508">ٱلصَّمَدُ</text>
+      <rect x="12" y="42" width="40" height="32" rx="8" fill="#fff" stroke="#e6e1d5"/><rect x="64" y="42" width="40" height="32" rx="8" fill="#2c6e91"/><rect x="116" y="42" width="40" height="32" rx="8" fill="#fff" stroke="#e6e1d5"/>
+      <text x="32" y="66" text-anchor="middle" font-family="Amiri" font-size="19" fill="#1d1508">دُ</text><text x="84" y="66" text-anchor="middle" font-family="Amiri" font-size="19" fill="#fff">مَ</text><text x="136" y="66" text-anchor="middle" font-family="Amiri" font-size="19" fill="#1d1508">صَّ</text></g>
+    <g transform="translate(70 330)"><circle r="22" fill="#e0a526"/><path d="M0 -10l3 6.5 7 .8-5.2 4.8 1.4 7L0 5.8-6.2 9l1.4-7-5.2-4.8 7-.8z" fill="#0e4d3c"/></g>
   </svg>`;
+}
+
+const card = ([i, t, d]) => `<div class="feature"><span class="ic">${ic[i]}</span><div><h3>${esc(t)}</h3><p class="mut">${esc(d)}</p></div></div>`;
+
+/** Aperçu fixe de la classe, avec les mêmes couleurs que la vraie : enseignant en bleu, élève en doré. */
+function classPreview() {
+  const w = (t, c = '') => `<span class="w ${c}">${t}</span>`;
+  return `<div class="board home-board" role="img" aria-label="Aperçu de la classe : le verset de l’enseignant en bleu, celui de l’élève en doré, et la loupe sur un mot">
+    <div class="who row" style="justify-content:space-between;direction:ltr;margin-bottom:6px;position:relative"><span><i class="dot t"></i> Enseignant</span><span><i class="dot p"></i> Élève</span></div>
+    <div class="mushaf ar home-mushaf">
+      <span class="ay cur">${w('قُلْ')} ${w('هُوَ')} ${w('ٱللَّهُ')} ${w('أَحَدٌ')} <span class="num">﴿١﴾</span></span>
+      <span class="ay mine">${w('ٱللَّهُ')} ${w('ٱلصَّمَدُ', 'wsel')} <span class="num">﴿٢﴾</span></span>
+      <span class="ay">${w('لَمْ')} ${w('يَلِدْ')} ${w('وَلَمْ')} ${w('يُولَدْ')} <span class="num">﴿٣﴾</span></span>
+    </div>
+    <div class="loupe home-loupe"><div class="loupe-head"><span>L'enseignant montre une lettre</span></div>
+      <div class="loupe-word ar">ٱلصَّمَدُ</div>
+      <div class="loupe-letters ar"><span class="lt">ٱ</span><span class="lt">ل</span><span class="lt">صَّ</span><span class="lt on">مَ</span><span class="lt">دُ</span></div></div>
+  </div>`;
 }
 
 export default async function home(el, ctx) {
@@ -58,71 +91,99 @@ export default async function home(el, ctx) {
   el.innerHTML = `
   <section class="hero"><div class="wrap in">
     <div>
-      <h1>Le Coran avec un vrai enseignant du Sénégal, où que vous viviez.</h1>
-      <p class="lead">Des cours en direct pour les enfants de la diaspora, avec des enseignants vérifiés, un suivi verset par verset et des révisions qui ne laissent rien s'oublier.</p>
+      <h1>Le Coran et l'Akhdari avec un enseignant du Sénégal, où que vous viviez.</h1>
+      <p class="lead">Des cours en direct pour les enfants de la diaspora et pour les adultes. L'enseignant souligne le verset, le mot ou la lettre, et l'élève le voit sur son écran. Entre deux cours, le site guide chaque jour.</p>
       <div class="row" style="margin-top:22px">
-        <a class="btn acc" href="#/inscription">Commencer l'essai gratuit</a>
+        <a class="btn acc" href="#/inscription">Commencer gratuitement</a>
         <a class="btn ghost" href="#/enseignants" style="color:#fff;border-color:#ffffff55">Voir les enseignants</a>
       </div>
-      <p class="small" style="color:#bcd9cd;margin-top:16px">Premier cours offert · Sans engagement · Français, wolof, pulaar, anglais · <a href="#/inscription/adulte" style="color:#f4d27a">Aussi pour les adultes</a></p>
+      <p class="small" style="color:#bcd9cd;margin-top:16px">Premier cours offert · Cours gratuits avec des bénévoles · Sans engagement · Français, wolof, pulaar…</p>
     </div>
     <div class="art">${heroArt()}</div>
   </div></section>
 
   <section class="band"><div class="wrap">
-    <h2>Tout ce qu'il faut pour apprendre, réunir et garder</h2>
-    <p class="mut" style="max-width:40em">Une école coranique complète en ligne, pensée pour les familles éloignées du pays et pour les enseignants qui y vivent.</p>
-    <div class="grid g3" style="margin-top:22px">
-      ${FEATURES.map(([i, t, d]) => `<div class="feature"><span class="ic">${ic[i]}</span><div><h3>${esc(t)}</h3><p class="mut">${esc(d)}</p></div></div>`).join('')}
+    <h2>Pour qui ?</h2>
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card who-card"><h3>Les enfants</h3><p class="mut">Dès 5 ans. Un espace ludique avec des étoiles, des badges et des jeux. Le parent suit tout : séances, progrès, révisions.</p><a class="btn block" href="#/inscription">Inscrire mon enfant</a></div>
+      <div class="card who-card"><h3>Les adultes</h3><p class="mut">Apprendre à lire, corriger sa récitation, mémoriser ou étudier l'Akhdari. En soirée ou le week-end, avec un enseignant ou une enseignante.</p><a class="btn block" href="#/inscription/adulte">Créer mon compte élève</a></div>
+      <div class="card who-card"><h3>Les enseignants</h3><p class="mut">Depuis le Sénégal, enseigner à la diaspora : rémunéré par Wave ou Orange Money, ou bénévole avec des cours gratuits.</p><a class="btn ghost block" href="#/inscription/enseignant">Rejoindre l'équipe</a></div>
     </div>
   </div></section>
 
   <section class="band sand"><div class="wrap">
-    <h2>Comment ça marche</h2>
-    <div class="steps" style="margin-top:18px">
-      <div><b class="n">1</b><h3>Créez le profil de votre enfant</h3><p class="mut">Âge, niveau et langue parlée à la maison.</p></div>
-      <div><b class="n">2</b><h3>Choisissez un enseignant</h3><p class="mut">Les créneaux s'affichent à votre heure, avec l'heure de Dakar à côté.</p></div>
-      <div><b class="n">3</b><h3>Rejoignez la classe</h3><p class="mut">Un clic suffit. Le mushaf, la vidéo et l'audio sont dans la même page.</p></div>
-      <div><b class="n">4</b><h3>Suivez les progrès</h3><p class="mut">Compte-rendu après chaque séance, devoirs, carte de mémorisation et révisions.</p></div>
+    <div class="grid g2" style="align-items:center;gap:32px">
+      <div>
+        <h2>Une classe comme au daara, à distance</h2>
+        <ul class="home-list">
+          <li><b>Le même texte sur les deux écrans.</b> L'enseignant souligne en <span class="tag-t">bleu</span> ; l'élève suit et peut montrer son propre verset en <span class="tag-p">doré</span>.</li>
+          <li><b>Du verset à la lettre.</b> Un double toucher passe du verset au mot, puis à la lettre. La loupe s'ouvre à côté du mot, avec chaque lettre et ses voyelles.</li>
+          <li><b>La visio en un bouton.</b> Dans l'application Jitsi sur téléphone, dans un onglet sur ordinateur. Le parent peut rejoindre la séance.</li>
+          <li><b>Un compte-rendu après chaque séance.</b> Versets maîtrisés, à revoir, erreurs de tajwid et devoirs pour la prochaine fois.</li>
+        </ul>
+      </div>
+      ${classPreview()}
     </div>
   </div></section>
 
-  <section class="band" id="adultes"><div class="wrap">
-    <div class="grid g2" style="align-items:center">
+  <section class="band"><div class="wrap">
+    <div class="grid g2" style="align-items:start;gap:32px">
       <div>
-        <h2>Vous êtes adulte ? Il n'est jamais trop tard.</h2>
-        <p class="mut" style="max-width:34em">Parents qui veulent accompagner leurs enfants, étudiants, nouveaux musulmans : apprenez à votre rythme, en tête-à-tête, avec un enseignant ou une enseignante du Sénégal. Cours en soirée et le week-end, sans jeu ni étoiles si vous préférez, avec le même suivi verset par verset.</p>
-        <div class="row" style="margin-top:14px"><a class="btn" href="#/inscription/adulte">Créer mon compte élève</a><span class="small mut">À partir de ${PLANS_ADULT[0].price} € par mois</span></div>
+        <h2>Un parcours pour chacun</h2>
+        <p class="mut" style="max-width:34em">On commence là où on en est. Les étapes du Coran se suivent dans l'ordre ; l'Akhdari s'étudie à tout moment, en plus. Chaque parcours a sa couleur, que l'on retrouve sur le site une fois choisi.</p>
+        <p class="mut" style="max-width:34em">Le parcours se change à tout moment, et l'enseignant le voit avant chaque cours.</p>
+        <a class="btn" href="#/inscription" style="margin-top:6px">Choisir mon parcours</a>
       </div>
       <div class="card">${goalList(null, 'list')}</div>
     </div>
   </div></section>
 
   <section class="band sand"><div class="wrap">
+    <h2>Entre deux cours, on ne perd rien</h2>
+    <p class="mut" style="max-width:40em">Le site prend le relais de l'enseignant : chaque apprenant sait quoi faire aujourd'hui, en quelques minutes.</p>
+    <div class="grid duo" style="margin-top:22px">${BETWEEN.map(card).join('')}</div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2>Comment ça marche</h2>
+    <div class="steps" style="margin-top:18px">
+      <div><b class="n">1</b><h3>Créez votre compte</h3><p class="mut">Pour votre enfant ou pour vous, avec le parcours qui vous convient.</p></div>
+      <div><b class="n">2</b><h3>Choisissez un enseignant</h3><p class="mut">Par matière, par langue ou cours gratuits. Les créneaux s'affichent à votre heure.</p></div>
+      <div><b class="n">3</b><h3>Suivez le cours en direct</h3><p class="mut">Le texte souligné sur la page, la visio en un bouton.</p></div>
+      <div><b class="n">4</b><h3>Avancez chaque jour</h3><p class="mut">Le plan du jour, les leçons, les révisions et les progrès, au même endroit.</p></div>
+    </div>
+  </div></section>
+
+  <section class="band sand"><div class="wrap">
     <div class="row between"><h2 style="margin:0">Quelques enseignants</h2><a href="#/enseignants">Voir tous les enseignants →</a></div>
     <div class="grid g4" style="margin-top:18px">
-      ${teachers.map(t => `<div class="card"><div class="row"><span class="avatar" style="--c:${esc(t.color)};--s:48px">${esc(t.full_name.split(' ').slice(-2).map(w => w[0]).join(''))}</span><div><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city)} · ${t.years_experience} ans</div></div></div><div class="chips" style="margin-top:10px">${t.ijaza ? '<span class="chip ok">Ijaza</span>' : ''}${t.languages.slice(0, 3).map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div></div>`).join('')}
+      ${teachers.map(t => `<div class="card"><div class="row"><span class="avatar" style="--c:${esc(t.color)};--s:48px">${esc(t.full_name.split(' ').slice(-2).map(w => w[0]).join(''))}</span><div><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city)} · ${t.years_experience} ans</div></div></div><div class="chips" style="margin-top:10px">${t.volunteer ? '<span class="chip ok">Cours gratuits</span>' : ''}${t.ijaza ? '<span class="chip ok">Ijaza</span>' : ''}${(t.subjects || []).includes('akhdari') ? '<span class="chip warn">Akhdari</span>' : ''}${(t.languages || []).slice(0, 2).map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div></div>`).join('')}
     </div>
-    ${ctx.api.mode === 'demo' ? '<p class="small mut" style="margin-top:8px">Profils d\'exemple en mode démonstration.</p>' : teachers.length ? '' : '<p class="mut" style="margin-top:8px">Nos premiers enseignants arrivent très bientôt.</p>'}
+    ${ctx.api.mode === 'demo' ? '<p class="small mut" style="margin-top:8px">Profils d\'exemple pendant la conception.</p>' : teachers.length ? '' : '<p class="mut" style="margin-top:8px">Nos premiers enseignants arrivent très bientôt.</p>'}
   </div></section>
 
   <section class="band"><div class="wrap">
     <h2>Des formules simples</h2>
-    <p class="mut">Des enseignants bénévoles proposent aussi des <a href="#/enseignants">cours gratuits</a>. Le premier cours est offert. L'enseignant reçoit une rémunération fixe par séance. Formules pour enfants ci-dessous ; pour les adultes, de ${PLANS_ADULT[0].price} à ${PLANS_ADULT[2].price} € par mois.</p>
+    <p class="mut">Le premier cours est offert, et des enseignants bénévoles proposent des <a href="#/enseignants">cours gratuits</a>. Formules pour les enfants ci-dessous ; pour les adultes, de ${PLANS_ADULT[0].price} à ${PLANS_ADULT[2].price} € par mois.</p>
     <div class="grid g3" style="margin-top:18px">
       ${PLANS.map(p => `<div class="price ${p.id === 'regulier' ? 'on' : ''}"><b>${esc(p.name)}</b><span class="amt">${p.price} €<span class="small mut"> /mois</span></span><span class="mut">${esc(p.desc)}</span><a class="btn ${p.id === 'regulier' ? '' : 'ghost'}" href="#/inscription" style="margin-top:10px">Choisir</a></div>`).join('')}
     </div>
   </div></section>
 
-  <section class="band sand"><div class="wrap" style="max-width:820px">
+  <section class="band sand"><div class="wrap">
+    <h2>En confiance</h2>
+    <div class="grid duo" style="margin-top:18px">${TRUST.map(card).join('')}</div>
+  </div></section>
+
+  <section class="band"><div class="wrap" style="max-width:820px">
     <h2>Questions fréquentes</h2>
     <div class="list" style="margin-top:12px">
       ${FAQ.map(([q, a]) => `<details><summary style="cursor:pointer;font-weight:600;min-height:32px">${esc(q)}</summary><p class="mut" style="margin-top:8px">${esc(a)}</p></details>`).join('')}
     </div>
     <div class="card" style="margin-top:28px;text-align:center;background:var(--gd);color:#fff;border:0">
       <h2>Prêt à commencer ?</h2><p style="color:#d6ebe2">Créez votre compte en deux minutes et réservez le premier cours offert.</p>
-      <a class="btn acc" href="#/inscription">Créer mon compte famille</a>
-      <p class="small" style="color:#bcd9cd;margin:12px 0 0">Vous êtes enseignant au Sénégal ? <a href="#/inscription/enseignant" style="color:#f4d27a">Rejoignez l'équipe</a></p>
+      <div class="row" style="justify-content:center"><a class="btn acc" href="#/inscription">Compte famille</a><a class="btn ghost" href="#/inscription/adulte" style="color:#fff;border-color:#ffffff55">Compte adulte</a></div>
+      <p class="small" style="color:#bcd9cd;margin:12px 0 0">Vous enseignez au Sénégal ? <a href="#/inscription/enseignant" style="color:#f4d27a">Rejoignez l'équipe</a></p>
     </div>
   </div></section>`;
 }

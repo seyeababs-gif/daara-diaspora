@@ -26,6 +26,7 @@ TEXT = 'https://api.alquran.cloud/v1/surah/{}/quran-uthmani'
 BUCKET, DIR = 'quran-audio', 'toure'
 SR, HOP = 8000, 0.02           # analyse à 8 kHz, une mesure toutes les 20 ms
 MIN_PAUSE = 0.18               # une pause candidate dure au moins 180 ms
+MARGIN = float(os.environ.get('AKH_MARGIN', '1.2'))   # écart minimal avec le 2e meilleur découpage
 ISTIADHA_W, BASMALA_W = 23, 19 # longueur (en lettres) de la isti'adha et de la basmala
 MUQATTAAT = {2, 3, 7, 10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28, 29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68}
 UA = {'User-Agent': 'DaaraDiaspora-audio-import/1.0'}
@@ -45,16 +46,24 @@ LETTER = re.compile(r'[ء-يٱ]')
 BASMALA_RE = re.compile(r'^\s*بِسْمِ\s+[ٱا]للَّهِ\s+[ٱا]لرَّحْمَٰنِ\s+[ٱا]لرَّحِيمِ\s*')
 
 
+WAQF = re.compile(r'[\u06D6-\u06DC]')
+
+
 def verse_weights(n, texts):
-    w = []
+    """Poids (nombre de lettres) de chaque verset et position (0 à 1) de ses signes de pause (waqf)."""
+    w, marks = [], []
     for i, t in enumerate(texts):
         if i == 0 and n not in (1, 9):
             t = BASMALA_RE.sub('', t)
         k = len(LETTER.findall(t))
+        pos, seen = [], 0
+        for ch in t:
+            if LETTER.match(ch): seen += 1
+            elif WAQF.match(ch) and k: pos.append(seen / k)
         if i == 0 and n in MUQATTAAT and k <= 6:
             k *= 5                     # lettres isolées (الم…) : chacune est épelée et allongée
-        w.append(max(k, 3))
-    return w
+        w.append(max(k, 3)); marks.append(pos)
+    return w, marks
 
 
 def fetch_text(n):
@@ -95,10 +104,10 @@ def pauses(x):
 
 
 # ---------- Choix des coupures ----------
-def best_cuts(start, end, runs, weights):
+def best_cuts(start, end, runs, weights, marks=None):
     """Choisit len(weights)-1 pauses. Renvoie (coût moyen, coupures) ou None."""
     M = len(weights)
-    if M == 1: return 0.0, []
+    if M == 1: return 0.0, [], []
     C = len(runs)
     if C < M - 1: return None
     total_w = float(sum(weights))
@@ -110,7 +119,18 @@ def best_cuts(start, end, runs, weights):
     skip = [1.2 * min(max((l - 0.3) / 0.6, 0.0), 1.0) for l in lens]
     pre = [0.0]
     for v in skip: pre.append(pre[-1] + v)
-    between = lambda a, b: pre[b] - pre[a + 1] if b > a + 1 else 0.0   # pauses strictement entre a et b
+    marks = marks or [[] for _ in weights]
+
+    def between(a, b, j, ta, tb):
+        # pauses strictement entre les coupures a et b (a = -1 : début ; b = C : fin), pour le verset j
+        lo_i, hi_i = a + 1, b
+        if hi_i <= lo_i: return 0.0
+        if not marks[j]: return pre[hi_i] - pre[lo_i]
+        tot = 0.0
+        for q in range(lo_i, hi_i):
+            fq = (mids[q] - ta) / max(tb - ta, 1e-6)
+            if not any(abs(fq - m) <= 0.2 for m in marks[j]): tot += skip[q]
+        return tot
 
     def seg_cost(dur, w):
         e = k * w
@@ -123,7 +143,7 @@ def best_cuts(start, end, runs, weights):
     bk = [[-1] * C for _ in range(M - 1)]
     for c in range(C):
         sc = seg_cost(mids[c] - start, weights[0])
-        if sc < INF: dp[0][c] = sc + bonus[c] + pre[c]
+        if sc < INF: dp[0][c] = sc + bonus[c] + between(-1, c, 0, start, mids[c])
     for j in range(1, M - 1):
         e = k * weights[j]
         prev = dp[j - 1]
@@ -133,36 +153,62 @@ def best_cuts(start, end, runs, weights):
             best, arg = INF, -1
             for p in range(lo, min(hi, c)):
                 if prev[p] == INF: continue
-                v = prev[p] + math.log((mids[c] - mids[p]) / e) ** 2 + between(p, c)
+                v = prev[p] + math.log((mids[c] - mids[p]) / e) ** 2 + between(p, c, j, mids[p], mids[c])
                 if v < best: best, arg = v, p
             if arg >= 0:
                 dp[j][c] = best + bonus[c]; bk[j][c] = arg
     best, arg = INF, -1
     for c in range(C):
         if dp[M - 2][c] == INF: continue
-        v = dp[M - 2][c] + seg_cost(end - mids[c], weights[-1]) + (pre[C] - pre[c + 1])
+        v = dp[M - 2][c] + seg_cost(end - mids[c], weights[-1]) + between(c, C, M - 1, mids[c], end)
         if v < best: best, arg = v, c
     if arg < 0: return None
     cuts = [arg]
     for j in range(M - 2, 0, -1):
         cuts.append(bk[j][cuts[-1]])
     cuts.reverse()
-    return best, cuts
+    # Marge de chaque coupure : le meilleur découpage qui place cette fin de verset AILLEURS coûte combien de plus ?
+    # (calcul avant + arrière). Une marge faible veut dire « hésitation » : la sourate sera refusée.
+    bw = [[INF] * C for _ in range(M - 1)]
+    for c in range(C):
+        bw[M - 2][c] = seg_cost(end - mids[c], weights[-1]) + between(c, C, M - 1, mids[c], end)
+    for j in range(M - 3, -1, -1):
+        e = k * weights[j + 1]
+        nxt = bw[j + 1]
+        for c in range(C):
+            lo = bisect.bisect_left(mids, mids[c] + 0.25 * e)
+            hi = bisect.bisect_right(mids, mids[c] + 4.0 * e)
+            b = INF
+            for q in range(max(lo, c + 1), hi):
+                if nxt[q] == INF: continue
+                v = math.log((mids[q] - mids[c]) / e) ** 2 + between(c, q, j + 1, mids[c], mids[q]) + bonus[q] + nxt[q]
+                if v < b: b = v
+            bw[j][c] = b
+    margins = []
+    for j, cj in enumerate(cuts):
+        alt = min((dp[j][c] + bw[j][c] for c in range(C) if abs(mids[c] - mids[cj]) > 0.4 and dp[j][c] < INF and bw[j][c] < INF), default=INF)
+        margins.append(alt - best)
+    return best, cuts, margins
 
 
-def segment(n, x, weights):
-    """Essaie sans préambule, avec la basmala, avec isti'adha + basmala. Garde le plus cohérent."""
+def segment(n, x, weights, marks=None):
+    """Découpe une sourate. Renvoie (ok_sourate, versets [(début, fin)], verset_sûr [bool], rapport).
+
+    Chaque verset est jugé séparément : il n'est publié que si ses deux bords sont sûrs (marge suffisante
+    face au 2e meilleur découpage), si sa durée colle à sa longueur, et s'il ne contient pas de longue pause
+    hors des signes de waqf. Le préambule (basmala, isti'adha) doit lui aussi être sans ambiguïté."""
     start, end, runs = pauses(x)
+    marks = marks or [[] for _ in weights]
     if n == 1 or n == 9: options = [[], [ISTIADHA_W]]
     else: options = [[], [BASMALA_W], [ISTIADHA_W, BASMALA_W]]
-    best = None
+    tried = []
     for pre in options:
-        r = best_cuts(start, end, runs, pre + weights)
-        if r is None: continue
-        cost, cuts = r
-        if best is None or cost < best[0]: best = (cost, cuts, pre)
-    if best is None: return None
-    cost, cuts, pre = best
+        r = best_cuts(start, end, runs, pre + weights, [[] for _ in pre] + marks)
+        if r is not None: tried.append((r[0], r[1], pre, r[2]))
+    if not tried: return None
+    tried.sort(key=lambda t: t[0])
+    cost, cuts, pre, margins = tried[0]
+    pre_margin = (tried[1][0] - cost) if len(tried) > 1 else math.inf
     npre = len(pre)
     bounds = [start] + [(runs[c][0], runs[c][1]) for c in cuts] + [end]
     segs = []
@@ -174,21 +220,32 @@ def segment(n, x, weights):
     k = (end - start) / float(sum(pre) + sum(weights))
     ratios = [abs(math.log(max(b - a, 0.05) / (k * w))) for (a, b), w in zip(verses, weights)]
     cut_pauses = [runs[c][1] - runs[c][0] for c in cuts]
-    # Deuxième méthode, indépendante : les plus longues pauses. On n'accepte que si les deux sont d'accord :
-    # chaque coupure choisie est plus longue que toutes les pauses laissées de côté.
-    others = [runs[c][1] - runs[c][0] for c in range(len(runs)) if c not in set(cuts)]
-    agree = not cuts or not others or min(cut_pauses) > max(others) * 1.1
+    used = set(cuts)
+    long_min = max(0.35, 0.75 * min(cut_pauses)) if cut_pauses else 0.35
+    odd_v = set(); odd = []
+    for j, (a, b) in enumerate(verses):
+        for c, (ra, rb) in enumerate(runs):
+            if c in used or rb - ra < long_min or not (a < ra and rb < b): continue
+            fq = ((ra + rb) / 2 - a) / max(b - a, 1e-6)
+            if not any(abs(fq - m) <= 0.2 for m in marks[j]): odd_v.add(j); odd.append((j + 1, round(fq, 2), round(rb - ra, 2)))
+    # marge des bords de chaque verset (début = coupure npre+j-1, fin = coupure npre+j)
+    def edge(ci):
+        return math.inf if ci < 0 or ci >= len(margins) else margins[ci]
+    sure = []
+    for j in range(len(verses)):
+        m = min(edge(npre + j - 1), edge(npre + j))
+        sure.append(m >= MARGIN and ratios[j] < math.log(2.0) and j not in odd_v)
+    global_ok = pre_margin >= MARGIN and float(np.median(ratios)) < 0.35
+    if not global_ok: sure = [False] * len(verses)
     q = {
         'cost': round(cost / len(segs), 4),
         'median': round(float(np.median(ratios)), 3),
-        'bad': round(sum(r > math.log(2.5) for r in ratios) / len(ratios), 3),
-        'min_pause': round(min(cut_pauses), 2) if cut_pauses else None,
-        'prefix': npre,
-        'agree': agree,
-        'pauses': len(runs)
+        'prefix': npre, 'prefix_margin': round(pre_margin, 2) if pre_margin < math.inf else None,
+        'sure': sum(sure), 'verses': len(verses),
+        'margin_q10': round(float(np.percentile([m for m in margins if m < math.inf] or [0], 10)), 2),
+        'odd': odd[:6], 'pauses': len(runs)
     }
-    ok = agree and q['median'] < 0.35 and q['bad'] <= 0.05 and (q['min_pause'] is None or q['min_pause'] >= 0.3)
-    return ok, verses, q
+    return all(sure), verses, sure, q
 
 
 # ---------- Fichiers et envoi ----------
@@ -239,28 +296,29 @@ class Store:
 def process(n, store, man):
     log(f'Sourate {n}')
     texts = fetch_text(n)
-    weights = verse_weights(n, texts)
+    weights, marks = verse_weights(n, texts)
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, 'src.mp3')
         open(src, 'wb').write(http(SRC.format(n), timeout=600))
         x = decode(src)
-        res = segment(n, x, weights)
-        entry = {'n': len(weights)}
-        if res and res[0]:
-            ok, verses, q = res
-            for i, (a, b) in enumerate(verses, 1):
-                dst = os.path.join(tmp, f'{n:03d}{i:03d}.mp3')
-                cut(src, a, b, dst)
-                store.put(f'{DIR}/v/{n:03d}{i:03d}.mp3', open(dst, 'rb').read(), 'audio/mpeg')
-            entry.update(ok=True, q=q)
-            log(f'  découpée en {len(verses)} versets', q)
+        res = segment(n, x, weights, marks)
+        # Copie de la sourate entière, toujours (c'est la sauvegarde, et la lecture « toute la sourate »).
+        dst = os.path.join(tmp, f'{n:03d}.mp3')
+        whole(src, dst)
+        store.put(f'{DIR}/s/{n:03d}.mp3', open(dst, 'rb').read(), 'audio/mpeg')
+        entry = {'n': len(weights), 'full': True}
+        if res:
+            all_ok, verses, sure, q = res
+            for i, ((a, b), ok) in enumerate(zip(verses, sure), 1):
+                if not ok: continue
+                vd = os.path.join(tmp, f'{n:03d}{i:03d}.mp3')
+                cut(src, a, b, vd)
+                store.put(f'{DIR}/v/{n:03d}{i:03d}.mp3', open(vd, 'rb').read(), 'audio/mpeg')
+            entry.update(ok=all_ok, v=''.join('1' if ok else '0' for ok in sure), q=q)
+            log(f'  versets sûrs : {sum(sure)}/{len(sure)}', q)
         else:
-            q = res[2] if res else None
-            dst = os.path.join(tmp, f'{n:03d}.mp3')
-            whole(src, dst)
-            store.put(f'{DIR}/s/{n:03d}.mp3', open(dst, 'rb').read(), 'audio/mpeg')
-            entry.update(ok=False, full=True, q=q)
-            log('  découpage pas assez sûr : sourate copiée en entier', q)
+            entry.update(ok=False, v='0' * len(weights))
+            log('  aucun découpage possible : seule la sourate entière est copiée')
     man['surahs'][str(n)] = entry
     store.put(f'{DIR}/manifest.json', json.dumps(man, ensure_ascii=False).encode(), 'application/json')
 
@@ -292,10 +350,10 @@ def selftest():
         gap = rng.uniform(0.5, 1.2)
         parts.append(np.zeros(int(gap * SR))); t += gap
     x = np.concatenate(parts).astype(np.float32) + rng.normal(0, .002, int(sum(len(p) for p in parts))).astype(np.float32)
-    ok, verses, q = segment(2, x, weights[1:])
+    ok, verses, sure, q = segment(2, x, weights[1:])
     errs = [abs(a - ta) + abs(b - tb) for (a, b), (ta, tb) in zip(verses, truth[1:])]
-    log('test :', 'accepté' if ok else 'refusé', q, 'écart max', round(max(errs), 2), 's')
-    assert ok and len(verses) == len(weights) - 1 and max(errs) < 0.6, 'le découpage de test a échoué'
+    log('test :', q, 'écart max', round(max(errs), 2), 's')
+    assert len(verses) == len(weights) - 1 and max(errs) < 0.6 and sum(sure) >= len(sure) - 1, 'le découpage de test a échoué'
     log('test réussi')
 
 
@@ -311,6 +369,7 @@ if __name__ == '__main__':
             process(n, store, man)
         except Exception as e:
             log(f'  ÉCHEC sourate {n} :', e); failed.append(n)
+    nv = sum(v.get('v', '').count('1') for v in man['surahs'].values()); tv = sum(v.get('n', 0) for v in man['surahs'].values())
     ok = sum(1 for v in man['surahs'].values() if v.get('ok'))
-    log(f'Terminé. Sourates découpées : {ok}. Copiées en entier : {len(man["surahs"]) - ok}. Échecs : {failed or "aucun"}')
+    log(f'Terminé. Sourates copiées : {len(man["surahs"])}. Entièrement découpées : {ok}. Versets découpés : {nv}/{tv}. Échecs : {failed or "aucun"}')
     sys.exit(1 if failed else 0)

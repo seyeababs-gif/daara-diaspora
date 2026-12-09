@@ -56,7 +56,22 @@ export const RECITERS = [
 ];
 export const DEFAULT_RECITER = 'toure';
 export const VERSE_FALLBACK = 'Husary_Muallim_128kbps';
-const SURAH_AUDIO = { toure: n => `https://archive.org/download/hadi-turi/${pad(n)}.mp3` };
+// Copie sur le Supabase du projet (bucket public « quran-audio ») : versets découpés et sourates entières.
+// manifest.json dit, sourate par sourate, si le découpage par verset est disponible (voir scripts/toure).
+const STORE = `${CONFIG.SUPABASE_URL}/storage/v1/object/public/quran-audio/toure`;
+let MAN = null;
+try { MAN = JSON.parse(localStorage.getItem('daara.toure.manifest') || 'null'); } catch (e) { MAN = null; }
+export async function loadAudioManifest() {
+  if (!CONFIG.SUPABASE_URL) return;
+  try {
+    const r = await fetch(`${STORE}/manifest.json`, { cache: 'no-cache' });
+    if (r.ok) { MAN = await r.json(); try { localStorage.setItem('daara.toure.manifest', JSON.stringify(MAN)); } catch (e) { /* */ } }
+  } catch (e) { /* hors ligne : on garde la dernière version connue */ }
+}
+const toureEntry = n => MAN?.surahs?.[String(n)] || null;
+const SURAH_AUDIO = {
+  toure: n => (toureEntry(n)?.full ? `${STORE}/s/${pad(n)}.mp3` : `https://archive.org/download/hadi-turi/${pad(n)}.mp3`)
+};
 
 const pad = (x, n = 3) => String(x).padStart(n, '0');
 export const reciterOf = id => RECITERS.find(r => r.id === id) || RECITERS[0];
@@ -70,10 +85,14 @@ export function savedReciter() {
   } catch (e) { return DEFAULT_RECITER; }
 }
 export function saveReciter(id) { try { localStorage.setItem('daara.reciter', id); localStorage.setItem('daara.reciter.def', DEFAULT_RECITER); } catch (e) { /* */ } }
+/** Vrai si ce récitateur a la sourate découpée verset par verset. */
+export const hasVerseAudio = (id, s) => !reciterOf(id).whole || (id === 'toure' && !!toureEntry(s)?.ok);
 /** La voix utilisée pour un verset seul. */
-export const verseReciter = id => (reciterOf(id).whole ? VERSE_FALLBACK : id);
-export const audioUrl = (reciter, s, a) => `${CONFIG.AUDIO_BASE}/${verseReciter(reciter)}/${pad(s)}${pad(a)}.mp3`;
-/** La sourate entière, si le récitateur en a l'enregistrement. */
-export const surahAudioUrl = (reciter, n) => SURAH_AUDIO[reciter]?.(n) || null;
+export const verseReciter = (id, s) => (hasVerseAudio(id, s) ? id : VERSE_FALLBACK);
+export const audioUrl = (reciter, s, a) => (reciter === 'toure' && hasVerseAudio('toure', s)
+  ? `${STORE}/v/${pad(s)}${pad(a)}.mp3`
+  : `${CONFIG.AUDIO_BASE}/${verseReciter(reciter, s)}/${pad(s)}${pad(a)}.mp3`);
+/** Un seul fichier pour la sourate entière (null si on la joue verset après verset). */
+export const surahAudioUrl = (reciter, n) => (hasVerseAudio(reciter, n) ? null : SURAH_AUDIO[reciter]?.(n) || null);
 
 export const arabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);

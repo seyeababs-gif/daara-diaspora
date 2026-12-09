@@ -3,7 +3,7 @@
 import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
-import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl } from '../data/quran.js';
+import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
 import { words, letters, placeLoupe } from '../lib/mushaf.js';
 import { AKH_CHAPTERS, akhChapter, akhSegments, hasText as akhHasText } from '../data/akhdari.js';
@@ -146,6 +146,7 @@ export default async function classroom(el, ctx, params) {
   if (S.size) $('#mushaf', el).style.setProperty('--qsize', S.size + 'px');
 
   async function loadSurah() {
+    recNote();
     $sur.value = S.surah;
     $('#mushaf', el).innerHTML = '<div class="spinner"></div>';
     if (isAkh) {
@@ -211,7 +212,7 @@ export default async function classroom(el, ctx, params) {
   function recNote() {
     const n = $('#recnote', el); if (!n) return;
     const r = reciterOf(S.reciter);
-    n.textContent = r.whole ? 'Verset par verset : voix d\'Al-Husary (Cheikh Touré est enregistré par sourate entière). « Toute la sourate » : voix de Cheikh Touré.' : '';
+    n.textContent = r.whole && !hasVerseAudio(S.reciter, S.surah) ? 'Pour cette sourate, un verset seul est récité par Al-Husary ; « Toute la sourate » garde la voix de Cheikh Touré.' : '';
   }
   audio.addEventListener('ended', () => { if (fullOn) { stopFull(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); return toast('Bravo, sourate écoutée !', 'good'); } playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
 

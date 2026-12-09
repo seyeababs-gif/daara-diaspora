@@ -1,0 +1,44 @@
+# Copie la récitation de Cheikh Mohamed El Hadi Touré sur le Supabase de Daara Diaspora,
+# découpée verset par verset quand c'est sûr (voir scripts/toure/split_upload.py).
+# À lancer à la main : onglet « Actions » → « Audio Cheikh Touré » → « Run workflow ».
+# Il faut d'abord ajouter le secret SUPABASE_SERVICE_ROLE_KEY (Settings → Secrets and variables → Actions).
+name: Audio Cheikh Touré
+
+on:
+  workflow_dispatch:
+    inputs:
+      surahs:
+        description: "Sourates à traiter (ex. 1-114, 78-114, 1,112,113)"
+        default: "1-114"
+        required: true
+
+concurrency:
+  group: audio-toure
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v5
+      - name: Outils
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet numpy
+      - name: Test du découpage
+        run: python3 scripts/toure/split_upload.py --selftest
+      - name: Copie et découpage
+        env:
+          SUPABASE_URL: https://kpsltmttwaljrzsdjsoq.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then echo "Ajoutez d'abord le secret SUPABASE_SERVICE_ROLE_KEY."; exit 1; fi
+          python3 scripts/toure/split_upload.py "${{ github.event.inputs.surahs }}" | tee rapport.txt
+      - name: Rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-audio-toure
+          path: rapport.txt
+          if-no-files-found: ignore

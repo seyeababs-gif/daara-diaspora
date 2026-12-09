@@ -5,6 +5,7 @@ import { guessTz } from './lib/time.js';
 import { CONFIG, hasBackend, setDemo } from './config.js';
 import { applyBigText, showGlossary } from './lib/help.js';
 import { setPath, restorePath } from './lib/path.js';
+import { loadAudioManifest } from './data/quran.js';
 
 const ROUTES = {
   '': () => import('./views/home.js'),
@@ -61,6 +62,7 @@ const state = {
 };
 
 restorePath();
+loadAudioManifest();
 const ctx = {
   api, state, me: null, CONFIG,
   get tz() { return ctx.me?.timezone || guessTz(); },

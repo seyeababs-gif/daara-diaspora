@@ -126,7 +126,7 @@ export default async function listen(el, ctx, params) {
     if (!alive) return;
     audio.src = tim.url;
     note('');
-    loadPitch(n, rec).then(p => { if (alive) { pitch = p; if (!p) note('La mélodie de cette sourate est en cours de préparation : le texte suit déjà la voix mot à mot.'); paint(); } }).catch(() => {});
+    loadPitch(n, rec).then(p => { if (alive) { pitch = p; if (p) { const v = p.t.filter(x => x != null).map(x => x / 20).sort((a, b) => a - b); p.hi = Math.ceil(v[Math.floor(v.length * 0.98)] || 4) + 0; } if (!p) note('La mélodie de cette sourate est en cours de préparation : le texte suit déjà la voix mot à mot.'); paint(); } }).catch(() => {});
     showVerse(from, true);
     paint();
   }
@@ -211,9 +211,9 @@ export default async function listen(el, ctx, params) {
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const now = tim ? audio.currentTime || tStart() : 0;
-    const top = 16, bottom = H - 28, lo = -1, hi = 5, y = tn => bottom - ((Math.max(lo, Math.min(hi, tn)) - lo) / (hi - lo)) * (bottom - top);
+    const top = 16, bottom = H - 28, lo = -1, hi = Math.max(5, pitch?.hi || 0), y = tn => bottom - ((Math.max(lo, Math.min(hi, tn)) - lo) / (hi - lo)) * (bottom - top);
     g.font = '10px system-ui, sans-serif'; g.textBaseline = 'middle';
-    for (let tn = 0; tn <= 4; tn++) {
+    for (let tn = 0; tn <= hi - 1; tn++) {
       g.strokeStyle = tn ? '#ffffff12' : '#e0a52680'; g.setLineDash(tn ? [] : [5, 5]); g.lineWidth = 1;
       g.beginPath(); g.moveTo(0, y(tn)); g.lineTo(W, y(tn)); g.stroke();
       g.fillStyle = tn ? '#ffffff80' : '#e0a526cc';

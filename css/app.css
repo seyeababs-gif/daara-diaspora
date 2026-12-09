@@ -505,7 +505,7 @@ html.big-text { zoom: 1.15 }
 .lx-page .spinner { border-color: #ffffff22; border-top-color: #e0a526 }
 
 /* Onglet « Écouter » : bouton central doré, bien visible */
-.tabbar a.hero { position: relative }
-.tabbar a.hero svg { box-sizing: content-box; padding: 9px; margin-top: -22px; border-radius: 50%; background: #e0a526; color: #1d1503; box-shadow: 0 6px 18px -4px #0007, 0 0 0 4px var(--card) }
-.tabbar a.hero span { color: #b07a00; font-weight: 700 }
-.tabbar a.hero.on { background: transparent }
+.tabbar a.tab-main { position: relative }
+.tabbar a.tab-main svg { box-sizing: content-box; padding: 9px; margin-top: -22px; border-radius: 50%; background: #e0a526; color: #1d1503; box-shadow: 0 6px 18px -4px #0007, 0 0 0 4px var(--card) }
+.tabbar a.tab-main span { color: #b07a00; font-weight: 700 }
+.tabbar a.tab-main.on { background: transparent }

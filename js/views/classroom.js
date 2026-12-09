@@ -5,7 +5,7 @@ import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
-import { words, letters } from '../lib/mushaf.js';
+import { words, letters, placeLoupe } from '../lib/mushaf.js';
 import { AKH_CHAPTERS, akhChapter, akhSegments, hasText as akhHasText } from '../data/akhdari.js';
 
 const GRADE = { ok: 'Maîtrisé', review: 'À revoir', tajwid: 'Erreur de tajwid' };
@@ -169,6 +169,7 @@ export default async function classroom(el, ctx, params) {
     box.innerHTML = `<div class="loupe-head"><span>${isTeacher ? (S.letter != null ? 'Touchez une lettre pour la montrer · double toucher : retour au verset' : 'Double-touchez le mot pour passer aux lettres') : 'L\'enseignant montre ce mot'}</span>${isTeacher ? '<button class="btn ghost sm" id="unsel">Effacer</button>' : ''}</div>
       <div class="loupe-word ar">${w}</div>
       <div class="loupe-letters ar">${letters(w).map((l, k) => `<button class="lt ${k === S.letter ? 'on' : ''}" data-l="${k}" ${isTeacher ? '' : 'tabindex="-1"'}>${l}</button>`).join('')}</div>`;
+    placeLoupe(box, $(`#mushaf .ay[data-i="${S.cur}"] .w[data-w="${S.word}"]`, el), `${S.surah}-${S.cur}-${S.word}`);
   }
   function drawMushaf(scroll = true) {
     const pupilHere = S.pupil != null && (isTeacher ? S.pupilSurah === S.surah : true);

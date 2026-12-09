@@ -26,6 +26,34 @@ export function loupeHTML(word, { on = null, cls = 'self-on', head = '', close =
 }
 
 /**
+ * Place la loupe juste à côté du mot touché : en dessous s'il y a la place, sinon au-dessus,
+ * centrée sur le mot sans sortir de l'écran. Une petite flèche pointe vers le mot.
+ */
+export function placeLoupe(box, anchor, key = null) {
+  if (!box || box.hidden || !anchor) return;
+  const host = box.parentElement;
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const hr = host.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth, pad = 8;
+  const w = Math.min(380, vw - pad * 2);
+  box.style.width = w + 'px';
+  // Horizontal : centré sur le mot, sans dépasser de l'écran.
+  let left = ar.left + ar.width / 2 - w / 2;
+  left = Math.max(pad, Math.min(left, vw - pad - w));
+  box.style.left = (left - hr.left) + 'px';
+  box.style.setProperty('--ax', Math.max(18, Math.min(w - 18, ar.left + ar.width / 2 - left)) + 'px');
+  // Vertical : sous le mot, ou au-dessus s'il n'y a pas la place (barre d'onglets comprise).
+  const h = box.offsetHeight, bottomLimit = window.innerHeight - (window.innerWidth <= 760 ? 84 : 12);
+  const below = ar.bottom + 10 + h <= bottomLimit || ar.top - 10 - h < 70;
+  box.classList.toggle('above', !below);
+  box.style.top = (below ? ar.bottom - hr.top + 10 : ar.top - hr.top - 10 - h) + 'px';
+  // Si la loupe dépasse quand même de l'écran, on fait défiler juste ce qu'il faut.
+  const br = box.getBoundingClientRect(), fresh = key == null || box.dataset.key !== String(key);
+  box.dataset.key = key ?? '';
+  if (fresh && (br.bottom > bottomLimit || br.top < 60)) window.scrollBy({ top: br.bottom > bottomLimit ? br.bottom - bottomLimit + 8 : br.top - 68, behavior: 'smooth' });
+}
+
+/**
  * Loupe d'apprentissage en autonomie : toucher un mot l'ouvre, toucher une lettre l'allume
  * (et la prononce si le téléphone a une voix arabe). L'apprenant seul est en doré.
  * `container` contient les mots (.w) ; `box` est l'élément de la loupe ; `getText(ayahIndex)` renvoie le verset.
@@ -40,7 +68,10 @@ export function selfLoupe(container, box, getText) {
     const w = words(getText(st.i))[st.k];
     box.hidden = false;
     box.innerHTML = loupeHTML(w, { on: st.l, head: canSpeak() ? 'Touchez une lettre pour l\'entendre' : 'Le mot et ses lettres' });
+    placeLoupe(box, ay.querySelector(`.w[data-w="${st.k}"]`), `${st.i}-${st.k}`);
   };
+  const onResize = () => placeLoupe(box, container.querySelector('.w.wself'), `${st.i}-${st.k}`);
+  window.addEventListener('resize', onResize);
   container.addEventListener('click', e => {
     const w = e.target.closest('.w'); if (!w) return;
     const a = e.target.closest('[data-i]'), i = a ? +a.dataset.i : null, k = +w.dataset.w;

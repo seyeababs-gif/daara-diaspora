@@ -33,7 +33,7 @@ export default async function classroom(el, ctx, params) {
   });
   const share = () => isTeacher && chan.send({ surah: S.surah, cur: S.cur, hide: S.hide });
 
-  const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
+  const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
 
   el.innerHTML = `
   <div class="page-head"><div><h2>${me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${b.child_is_adult && me.role !== 'student' ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>

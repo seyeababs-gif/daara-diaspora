@@ -43,10 +43,10 @@ function seed() {
   const slotAt = (daysFromNow, hourUtc) => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.getTime() + daysFromNow * DAY + hourUtc * H; };
   const bookings = [];
   for (let i = 1; i <= 16; i++) bookings.push({ id: uid(), teacher_id: i % 2 ? 'u-t2' : 'u-t1', child_id: i % 2 ? 'c-aicha' : 'c-moussa', parent_id: P.id, starts_at: slotAt(-i * 2, 17), duration_min: 45, status: 'done', room: uid().slice(0, 12) });
-  bookings.push({ id: uid(), teacher_id: 'u-t2', child_id: 'c-aicha', parent_id: P.id, starts_at: slotAt(1, 16), duration_min: 45, status: 'booked', room: 'a1b2c3d4e5', focus_surah: 1 });
-  bookings.push({ id: uid(), teacher_id: 'u-t1', child_id: 'c-moussa', parent_id: P.id, starts_at: slotAt(2, 17), duration_min: 45, status: 'booked', room: 'f6g7h8i9j0', focus_surah: 89 });
+  bookings.push({ id: uid(), teacher_id: 'u-t2', child_id: 'c-aicha', parent_id: P.id, starts_at: 0, duration_min: 45, status: 'booked', room: 'a1b2c3d4e5', focus_surah: 1 });
+  bookings.push({ id: uid(), teacher_id: 'u-t1', child_id: 'c-moussa', parent_id: P.id, starts_at: 0, duration_min: 45, status: 'booked', room: 'f6g7h8i9j0', focus_surah: 89 });
   for (let i = 1; i <= 6; i++) bookings.push({ id: uid(), teacher_id: 'u-t3', child_id: 'c-khadija', parent_id: ST.id, starts_at: slotAt(-i * 3, 22), duration_min: 45, status: 'done', room: uid().slice(0, 12) });
-  bookings.push({ id: uid(), teacher_id: 'u-t3', child_id: 'c-khadija', parent_id: ST.id, starts_at: slotAt(2, 21), duration_min: 45, status: 'booked', room: 'k1h2d3j4a5', focus_surah: 67 });
+  bookings.push({ id: uid(), teacher_id: 'u-t3', child_id: 'c-khadija', parent_id: ST.id, starts_at: 0, duration_min: 45, status: 'booked', room: 'k1h2d3j4a5', focus_surah: 67 });
   const memo = [];
   const mm = (c, s, state, dueIn, reps = 2) => memo.push({ child_id: c, surah: s, state, ease: 2.5, interval_days: 5, reps, last_reviewed_at: now - 5 * DAY, due_at: now + dueIn * DAY });
   mm('c-aicha', 114, 'memorized', -1); mm('c-aicha', 113, 'memorized', 2); mm('c-aicha', 112, 'memorized', -3); mm('c-aicha', 1, 'learning', 0, 0);
@@ -71,7 +71,23 @@ function seed() {
 
 let D;
 const seedLessons = () => { const t = Date.now(); return [['c-aicha', 'lec-1', 100], ['c-aicha', 'lec-2', 83], ['c-aicha', 'lec-3', 88], ['c-khadija', 'lec-1', 100], ['c-khadija', 'taj-1', 88]].map(([child_id, lesson_id, score], i) => ({ child_id, lesson_id, score, passed: true, completed_at: t - (6 - i) * DAY })); };
-const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); };
+// Cours d'exemple à venir : même jour et même heure sur tous les appareils, quel que soit le jour
+// où la démonstration a été ouverte. Chacun revient chaque semaine sur un créneau de l'enseignant.
+// [jour de la semaine (0 = dimanche), heure UTC = heure de Dakar]
+const DEMO_SLOTS = { a1b2c3d4e5: [4, 16], f6g7h8i9j0: [5, 17], k1h2d3j4a5: [2, 21] };
+function nextWeekly([wd, h], now = Date.now()) {
+  const d = new Date(now); d.setUTCHours(h, 0, 0, 0);
+  let t = d.getTime() + ((wd - d.getUTCDay() + 7) % 7) * DAY;
+  if (t + 45 * 6e4 <= now) t += 7 * DAY; // le cours en train de se dérouler reste affiché
+  return t;
+}
+function alignDemoClasses() {
+  for (const b of D.bookings) {
+    const slot = DEMO_SLOTS[b.room];
+    if (slot && b.status === 'booked') b.starts_at = nextWeekly(slot);
+  }
+}
+const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); alignDemoClasses(); persist(); };
 // Enseignante bénévole d'exemple (ajoutée aussi aux démonstrations déjà ouvertes)
 function addVolunteer() {
   if (D.profiles.some(p => p.id === 'u-t6')) return;

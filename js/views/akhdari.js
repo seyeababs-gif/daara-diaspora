@@ -44,7 +44,7 @@ export default async function akhdari(el, ctx, params) {
   const prev = akhChapter(c.n - 1), next = akhChapter(c.n + 1), d = done[akhId(c.n)]?.passed;
   el.innerHTML = `<div class="play">
     <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/akhdari">← Sommaire</a><span class="small mut">${esc(AKH_PARTS[c.part])} · chapitre ${c.n || 'd\'introduction'}</span></div>
-    <div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Al-Akhdari · pages ${esc(c.pages)} du livre</span><h2 style="margin:2px 0 0">${esc(c.title)}</h2></div>
+    <div class="card path-head" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Al-Akhdari · pages ${esc(c.pages)} du livre</span><h2 style="margin:2px 0 0">${esc(c.title)}</h2></div>
     ${hasText(c) ? `
       <div class="board" style="margin-top:12px">
         <div class="mushaf ar akh-text" id="tx">${akhSegments(c).map((s, i) => `<span class="ay" data-i="${i}">${ayahWords(s)}</span>`).join(' ')}</div>

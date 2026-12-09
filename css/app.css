@@ -408,10 +408,17 @@ html.big-text { zoom: 1.15 }
 
 /* ---------- Couleur du parcours ---------- */
 :root { --pc: var(--gd) }
-:root[data-path] .topbar { box-shadow: inset 0 -5px 0 var(--pc) }
-:root[data-path] .next-card { background: var(--pc) }
+:root[data-path] .topbar { box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--pc) 45%, #fff) }
+:root[data-path] .next-card { background: color-mix(in srgb, var(--pc) 13%, var(--card)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--pc) 35%, transparent); border-left: 7px solid var(--pc) }
+:root[data-path] .next-card .btn.ghost { color: var(--ink); border-color: color-mix(in srgb, var(--pc) 45%, transparent) }
+:root[data-path] .next-card .btn:not(.ghost):not(.acc) { background: var(--pc); color: #fff }
+:root[data-path] .next-card svg.deco { color: var(--pc); opacity: .18 }
+:root[data-path] .next-card [style*="opacity"] { opacity: 1 !important; color: var(--mut) }
+:root[data-path] .next-card .small, :root[data-path] .next-card .mut { color: var(--mut) }
+:root[data-path] .path-head { background: color-mix(in srgb, var(--pc) 13%, var(--card)) !important; color: var(--ink) !important; border: 1px solid color-mix(in srgb, var(--pc) 35%, transparent) !important; border-left: 7px solid var(--pc) !important }
+:root[data-path] .path-head .small { opacity: 1 !important; color: var(--mut) }
 :root[data-path] .bar i { background: var(--pc) }
-:root[data-path] .tabbar a.on { color: var(--pc) }
+:root[data-path] .tabbar a.on { color: var(--pc); background: color-mix(in srgb, var(--pc) 12%, transparent) }
 :root[data-path] .tabbar a.on::before { content: ''; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; border-radius: 0 0 3px 3px; background: var(--pc) }
 .tabbar a { position: relative }
 .goal-group + .goal-group { margin-top: 14px }

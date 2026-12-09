@@ -378,3 +378,9 @@ html.big-text { zoom: 1.15 }
   .loupe-letters { gap: 6px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 2px }
   .lt { min-width: 48px; min-height: 54px; font-size: 30px; flex: none }
 }
+/* Sur ordinateur aussi, la loupe reste visible en bas de l'écran, quelle que soit la longueur de la sourate */
+@media (min-width: 761px) {
+  .loupe { position: sticky; bottom: 16px; z-index: 6; box-shadow: 0 -10px 30px -12px #0005 }
+}
+/* Le verset suivi ne passe jamais sous la loupe ni sous l'en-tête quand la page défile */
+.ay { scroll-margin-top: 90px; scroll-margin-bottom: 240px }

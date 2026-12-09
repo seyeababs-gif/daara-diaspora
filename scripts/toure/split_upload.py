@@ -325,6 +325,38 @@ def process(n, store, man):
     store.put(f'{DIR}/manifest.json', json.dumps(man, ensure_ascii=False).encode(), 'application/json')
 
 
+def seed_timings(n, store):
+    """Minutage « à vérifier » de chaque verset (meilleur découpage trouvé, même sans certitude),
+    écrit dans la table toure_timings. Les versets déjà corrigés à la main (auto = false) ne sont pas touchés."""
+    texts = fetch_text(n)
+    weights, marks = verse_weights(n, texts)
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, 'src.mp3')
+        open(src, 'wb').write(http(SRC.format(n), timeout=600))
+        x = decode(src)
+    res = segment(n, x, weights, marks)
+    if res:
+        _, verses, sure, q = res
+        how = f"découpage par les pauses ({q['sure']} versets sûrs)"
+    else:
+        # pas assez de pauses : partage proportionnel à la longueur du texte, à corriger
+        start, end, _ = pauses(x)
+        tot = float(sum(weights)); t = start; verses = []; sure = [False] * len(weights)
+        for w in weights:
+            d = (end - start) * w / tot; verses.append((t, t + d)); t += d
+        how = 'partage proportionnel (aucune pause exploitable)'
+    url, key = store.url, store.key
+    hdr = {'Authorization': f'Bearer {key}', 'apikey': key}
+    done = json.loads(http(f'{url}/rest/v1/toure_timings?select=verse&surah=eq.{n}&auto=eq.false', headers=hdr))
+    manual = {r['verse'] for r in done}
+    rows = [{'surah': n, 'verse': i, 't_from': round(a, 3), 't_to': round(b, 3), 'checked': False, 'auto': True}
+            for i, (a, b) in enumerate(verses, 1) if i not in manual]
+    if rows:
+        http(f'{url}/rest/v1/toure_timings?on_conflict=surah,verse', data=json.dumps(rows).encode(), method='POST',
+             headers={**hdr, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal'})
+    log(f'Sourate {n} : {len(rows)} versets minutés ({how}), {len(manual)} déjà corrigés à la main')
+
+
 def parse_range(s):
     out = []
     for part in s.split(','):
@@ -364,6 +396,12 @@ if __name__ == '__main__':
     if '--selftest' in sys.argv: selftest(); sys.exit(0)
     dry = '--dry' in sys.argv
     store = Store(dry)
+    if '--timings' in sys.argv:
+        failed = []
+        for n in parse_range(args[0] if args else '1-114'):
+            try: seed_timings(n, store)
+            except Exception as e: log(f'  ÉCHEC sourate {n} :', e); failed.append(n)
+        log('Terminé. Échecs :', failed or 'aucun'); sys.exit(1 if failed else 0)
     man = store.manifest()
     failed = []
     for n in parse_range(args[0] if args else '1-114'):

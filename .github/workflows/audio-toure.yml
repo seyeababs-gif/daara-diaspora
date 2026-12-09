@@ -11,6 +11,10 @@ on:
         description: "Sourates à traiter (ex. 1-114, 78-114, 1,112,113)"
         default: "1-114"
         required: true
+      mode:
+        description: "copie (fichiers audio) ou minutage (début et fin de chaque verset, à vérifier)"
+        default: "minutage"
+        required: true
 
 concurrency:
   group: audio-toure
@@ -38,7 +42,11 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then echo "Ajoutez d'abord le secret SUPABASE_SERVICE_ROLE_KEY."; exit 1; fi
-          python3 scripts/toure/split_upload.py "${{ github.event.inputs.surahs }}" | tee rapport.txt
+          if [ "${{ github.event.inputs.mode }}" = "copie" ]; then
+            python3 -W ignore scripts/toure/split_upload.py "${{ github.event.inputs.surahs }}" | tee rapport.txt
+          else
+            python3 -W ignore scripts/toure/split_upload.py "${{ github.event.inputs.surahs }}" --timings | tee rapport.txt
+          fi
       - name: Rapport
         if: always()
         uses: actions/upload-artifact@v4

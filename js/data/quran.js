@@ -85,13 +85,22 @@ export function savedReciter() {
   } catch (e) { return DEFAULT_RECITER; }
 }
 export function saveReciter(id) { try { localStorage.setItem('daara.reciter', id); localStorage.setItem('daara.reciter.def', DEFAULT_RECITER); } catch (e) { /* */ } }
-/** Vrai si ce récitateur a la sourate découpée verset par verset. */
-export const hasVerseAudio = (id, s) => !reciterOf(id).whole || (id === 'toure' && !!toureEntry(s)?.ok);
+/** Vrai si ce récitateur a ce verset (ou, sans numéro de verset, toute la sourate) en fichier séparé.
+ *  Cheikh Touré : seuls les versets dont le découpage est sûr sont publiés (manifest « v » : 1 = oui). */
+export function hasVerseAudio(id, s, a = null) {
+  if (!reciterOf(id).whole) return true;
+  const e = id === 'toure' ? toureEntry(s) : null;
+  if (!e) return false;
+  if (a == null) return !!e.ok;
+  return e.v ? e.v[a - 1] === '1' : !!e.ok;
+}
+/** Nombre de versets de Cheikh Touré disponibles pour une sourate. */
+export const toureVerseCount = s => (toureEntry(s)?.v || '').split('').filter(c => c === '1').length;
 /** La voix utilisée pour un verset seul. */
-export const verseReciter = (id, s) => (hasVerseAudio(id, s) ? id : VERSE_FALLBACK);
-export const audioUrl = (reciter, s, a) => (reciter === 'toure' && hasVerseAudio('toure', s)
+export const verseReciter = (id, s, a = null) => (hasVerseAudio(id, s, a) ? id : VERSE_FALLBACK);
+export const audioUrl = (reciter, s, a) => (reciter === 'toure' && hasVerseAudio('toure', s, a)
   ? `${STORE}/v/${pad(s)}${pad(a)}.mp3`
-  : `${CONFIG.AUDIO_BASE}/${verseReciter(reciter, s)}/${pad(s)}${pad(a)}.mp3`);
+  : `${CONFIG.AUDIO_BASE}/${verseReciter(reciter, s, a)}/${pad(s)}${pad(a)}.mp3`);
 /** Un seul fichier pour la sourate entière (null si on la joue verset après verset). */
 export const surahAudioUrl = (reciter, n) => (hasVerseAudio(reciter, n) ? null : SURAH_AUDIO[reciter]?.(n) || null);
 

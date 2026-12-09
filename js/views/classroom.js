@@ -212,7 +212,7 @@ export default async function classroom(el, ctx, params) {
   function recNote() {
     const n = $('#recnote', el); if (!n) return;
     const r = reciterOf(S.reciter);
-    n.textContent = r.whole && !hasVerseAudio(S.reciter, S.surah) ? 'Pour cette sourate, un verset seul est récité par Al-Husary ; « Toute la sourate » garde la voix de Cheikh Touré.' : '';
+    n.textContent = r.whole && !hasVerseAudio(S.reciter, S.surah) ? 'Quand un verset de Cheikh Touré n\'est pas encore découpé, il est récité par Al-Husary ; « Toute la sourate » garde la voix de Cheikh Touré.' : '';
   }
   audio.addEventListener('ended', () => { if (fullOn) { stopFull(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); return toast('Bravo, sourate écoutée !', 'good'); } playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
 

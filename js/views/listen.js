@@ -74,7 +74,8 @@ export default async function listen(el, ctx, params) {
   const n = Math.min(114, Math.max(1, +params[0] || 112)), S = surah(n);
   const [a0, b0] = String(params[1] || '').split('-').map(Number);
   let from = a0 >= 1 && a0 <= S.ayahs ? a0 : 1, to = b0 >= from && b0 <= S.ayahs ? b0 : (a0 && !b0 ? Math.min(S.ayahs, from) : Math.min(S.ayahs, from + 9));
-  const toureOk = hasVerseAudio('toure', n);
+  const rangeOk = (a, b) => { for (let i = a; i <= b; i++) if (!hasVerseAudio('toure', n, i)) return false; return true; };
+  let toureOk = rangeOk(from, to);
   let rec = LREC.find(r => r.id === (localStorage.getItem('daara.listen.rec') || 'toure')) || LREC[0];
   if (rec.toure && !toureOk) rec = LREC[1];
   let showTr = localStorage.getItem('daara.listen.tr') !== '0', repeat = false;
@@ -248,7 +249,11 @@ export default async function listen(el, ctx, params) {
   $('#lx-rec', el).onchange = e => { stop(); rec = LREC.find(r => r.id === e.target.value); try { localStorage.setItem('daara.listen.rec', rec.id); } catch (x) { /* */ } load(); };
   const setRange = () => {
     from = +$('#lx-from', el).value; to = Math.max(from, +$('#lx-to', el).value); $('#lx-to', el).value = to;
-    stop(); cur = from; header(); show(cur);
+    stop(); cur = from;
+    toureOk = rangeOk(from, to);
+    const o = el.querySelector('#lx-rec option[value="toure"]'); o.disabled = !toureOk; o.textContent = LREC[0].label + (toureOk ? '' : ' (bientôt)');
+    if (rec.toure && !toureOk) { rec = LREC[1]; $('#lx-rec', el).value = rec.id; load(); return history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`); }
+    header(); show(cur);
     history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`);
   };
   $('#lx-from', el).onchange = setRange; $('#lx-to', el).onchange = setRange;

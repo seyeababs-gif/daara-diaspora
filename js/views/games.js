@@ -47,7 +47,7 @@ export default async function games(el, ctx, params) {
     const adult = ctx.me.role === 'student', tu = (t, v) => (adult ? v : t);
     const KEY = `daara.memo.${kid.id}.${n}`;
     let st = { i: 0 }; try { st = JSON.parse(localStorage.getItem(KEY) || '{"i":0}'); } catch (e) { /* */ }
-    let phase = 'ecoute', reads = 0, revealed = false, plays = 0, fullOn = false;
+    let phase = 'ecoute', reads = 0, revealed = false, plays = 0, fullOn = false, loopOn = false, loopTimer = 0;
     const reciter = savedReciter();
     const audio = new Audio();
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* */ } };
@@ -58,7 +58,7 @@ export default async function games(el, ctx, params) {
       let main = '', act = '';
       if (phase === 'ecoute') {
         main = text(i, false);
-        act = `<p class="mut">${tu('Écoute le verset trois fois en suivant le texte des yeux.', 'Écoutez le verset trois fois en suivant le texte des yeux.')}</p><div class="row" style="justify-content:center"><button class="btn soft" id="pl">${plays ? 'Réécouter' : 'Écouter'} (${Math.min(plays, 3)}/3)</button><button class="btn" id="go">${tu('J\'ai écouté', 'C\'est fait')}</button></div>`;
+        act = `<p class="mut">${tu('Écoute le verset : il est récité trois fois de suite, avec une petite pause. Suis le texte des yeux.', 'Écoutez le verset : il est récité trois fois de suite, avec une petite pause. Suivez le texte des yeux.')}</p><div class="row" style="justify-content:center"><button class="btn soft" id="pl">${loopOn ? `Arrêter (${Math.min(plays + 1, 3)}/3)` : plays ? `Réécouter 3 fois` : 'Écouter 3 fois'}</button><button class="btn" id="go">${tu('J\'ai écouté', 'C\'est fait')}</button></div>`;
       } else if (phase === 'lire') {
         main = text(i, false);
         act = `<p class="mut">${tu('Lis le verset à voix haute, trois fois.', 'Lisez le verset à voix haute, trois fois.')}</p><div class="counter">${[0, 1, 2].map(k => `<i class="${k < reads ? 'on' : ''}"></i>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn" id="rd">${reads < 3 ? `Lecture ${reads + 1} faite` : 'Suivant'}</button></div>`;
@@ -75,13 +75,28 @@ export default async function games(el, ctx, params) {
         <div class="bar g" style="margin-top:16px"><i style="width:${i / ayahs.length * 100}%"></i></div>
         ${i ? `<p class="small mut" style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="restart">Recommencer la sourate</button></p>` : ''}`;
       if (phase === 'ecoute' || phase === 'lire' || revealed) selfLoupe($('#mt', g), $('#lp', g), k => ayahs[k ?? i]);
-      $('#pl', g)?.addEventListener('click', () => { fullOn = false; audio.onended = null; audio.src = audioUrl(reciter, n, i + 1); audio.play().then(() => { plays++; }).catch(() => toast('Audio indisponible : lisez le texte avec attention, puis continuez.', 'bad')); });
+      // Écoute : le verset est récité 3 fois de suite, avec une pause de 1,2 s pour le répéter dans sa tête.
+      $('#pl', g)?.addEventListener('click', () => {
+        fullOn = false; clearTimeout(loopTimer);
+        if (loopOn) { loopOn = false; audio.pause(); audio.onended = null; return draw(); }
+        loopOn = true; plays = 0;
+        const once = () => {
+          audio.src = audioUrl(reciter, n, i + 1);
+          audio.play().catch(() => { loopOn = false; draw(); toast('Audio indisponible : lisez le texte avec attention, puis continuez.', 'bad'); });
+        };
+        audio.onended = () => {
+          plays++;
+          if (plays >= 3 || !loopOn) { loopOn = false; audio.onended = null; return draw(); }
+          draw(); loopTimer = setTimeout(once, 1200);
+        };
+        draw(); once();
+      });
       $('#full', g)?.addEventListener('click', () => {
         if (fullOn) { fullOn = false; audio.pause(); return draw(); }
-        fullOn = true; audio.src = surahAudioUrl(reciter, n); audio.onended = () => { fullOn = false; draw(); };
+        loopOn = false; clearTimeout(loopTimer); fullOn = true; audio.src = surahAudioUrl(reciter, n); audio.onended = () => { fullOn = false; draw(); };
         audio.play().catch(() => { fullOn = false; toast('Audio indisponible pour le moment.', 'bad'); }); draw();
       });
-      $('#go', g)?.addEventListener('click', () => { fullOn = false; audio.pause(); phase = 'lire'; reads = 0; draw(); });
+      $('#go', g)?.addEventListener('click', () => { fullOn = false; loopOn = false; clearTimeout(loopTimer); audio.onended = null; audio.pause(); phase = 'lire'; reads = 0; draw(); });
       $('#rd', g)?.addEventListener('click', () => { if (reads < 3) { reads++; draw(); } else { phase = 'reciter'; revealed = false; draw(); } });
       $('#rv', g)?.addEventListener('click', () => { revealed = true; draw(); });
       $('#ko', g)?.addEventListener('click', () => { phase = phase === 'enchainer' ? 'enchainer' : 'lire'; reads = 0; revealed = false; draw(); });
@@ -100,7 +115,7 @@ export default async function games(el, ctx, params) {
       $('#restart', g)?.addEventListener('click', () => { st.i = 0; save(); phase = 'ecoute'; plays = 0; draw(); });
     };
     draw();
-    return () => audio.pause();
+    return () => { loopOn = false; clearTimeout(loopTimer); audio.onended = null; audio.pause(); };
   }
 
   // ---------- Écoute et répète ----------

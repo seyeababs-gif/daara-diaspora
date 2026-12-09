@@ -66,7 +66,8 @@ export default async function classroom(el, ctx, params) {
   <div class="room">
     <div class="stack">
       <div class="board">
-        <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span></div>
+        <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span>
+          ${isTeacher ? '<div class="seg" id="modes" role="group" aria-label="Soulignage"><button type="button" data-mode="ayah">Verset</button><button type="button" data-mode="word">Mot</button><button type="button" data-mode="letter">Lettre</button></div>' : ''}</div>
         <div class="board-top">
           <select id="sur" aria-label="Sourate">${KIDS_PATH.map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('')}</select>
           <div class="row">
@@ -79,7 +80,7 @@ export default async function classroom(el, ctx, params) {
         <div class="loupe" id="loupe" hidden></div>
       </div>
       ${isTeacher ? `<div class="card">
-        <div class="row between"><h3 style="margin:0">Verset <span id="ayn"></span></h3><span class="small mut">Touchez un mot pour le souligner, puis une lettre dans la loupe · 1, 2, 3 pour noter · flèches pour avancer</span></div>
+        <div class="row between"><h3 style="margin:0">Verset <span id="ayn"></span></h3><span class="small mut">Un toucher déplace le soulignage · un double toucher passe de verset à mot, puis à lettre, puis revient au verset · 1, 2, 3 pour noter · flèches pour avancer</span></div>
         <div class="evbar" style="margin-top:10px">
           <button class="btn" data-g="ok">Maîtrisé</button><button class="btn acc" data-g="review">À revoir</button>
           <button class="btn danger" data-g="tajwid">Erreur de tajwid</button><button class="btn ghost" data-g="">Effacer</button>
@@ -145,19 +146,20 @@ export default async function classroom(el, ctx, params) {
   const letters = w => { const out = []; for (const ch of w) { if (/\p{M}/u.test(ch) && out.length) out[out.length - 1] += ch; else out.push(ch); } return out; };
   function drawLoupe() {
     const box = $('#loupe', el), w = S.word != null ? words(S.ayahs[S.cur] || '')[S.word] : null;
-    if (!w || (S.hide && !isTeacher)) { box.hidden = true; return; }
+    if (!w || (S.hide && !isTeacher)) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
-    box.innerHTML = `<div class="loupe-head"><span>${isTeacher ? 'Touchez une lettre pour la montrer' : 'L\'enseignant montre ce mot'}</span>${isTeacher ? '<button class="btn ghost sm" id="unsel">Effacer</button>' : ''}</div>
+    box.innerHTML = `<div class="loupe-head"><span>${isTeacher ? (S.letter != null ? 'Touchez une lettre pour la montrer · double toucher : retour au verset' : 'Double-touchez le mot pour passer aux lettres') : 'L\'enseignant montre ce mot'}</span>${isTeacher ? '<button class="btn ghost sm" id="unsel">Effacer</button>' : ''}</div>
       <div class="loupe-word ar">${w}</div>
       <div class="loupe-letters ar">${letters(w).map((l, k) => `<button class="lt ${k === S.letter ? 'on' : ''}" data-l="${k}" ${isTeacher ? '' : 'tabindex="-1"'}>${l}</button>`).join('')}</div>`;
   }
   function drawMushaf() {
     $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${S.evals[i] || ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${words(a).map((w, k) => `<span class="w ${i === S.cur && k === S.word ? 'wsel' : ''}" data-w="${k}">${w}</span>`).join(' ')} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
     drawLoupe();
+    el.querySelectorAll('#modes [data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === mode()));
     $('#ayn', el).textContent = S.ayahs.length ? `${S.cur + 1} / ${S.ayahs.length}` : '';
     $('#hide', el).textContent = S.hide ? 'Afficher' : 'Masquer';
     const v = Object.values(S.evals), c = g => v.filter(x => x === g).length;
-    $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez un mot pour le montrer à l\'élève, puis notez le verset.' : 'Les versets notés par l\'enseignant changent de couleur.');
+    $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez pour souligner, double-touchez pour passer au mot puis à la lettre.' : 'Les versets notés par l\'enseignant changent de couleur.');
     el.querySelector('.ay.cur')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   const move = d => { if (!S.ayahs.length) return; S.cur = Math.max(0, Math.min(S.ayahs.length - 1, S.cur + d)); S.word = S.letter = null; drawMushaf(); share(); };
@@ -187,20 +189,50 @@ export default async function classroom(el, ctx, params) {
   $('#hide', el).onclick = () => { S.hide = !S.hide; drawMushaf(); share(); };
   const resize = d => { const cur = parseFloat(getComputedStyle($('#mushaf', el)).fontSize); S.size = Math.max(20, Math.min(64, cur + d)); $('#mushaf', el).style.setProperty('--qsize', S.size + 'px'); try { localStorage.setItem('daara.qsize', S.size); } catch (e) { /* */ } };
   $('#szm', el).onclick = () => resize(-4); $('#szp', el).onclick = () => resize(4);
+  // Trois niveaux de soulignage pour l'enseignant : verset → mot → lettre → verset.
+  // Un toucher déplace le soulignage au niveau en cours ; un double toucher passe au niveau suivant.
+  const MODES = ['ayah', 'word', 'letter'];
+  const mode = () => (S.letter != null ? 'letter' : S.word != null ? 'word' : 'ayah');
+  let lastTap = { t: 0, key: '' };
+  const isDouble = key => { const now = Date.now(), d = now - lastTap.t < 400 && lastTap.key === key; lastTap = d ? { t: 0, key: '' } : { t: now, key }; return d; };
+  function selectAt(i, k, l) {
+    const m = mode();
+    S.cur = i;
+    if (m === 'ayah') { S.word = S.letter = null; }
+    else if (m === 'word') { S.word = k ?? 0; S.letter = null; }
+    else { if (k != null && k !== S.word) { S.word = k; S.letter = 0; } else if (l != null) S.letter = l; }
+  }
+  function nextMode(i, k) {
+    const m = MODES[(MODES.indexOf(mode()) + 1) % 3];
+    S.cur = i;
+    if (m === 'ayah') { S.word = S.letter = null; }
+    else if (m === 'word') { S.word = k ?? S.word ?? 0; S.letter = null; }
+    else { S.word = k ?? S.word ?? 0; S.letter = 0; }
+    toast({ ayah: 'Soulignage par verset', word: 'Soulignage par mot', letter: 'Soulignage par lettre' }[m]);
+  }
+  function setMode(m) {
+    if (m === 'ayah') { S.word = S.letter = null; }
+    else if (m === 'word') { S.word = S.word ?? 0; S.letter = null; }
+    else { S.word = S.word ?? 0; S.letter = S.letter ?? 0; }
+    drawMushaf(); share();
+  }
   $('#mushaf', el).addEventListener('click', e => {
     const a = e.target.closest('.ay'); if (!a) return;
-    const i = +a.dataset.i, w = e.target.closest('.w');
-    // L'enseignant touche un mot : il est souligné chez les deux. Retoucher le même mot le désélectionne.
-    if (isTeacher && w) { const k = +w.dataset.w; const same = S.cur === i && S.word === k; S.cur = i; S.word = same ? null : k; S.letter = null; }
-    else { if (S.cur !== i) { S.word = S.letter = null; } S.cur = i; }
+    const i = +a.dataset.i, w = e.target.closest('.w'), k = w ? +w.dataset.w : null;
+    if (!isTeacher) { if (S.cur !== i) { S.word = S.letter = null; } S.cur = i; drawMushaf(); return; }
+    if (isDouble(`${i}|${k}`)) nextMode(i, k); else selectAt(i, k, null);
     drawMushaf(); share();
   });
   $('#loupe', el).addEventListener('click', e => {
     if (!isTeacher) return;
     if (e.target.closest('#unsel')) { S.word = S.letter = null; drawMushaf(); share(); return; }
-    const l = e.target.closest('[data-l]'); if (!l) return;
-    S.letter = S.letter === +l.dataset.l ? null : +l.dataset.l; drawLoupe(); share();
+    const lt = e.target.closest('[data-l]'); if (!lt) return;
+    const l = +lt.dataset.l;
+    if (isDouble(`L${S.cur}|${S.word}|${l}`)) nextMode(S.cur, S.word);
+    else { if (mode() !== 'letter') S.letter = 0; S.letter = l; }
+    drawMushaf(); share();
   });
+  el.querySelector('#modes')?.addEventListener('click', e => { const m = e.target.closest('[data-mode]'); if (m) setMode(m.dataset.mode); });
   $('#mushaf', el).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const a = e.target.closest('.ay'); if (a) { e.preventDefault(); S.cur = +a.dataset.i; drawMushaf(); share(); } } });
 
   if (isTeacher) {
@@ -232,7 +264,19 @@ export default async function classroom(el, ctx, params) {
   const onKey = e => {
     if (!isTeacher || /input|textarea|select/i.test(e.target.tagName)) return;
     if (e.key === '1') grade('ok'); else if (e.key === '2') grade('review'); else if (e.key === '3') grade('tajwid');
-    else if (e.key === 'ArrowLeft') move(1); else if (e.key === 'ArrowRight') move(-1);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const d = e.key === 'ArrowLeft' ? 1 : -1, m = mode();
+      if (m === 'ayah') return move(d);
+      const ws = words(S.ayahs[S.cur] || '');
+      if (m === 'word') {
+        let k = S.word + d, i = S.cur;
+        if (k >= ws.length && i < S.ayahs.length - 1) { i++; k = 0; } else if (k < 0 && i > 0) { i--; k = words(S.ayahs[i]).length - 1; }
+        S.cur = i; S.word = Math.max(0, Math.min(words(S.ayahs[i]).length - 1, k));
+      } else {
+        const n = letters(ws[S.word] || '').length; S.letter = Math.max(0, Math.min(n - 1, S.letter + d));
+      }
+      drawMushaf(); share();
+    }
   };
   document.addEventListener('keydown', onKey);
 

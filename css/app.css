@@ -367,3 +367,6 @@ html.big-text { zoom: 1.15 }
 .student-view .lt.on { background: #2c6e91; border-color: #1d4f6b; color: #fff }
 /* Quand un mot est montré, le verset s'efface au profit du mot */
 .ay.cur:has(.w.wsel) { background: transparent; box-shadow: none }
+/* Pas de zoom ni de sélection de texte au double toucher dans le Coran de la classe */
+.mushaf, .loupe { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+#modes button { min-height: 34px; font-size: 14px }

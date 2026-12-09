@@ -25,23 +25,37 @@ export default async function classroom(el, ctx, params) {
     cur: 0, word: null, letter: null, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
     reciter: localStorage.getItem('daara.reciter') || RECITERS[0].id, repeat: 3, playing: false, evals: {}, ayahs: []
   };
+  // Synchronisation robuste (téléphones qui se mettent en veille, onglets en arrière-plan) :
+  // - l'enseignant envoie l'état complet à chaque geste ET toutes les 3 secondes ;
+  // - l'élève redemande l'état dès qu'il se reconnecte ou revient sur l'onglet ;
+  // - un message plus ancien que le dernier reçu est ignoré, un état identique ne redessine rien.
+  let lastT = 0, lastKey = '';
   const chan = api.classChannel(b.room, msg => {
-    // L'élève qui arrive demande où en est la classe ; l'enseignant lui renvoie l'état actuel.
-    if (msg.hello) { if (isTeacher) share(true); return; }
-    if (isTeacher || !S.follow) return;
-    if (msg.evals) S.evals = msg.evals;
-    S.word = msg.word ?? null; S.letter = msg.letter ?? null;
-    if (msg.surah !== S.surah) { S.surah = msg.surah; S.cur = msg.cur; S.hide = msg.hide; loadSurah(); }
-    else { S.cur = msg.cur; S.hide = msg.hide; drawMushaf(); }
-  }, st => { liveSt = st; applyLive(); });
+    if (msg.hello) { if (isTeacher) share(); return; }
+    if (isTeacher || !S.follow || !msg.state) return;
+    if (msg.t && msg.t < lastT) return;
+    lastT = msg.t || lastT;
+    const st = msg.state, key = JSON.stringify(st);
+    if (key === lastKey) return;
+    lastKey = key;
+    S.evals = st.evals || {}; S.word = st.word ?? null; S.letter = st.letter ?? null; S.hide = !!st.hide;
+    if (st.surah !== S.surah) { S.surah = st.surah; S.cur = st.cur; loadSurah(); }
+    else { S.cur = st.cur; drawMushaf(); }
+  }, st => {
+    liveSt = st; applyLive();
+    if (st === 'live') { if (isTeacher) share(); else chan.send({ hello: true }); }
+  });
   let liveSt = null;
   function applyLive() {
     const st = liveSt, live = el.querySelector('#live'); if (!live || !st) return;
     const T = { live: ['ok', isTeacher ? '● En direct : l\'élève voit ce que vous montrez' : '● En direct avec l\'enseignant'], down: ['bad', '● Pas de liaison en direct : rechargez la page'], local: ['warn', '● Liaison limitée à cet appareil'] }[st];
     if (T) { live.className = 'chip ' + T[0]; live.textContent = T[1]; }
   }
-  const share = (withEvals = false) => isTeacher && chan.send({ surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, ...(withEvals ? { evals: S.evals } : {}) });
+  const share = () => isTeacher && chan.send({ t: Date.now(), state: { surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals } });
   if (!isTeacher) chan.send({ hello: true });
+  const beat = isTeacher ? setInterval(() => { if (!document.hidden) share(); }, 3000) : null;
+  const onVis = () => { if (!document.hidden) { if (isTeacher) share(); else chan.send({ hello: true }); } };
+  document.addEventListener('visibilitychange', onVis);
 
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&config.disableDeepLinking=true&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
 
@@ -152,7 +166,7 @@ export default async function classroom(el, ctx, params) {
     if (g) S.evals[S.cur] = g; else delete S.evals[S.cur];
     drawMushaf();
     try { await api.setEvaluation({ child_id: b.child_id, surah: S.surah, ayah: S.cur + 1, grade: g || null, booking_id: b.id }); } catch (e) { toast(e.message, 'bad'); }
-    chan.send({ surah: S.surah, cur: S.cur, hide: S.hide, evals: S.evals });
+    share();
     if (g === 'ok' && S.cur < S.ayahs.length - 1) move(1);
   }
 
@@ -227,6 +241,23 @@ export default async function classroom(el, ctx, params) {
     // On l'ouvre donc dans un onglet (ou l'application Jitsi), sans limite. Avec 8x8 JaaS ou votre
     // propre serveur (JITSI_DOMAIN), la visio s'affiche directement dans la classe.
     if (ctx.CONFIG.JITSI_DOMAIN === 'meet.jit.si') {
+      // Sur téléphone, l'onglet de la classe se met en pause quand on regarde un autre onglet.
+      // L'application Jitsi garde le son pendant qu'on suit le Coran ici : c'est le choix conseillé.
+      const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
+      if ((ios || android) && !$('#join', el).dataset.choice) {
+        const roomPath = `${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}`;
+        const appUrl = ios ? `org.jitsi.meet://${roomPath}` : `intent://${roomPath}#Intent;scheme=org.jitsi.meet;package=org.jitsi.meet;end`;
+        const store = ios ? 'https://apps.apple.com/app/jitsi-meet/id1165103905' : 'https://play.google.com/store/apps/details?id=org.jitsi.meet';
+        $('#join', el).dataset.choice = '1';
+        $('#join', el).insertAdjacentHTML('afterend', `<div class="notice" style="margin-top:10px">
+          <b>Sur téléphone, utilisez l'application Jitsi</b> : vous entendrez ${isTeacher ? 'l\'élève' : 'l\'enseignant'} tout en suivant le Coran ici.
+          <div class="row" style="margin-top:10px"><a class="btn" href="${esc(appUrl)}">Ouvrir dans l'application</a><button class="btn ghost" id="join-web">Navigateur</button></div>
+          <p class="small" style="margin:8px 0 0">Pas encore l'application ? <a href="${esc(store)}" target="_blank" rel="noopener">L'installer (gratuite)</a>, puis revenez ici.</p></div>`);
+        $('#join', el).remove();
+        $('#join-web', el).onclick = () => { window.open(jitsiUrl(), '_blank', 'noopener'); if (!tick) $('#tbtn', el).click(); };
+        if (!tick) $('#tbtn', el).click();
+        return;
+      }
       window.open(jitsiUrl(), '_blank', 'noopener');
       $('#video', el).insertAdjacentHTML('beforeend', `<div class="notice" style="margin-top:10px">La visio s'est ouverte dans un nouvel onglet : revenez ici pour suivre le Coran pendant le cours.${isTeacher ? ' Si Jitsi vous demande de vous connecter, c\'est normal : la première personne de la salle doit s\'identifier (compte Google par exemple).' : ' Si la salle n\'est pas encore ouverte, patientez : l\'enseignant va la démarrer.'}
         <br><a href="${esc(jitsiUrl())}" target="_blank" rel="noopener">Rouvrir la visio</a></div>`);
@@ -248,5 +279,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { chan.close(); stop(); clearInterval(tick); document.removeEventListener('keydown', onKey); };
+  return () => { chan.close(); stop(); clearInterval(tick); clearInterval(beat); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

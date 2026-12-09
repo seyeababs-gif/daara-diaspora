@@ -71,7 +71,15 @@ function seed() {
 
 let D;
 const seedLessons = () => { const t = Date.now(); return [['c-aicha', 'lec-1', 100], ['c-aicha', 'lec-2', 83], ['c-aicha', 'lec-3', 88], ['c-khadija', 'lec-1', 100], ['c-khadija', 'taj-1', 88]].map(([child_id, lesson_id, score], i) => ({ child_id, lesson_id, score, passed: true, completed_at: t - (6 - i) * DAY })); };
-const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } };
+const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); };
+// Enseignante bénévole d'exemple (ajoutée aussi aux démonstrations déjà ouvertes)
+function addVolunteer() {
+  if (D.profiles.some(p => p.id === 'u-t6')) return;
+  D.profiles.push({ id: 'u-t6', role: 'teacher', full_name: 'Sokhna Ndèye Diagne', timezone: 'Africa/Dakar', country: 'Sénégal', email: 't6@demo.sn' });
+  D.teachers.push({ id: 'u-t6', city: 'Ziguinchor', bio: 'Hafiza. J\'enseigne bénévolement, pour l\'amour d\'Allah, aux enfants comme aux adultes qui débutent.', specialties: ['qaida', 'lecture', 'hifz'], languages: ['Français', 'Wolof', 'Diola'], years_experience: 6, gender: 'f', ijaza: false, teaches_children: true, teaches_adults: true, volunteer: true, verified: true, verified_at: Date.now() - 40 * DAY, payout_method: 'wave', color: '#7a8b2c' });
+  [[2, 18], [4, 18], [6, 11], [0, 11]].forEach(([w, h]) => D.availability.push({ id: uid(), teacher_id: 'u-t6', weekday: w, start_minute_utc: h * 60 }));
+  persist();
+}
 const persist = () => { try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { /* quota */ } };
 let session = null;
 try { session = localStorage.getItem(SKEY); } catch (e) { /* */ }
@@ -112,7 +120,7 @@ const demo = {
     return { needsConfirmation: false };
   },
   async signOut() { session = null; try { localStorage.removeItem(SKEY); } catch (e) { /* */ } },
-  async resetDemo() { D = seed(); D.lessons = seedLessons(); persist(); },
+  async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); persist(); },
   async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
 
   async children() { const me = prof(session); return D.children.filter(c => me.role === 'admin' || c.parent_id === session); },
@@ -135,7 +143,10 @@ const demo = {
     const tt = D.teachers.find(x => x.id === teacher_id), cc = D.children.find(x => x.id === child_id);
     if (cc?.is_adult ? tt?.teaches_adults === false : tt?.teaches_children === false) throw new Error(cc?.is_adult ? 'Cet enseignant ne donne pas de cours aux adultes.' : 'Cet enseignant ne donne pas de cours aux enfants.');
     if (D.bookings.some(b => b.teacher_id === teacher_id && b.starts_at === starts_at && b.status !== 'cancelled')) throw new Error('Ce créneau vient d\'être réservé par une autre famille.');
-    const b = { id: uid(), teacher_id, child_id, parent_id: session, starts_at, duration_min: CONFIG.SESSION_MINUTES, status: 'booked', room: uid().replace(/-/g, '').slice(0, 18), focus_surah };
+    const free = !!tt?.volunteer;
+    if (free && D.bookings.filter(b => b.child_id === child_id && b.is_free && b.status === 'booked' && b.starts_at > Date.now()).length >= CONFIG.MAX_FREE_UPCOMING)
+      throw new Error(`Pour laisser de la place à tout le monde, ${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.`);
+    const b = { id: uid(), teacher_id, child_id, parent_id: session, starts_at, is_free: free, duration_min: CONFIG.SESSION_MINUTES, status: 'booked', room: uid().replace(/-/g, '').slice(0, 18), focus_surah };
     D.bookings.push(b); persist(); return bookingFull(b);
   },
   async updateBooking(id, patch) { Object.assign(D.bookings.find(b => b.id === id), patch); persist(); },
@@ -186,7 +197,7 @@ const demo = {
   async resolveSafety(id) { D.safety.find(s => s.id === id).resolved = true; persist(); },
   async adminStats() {
     const now = Date.now();
-    return { families: D.profiles.filter(p => p.role === 'parent').length, adults: D.profiles.filter(p => p.role === 'student').length, children: D.children.filter(c => !c.is_adult).length, teachers: D.teachers.filter(t => t.verified).length, pending: D.teachers.filter(t => !t.verified).length,
+    return { families: D.profiles.filter(p => p.role === 'parent').length, adults: D.profiles.filter(p => p.role === 'student').length, children: D.children.filter(c => !c.is_adult).length, teachers: D.teachers.filter(t => t.verified).length, volunteers: D.teachers.filter(t => t.verified && t.volunteer).length, pending: D.teachers.filter(t => !t.verified).length,
       upcoming: D.bookings.filter(b => b.status === 'booked' && b.starts_at > now).length, done: D.bookings.filter(b => b.status === 'done').length,
       mrr: D.subscriptions.filter(s => s.status === 'active').length };
   },
@@ -254,7 +265,7 @@ const supa = {
   async book({ teacher_id, child_id, starts_at, focus_surah }) {
     const m = await this.me();
     const { data, error } = await sb.from('bookings').insert({ teacher_id, child_id, parent_id: m.id, starts_at: iso(starts_at), duration_min: CONFIG.SESSION_MINUTES, focus_surah }).select().single();
-    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par une autre famille.' : error.message);
+    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par une autre famille.' : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.` : error.message);
     return { ...data, starts_at: ms(data.starts_at) };
   },
   async updateBooking(id, patch) { ok(await sb.from('bookings').update(patch).eq('id', id)); },
@@ -318,7 +329,7 @@ const supa = {
   async resolveSafety(id) { ok(await sb.from('safety_reports').update({ resolved: true }).eq('id', id)); },
   async adminStats() {
     const c = async (t, f) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); if (f) q = f(q); const { count } = await q; return count || 0; };
-    return { families: await c('profiles', q => q.eq('role', 'parent')), adults: await c('profiles', q => q.eq('role', 'student')), children: await c('children', q => q.eq('is_adult', false)), teachers: await c('teachers', q => q.eq('verified', true)), pending: await c('teachers', q => q.eq('verified', false)),
+    return { families: await c('profiles', q => q.eq('role', 'parent')), adults: await c('profiles', q => q.eq('role', 'student')), children: await c('children', q => q.eq('is_adult', false)), teachers: await c('teachers', q => q.eq('verified', true)), volunteers: await c('teachers', q => q.eq('verified', true).eq('volunteer', true)), pending: await c('teachers', q => q.eq('verified', false)),
       upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')), mrr: await c('subscriptions', q => q.eq('status', 'active')) };
   },
 

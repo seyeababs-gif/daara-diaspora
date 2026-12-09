@@ -26,6 +26,7 @@ export default async function teacherProfile(el, ctx) {
       </div>
       <label class="f">J'enseigne</label>
       <div class="chips"><label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" id="tc" ${t.teaches_children !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aux enfants</label><label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" id="ta" ${t.teaches_adults !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aux adultes</label></div>
+      <label class="switch" style="margin-top:14px"><input type="checkbox" id="vol" ${t.volunteer ? 'checked' : ''}><span><b>J'enseigne bénévolement</b><br><span class="small mut">Vos cours sont gratuits pour les familles. Vous ne recevez pas de paiement.</span></span></label>
       <label class="row" style="margin-top:12px"><input type="checkbox" id="ij" ${t.ijaza ? 'checked' : ''} style="width:auto;min-height:0"> J'ai une ijaza (sera vérifiée)</label>
       <label class="f">Spécialités</label><div class="chips">${Object.entries(SPEC).map(([k, l]) => `<label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" name="sp" value="${k}" ${t.specialties.includes(k) ? 'checked' : ''} style="width:auto;min-height:0"> ${l}</label>`).join('')}</div>
       <label class="f">Langues d'enseignement</label><div class="chips">${LANGS.map(l => `<label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" name="lg" value="${l}" ${t.languages.includes(l) ? 'checked' : ''} style="width:auto;min-height:0"> ${l}</label>`).join('')}</div>
@@ -51,7 +52,8 @@ export default async function teacherProfile(el, ctx) {
     </div>
   </form>`;
 
-  const count = () => { $('#cnt', el).textContent = `${on.size} séance${on.size > 1 ? 's' : ''} par semaine, soit environ ${(on.size * 4 * ctx.CONFIG.TEACHER_RATE_FCFA).toLocaleString('fr-FR')} FCFA par mois si tout est réservé.`; };
+  const count = () => { $('#cnt', el).textContent = `${on.size} séance${on.size > 1 ? 's' : ''} par semaine` + ($('#vol', el).checked ? ', offertes bénévolement.' : `, soit environ ${(on.size * 4 * ctx.CONFIG.TEACHER_RATE_FCFA).toLocaleString('fr-FR')} FCFA par mois si tout est réservé.`); };
+  $('#vol', el).addEventListener('change', count);
   count();
   $('.avail', el).addEventListener('click', e => {
     const b = e.target.closest('[data-d]'); if (!b) return;
@@ -65,7 +67,7 @@ export default async function teacherProfile(el, ctx) {
     const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
     try {
       await api.updateMyTeacher({
-        city: $('#city', el).value.trim(), bio: $('#bio', el).value.trim(), years_experience: +$('#yrs', el).value || 0, gender: $('#gd', el).value, ijaza: $('#ij', el).checked, teaches_children: $('#tc', el).checked, teaches_adults: $('#ta', el).checked,
+        city: $('#city', el).value.trim(), bio: $('#bio', el).value.trim(), years_experience: +$('#yrs', el).value || 0, gender: $('#gd', el).value, ijaza: $('#ij', el).checked, teaches_children: $('#tc', el).checked, volunteer: $('#vol', el).checked, teaches_adults: $('#ta', el).checked,
         specialties: $$('[name=sp]:checked', el).map(x => x.value), languages: $$('[name=lg]:checked', el).map(x => x.value),
         color: ($('[name=col]:checked', el) || {}).value || t.color, payout_method: $('#pm', el).value, payout_account: $('#pa', el).value.trim()
       });

@@ -26,6 +26,7 @@ const FAQ = [
   ["Et le décalage horaire ?", "Le Sénégal est à l'heure GMT toute l'année : une ou deux heures d'écart avec l'Europe. Les créneaux s'affichent toujours à votre heure."],
   ["Comment sont choisis les enseignants ?", "Entretien, vérification de l'identité et des références, test de récitation et de pédagogie avec des enfants. Les enseignants avec une ijaza sont signalés."],
   ["Et pour les adultes ?", "Oui. Un adulte crée son propre compte élève et choisit son parcours : apprendre à lire, perfectionner son tajwid, mémoriser le Juz Amma ou les sourates essentielles, ou viser une ijaza. Vous pouvez choisir un enseignant ou une enseignante, en soirée ou le week-end."],
+  ["Y a-t-il des cours gratuits ?", "Oui. Des enseignants et enseignantes bénévoles donnent des cours gratuits. Dans la liste des enseignants, cochez « Cours gratuits ». Pour que chacun en profite, un élève peut avoir 2 cours gratuits à venir à la fois."],
   ["Puis-je arrêter quand je veux ?", "Oui, l'abonnement est sans engagement et se gère depuis votre compte."]
 ];
 
@@ -106,7 +107,7 @@ export default async function home(el, ctx) {
 
   <section class="band"><div class="wrap">
     <h2>Des formules simples</h2>
-    <p class="mut">Le premier cours est offert. L'enseignant reçoit une rémunération fixe par séance. Formules pour enfants ci-dessous ; pour les adultes, de ${PLANS_ADULT[0].price} à ${PLANS_ADULT[2].price} € par mois.</p>
+    <p class="mut">Des enseignants bénévoles proposent aussi des <a href="#/enseignants">cours gratuits</a>. Le premier cours est offert. L'enseignant reçoit une rémunération fixe par séance. Formules pour enfants ci-dessous ; pour les adultes, de ${PLANS_ADULT[0].price} à ${PLANS_ADULT[2].price} € par mois.</p>
     <div class="grid g3" style="margin-top:18px">
       ${PLANS.map(p => `<div class="price ${p.id === 'regulier' ? 'on' : ''}"><b>${esc(p.name)}</b><span class="amt">${p.price} €<span class="small mut"> /mois</span></span><span class="mut">${esc(p.desc)}</span><a class="btn ${p.id === 'regulier' ? '' : 'ghost'}" href="#/inscription" style="margin-top:10px">Choisir</a></div>`).join('')}
     </div>

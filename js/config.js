@@ -21,7 +21,8 @@ export const CONFIG = {
   AUDIO_BASE: 'https://everyayah.com/data',
 
   SESSION_MINUTES: 45,
-  TEACHER_RATE_FCFA: 6000,  // rémunération enseignant par séance
+  TEACHER_RATE_FCFA: 6000,  // rémunération enseignant par séance (les bénévoles ne sont pas payés)
+  MAX_FREE_UPCOMING: 2,     // cours gratuits à venir maximum par élève, pour partager les bénévoles
   EUR_TO_FCFA: 655.957
 };
 

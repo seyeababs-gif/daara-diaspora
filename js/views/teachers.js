@@ -11,15 +11,16 @@ export default async function teachers(el, ctx) {
   const [list, bookings] = await Promise.all([api.teachers(), me ? api.bookings() : Promise.resolve([])]);
   const taken = new Set(bookings.filter(b => b.status !== 'cancelled').map(b => b.teacher_id + '|' + b.starts_at));
   const langs = [...new Set(list.flatMap(t => t.languages))].sort();
-  const f = { spec: '', lang: '', gender: '', ijaza: false, aud: me?.role === 'student' ? 'adults' : me?.role === 'parent' ? 'children' : '' };
+  const f = { spec: '', lang: '', gender: '', ijaza: false, free: false, aud: me?.role === 'student' ? 'adults' : me?.role === 'parent' ? 'children' : '' };
   let tz = ctx.tz;
 
-  el.innerHTML = `<div class="page-head"><div><h2>Nos enseignants</h2><p class="mut">Tous vivent au Sénégal et ont été vérifiés par notre équipe. Les horaires s'affichent à votre heure.</p></div>
+  el.innerHTML = `<div class="page-head"><div><h2>Nos enseignants</h2><p class="mut">Tous vivent au Sénégal et ont été vérifiés par notre équipe. Certains enseignent bénévolement : leurs cours sont gratuits. Les horaires s'affichent à votre heure.</p></div>
     ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
     <div class="filters">
       <select id="f-spec" aria-label="Spécialité"><option value="">Toutes les spécialités</option>${Object.entries(SPEC).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="f-lang" aria-label="Langue"><option value="">Toutes les langues</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
       <select id="f-gender" aria-label="Enseignant"><option value="">Homme ou femme</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
+      <label class="chip ok" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-free" style="width:auto;min-height:0;margin:0"> Cours gratuits</label>
       <select id="f-aud" aria-label="Public"><option value="">Enfants et adultes</option><option value="children" ${f.aud === 'children' ? 'selected' : ''}>Cours pour enfants</option><option value="adults" ${f.aud === 'adults' ? 'selected' : ''}>Cours pour adultes</option></select>
       <label class="chip line" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-ijaza" style="width:auto;min-height:0;margin:0"> Avec ijaza</label><button class="term" data-term="Ijaza" aria-label="Qu'est-ce qu'une ijaza ?" style="align-self:center">?</button>
     </div>
@@ -27,13 +28,13 @@ export default async function teachers(el, ctx) {
     ${api.mode === 'demo' ? '<p class="small mut" style="margin-top:10px">Profils d\'exemple en mode démonstration.</p>' : ''}`;
 
   const draw = () => {
-    const rows = list.filter(t => (!f.spec || t.specialties.includes(f.spec)) && (!f.lang || t.languages.includes(f.lang)) && (!f.gender || t.gender === f.gender) && (!f.ijaza || t.ijaza) && (f.aud !== 'adults' || t.teaches_adults !== false) && (f.aud !== 'children' || t.teaches_children !== false));
+    const rows = list.filter(t => (!f.spec || t.specialties.includes(f.spec)) && (!f.lang || t.languages.includes(f.lang)) && (!f.gender || t.gender === f.gender) && (!f.ijaza || t.ijaza) && (!f.free || t.volunteer) && (f.aud !== 'adults' || t.teaches_adults !== false) && (f.aud !== 'children' || t.teaches_children !== false));
     $('#list', el).innerHTML = rows.length ? rows.map(t => {
       const slots = upcomingSlots(t.availability || [], 14).slice(0, 14);
       return `<article class="card tcard">
         <div class="head">${avatar(t.full_name, t.color, 60)}<div><h3 style="margin:0">${esc(t.full_name)}</h3>
           <div class="small mut">${esc(t.city || 'Sénégal')} · ${t.years_experience || 0} ans d'expérience</div>
-          <div class="chips" style="margin-top:6px"><span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}${t.teaches_children !== false ? '<span class="chip line">Enfants</span>' : ''}${t.teaches_adults !== false ? '<span class="chip line">Adultes</span>' : ''}</div></div></div>
+          <div class="chips" style="margin-top:6px">${t.volunteer ? '<span class="chip warn">Bénévole · cours gratuits</span>' : ''}<span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}${t.teaches_children !== false ? '<span class="chip line">Enfants</span>' : ''}${t.teaches_adults !== false ? '<span class="chip line">Adultes</span>' : ''}</div></div></div>
         <p style="margin:0">${esc(t.bio || '')}</p>
         <div class="chips">${t.specialties.map(s => `<span class="chip">${esc(SPEC[s] || s)}</span>`).join('')}${t.languages.map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div>
         <div><div class="small mut" style="margin-bottom:6px">Prochains créneaux (45 min)</div>
@@ -44,7 +45,7 @@ export default async function teachers(el, ctx) {
   draw();
 
   const bind = (id, k, prop = 'value') => $(id, el).addEventListener('change', e => { f[k] = e.target[prop]; draw(); });
-  bind('#f-spec', 'spec'); bind('#f-lang', 'lang'); bind('#f-gender', 'gender'); bind('#f-ijaza', 'ijaza', 'checked'); bind('#f-aud', 'aud');
+  bind('#f-spec', 'spec'); bind('#f-lang', 'lang'); bind('#f-gender', 'gender'); bind('#f-ijaza', 'ijaza', 'checked'); bind('#f-aud', 'aud'); bind('#f-free', 'free', 'checked');
   $('#tz', el)?.addEventListener('change', e => { tz = e.target.value; draw(); });
 
   el.addEventListener('click', async e => {
@@ -59,7 +60,7 @@ export default async function teachers(el, ctx) {
     const res = await modal({
       title: 'Réserver ce cours',
       body: `<div class="row" style="margin-bottom:10px">${avatar(t.full_name, t.color, 44)}<div><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city)}</div></div></div>
-        <div class="notice"><b>${esc(fLong(at, tz))} à ${esc(fTime(at, tz))}</b><br>${esc(fTime(at, DAKAR))} à Dakar pour l'enseignant · 45 minutes</div>
+        <div class="notice"><b>${esc(fLong(at, tz))} à ${esc(fTime(at, tz))}</b><br>${esc(fTime(at, DAKAR))} à Dakar pour l'enseignant · 45 minutes${t.volunteer ? '<br><b>Cours gratuit</b>, offert par une enseignante ou un enseignant bénévole.' : ''}</div>
         <label class="f ${adult ? 'hidden' : ''}" for="bk-c">Pour</label><select id="bk-c" class="${adult ? 'hidden' : ''}">${kids.map(k => `<option value="${k.id}" ${k.id === ctx.state.childId ? 'selected' : ''}>${esc(k.first_name)}</option>`).join('')}</select>
         <label class="f" for="bk-s">Sourate à travailler (facultatif)</label><select id="bk-s"><option value="">Laisser l'enseignant choisir</option>${KIDS_PATH.map(n => SURAHS[n - 1]).map(x => `<option value="${x.num}">${x.num}. ${esc(x.name)}</option>`).join('')}</select>`,
       actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Confirmer la réservation', value: ov => ({ child_id: ov.querySelector('#bk-c').value, focus_surah: +ov.querySelector('#bk-s').value || null }) }]

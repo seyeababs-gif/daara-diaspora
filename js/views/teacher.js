@@ -14,7 +14,8 @@ export default async function teacher(el, ctx) {
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
   const done = mine.filter(b => b.status === 'done');
   const lastPayout = payouts.filter(p => p.status !== 'rejected').map(p => p.created_at).sort((a, b) => b - a)[0] || 0;
-  const unpaid = done.filter(b => b.starts_at > lastPayout);
+  const unpaid = done.filter(b => b.starts_at > lastPayout && !b.is_free);
+  const offered = done.filter(b => b.is_free).length;
   const month = done.filter(b => new Date(b.starts_at).getMonth() === new Date().getMonth() && new Date(b.starts_at).getFullYear() === new Date().getFullYear());
   const toReview = recs.filter(r => r.status === 'pending');
   const students = [...new Map(mine.filter(b => b.status !== 'cancelled').map(b => [b.child_id, b])).values()];
@@ -22,6 +23,22 @@ export default async function teacher(el, ctx) {
   const groups = {};
   upcoming.forEach(b => { const k = fDay(b.starts_at, DAKAR); (groups[k] = groups[k] || []).push(b); });
 
+  const volunteerCard = n => `<div class="card">
+        <h3>Merci pour votre engagement</h3>
+        <div class="money">${n}</div>
+        <div class="small mut">séance${n > 1 ? 's' : ''} offerte${n > 1 ? 's' : ''} bénévolement aux familles. Qu'Allah vous récompense.</div>
+      </div>`;
+  const paidCard = () => `<div class="card">
+        <h3>Revenus</h3>
+        <div class="money">${fcfa(unpaid.length * rate)}</div>
+        <div class="small mut">${unpaid.length} séance${unpaid.length > 1 ? 's' : ''} non encore versée${unpaid.length > 1 ? 's' : ''} · ${fcfa(rate)} par séance</div>
+        <div class="row" style="margin-top:12px">
+          <select id="pm" style="flex:1">${Object.entries(METHODS).map(([k, l]) => `<option value="${k}" ${t?.payout_method === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <button class="btn acc" id="payout" ${unpaid.length ? '' : 'disabled'}>Demander le versement</button>
+        </div>
+        ${payouts.length ? `<table style="margin-top:14px" class="stack-t"><thead><tr><th>Date</th><th>Mode</th><th class="num">Montant</th><th>Statut</th></tr></thead><tbody>${payouts.slice(0, 5).map(p => `<tr><td data-l="Date">${esc(fDay(p.created_at, DAKAR))}</td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${fcfa(p.amount_fcfa)}</td><td data-l="Statut"><span class="chip ${p.status === 'paid' ? 'ok' : 'warn'}">${p.status === 'paid' ? 'Versé' : 'Demandé'}</span></td></tr>`).join('')}</tbody></table>` : ''}
+      </div>
+      ${offered ? `<p class="small mut" style="margin-top:8px">Et ${offered} séance${offered > 1 ? 's' : ''} offerte${offered > 1 ? 's' : ''} bénévolement.</p>` : ''}`;
   el.innerHTML = `
   <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div>
     <a class="btn ghost" href="#/profil-enseignant">Mes disponibilités</a></div>
@@ -41,16 +58,7 @@ export default async function teacher(el, ctx) {
           <a class="btn sm" href="#/classe/${b.id}">Ouvrir</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Ajoutez des disponibilités pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes disponibilités</a>')}
     </div>
     <div class="stack">
-      <div class="card">
-        <h3>Revenus</h3>
-        <div class="money">${fcfa(unpaid.length * rate)}</div>
-        <div class="small mut">${unpaid.length} séance${unpaid.length > 1 ? 's' : ''} non encore versée${unpaid.length > 1 ? 's' : ''} · ${fcfa(rate)} par séance</div>
-        <div class="row" style="margin-top:12px">
-          <select id="pm" style="flex:1">${Object.entries(METHODS).map(([k, l]) => `<option value="${k}" ${t?.payout_method === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-          <button class="btn acc" id="payout" ${unpaid.length ? '' : 'disabled'}>Demander le versement</button>
-        </div>
-        ${payouts.length ? `<table style="margin-top:14px" class="stack-t"><thead><tr><th>Date</th><th>Mode</th><th class="num">Montant</th><th>Statut</th></tr></thead><tbody>${payouts.slice(0, 5).map(p => `<tr><td data-l="Date">${esc(fDay(p.created_at, DAKAR))}</td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${fcfa(p.amount_fcfa)}</td><td data-l="Statut"><span class="chip ${p.status === 'paid' ? 'ok' : 'warn'}">${p.status === 'paid' ? 'Versé' : 'Demandé'}</span></td></tr>`).join('')}</tbody></table>` : ''}
-      </div>
+      ${t?.volunteer && !unpaid.length ? volunteerCard(offered) : paidCard()}
       <div class="card">
         <h3>Récitations à écouter</h3>
         <div class="list">${toReview.length ? toReview.map(r => `<div><div class="row between"><b>${esc(r.child_name)}</b><span class="small mut">${r.surah ? esc(surah(r.surah).name) + ' · ' : ''}${esc(fDay(r.created_at, DAKAR))}</span></div>

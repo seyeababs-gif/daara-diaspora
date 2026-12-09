@@ -31,6 +31,11 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 - Formules dédiées, filtre « cours pour adultes » et choix d'un enseignant ou d'une enseignante
 - Les enseignants indiquent s'ils enseignent aux enfants, aux adultes ou aux deux
 
+**Enseignants bénévoles**
+- Un enseignant peut choisir d'enseigner bénévolement : ses cours sont gratuits pour les familles et ne donnent pas lieu à versement
+- Badge « Bénévole · cours gratuits » et filtre « Cours gratuits » dans la liste des enseignants
+- Pour partager les bénévoles, 2 cours gratuits à venir maximum par élève (réglable dans `js/config.js`, et dans `0004_volunteers.sql` côté base)
+
 **La classe virtuelle**
 - Visioconférence Jitsi intégrée à la page
 - Mushaf partagé en temps réel : l'enseignant montre le verset, l'écran de l'enfant suit
@@ -88,7 +93,7 @@ Netlify, Vercel ou Cloudflare Pages fonctionnent aussi : publiez simplement le d
 ## Passer en production avec Supabase
 
 1. Créez un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_init.sql` (tables, sécurité, stockage, temps réel) puis `0002_adults.sql` (élèves adultes) et `0003_lessons.sql` (suivi des leçons).
+2. Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_init.sql` (tables, sécurité, stockage, temps réel) puis `0002_adults.sql` (élèves adultes) `0003_lessons.sql` (suivi des leçons) et `0004_volunteers.sql` (enseignants bénévoles).
 3. Dans **Authentication → URL Configuration**, ajoutez l'adresse de votre site.
 4. Dans `js/config.js`, renseignez `SUPABASE_URL` et `SUPABASE_ANON_KEY` (la clé publique « anon », jamais la clé `service_role`).
 5. Créez votre compte, puis faites-vous administrateur dans le SQL Editor :

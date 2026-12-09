@@ -1,7 +1,7 @@
 // Jeux de l'espace enfant : écoute et répète, remettre dans l'ordre, verset suivant, s'enregistrer.
 import { $, esc, toast, confetti } from '../lib/dom.js';
 import { surah, KIDS_PATH } from '../data/surahs.js';
-import { getSurahText, audioUrl, RECITERS, arabicDigits, OFFLINE_SURAHS } from '../data/quran.js';
+import { getSurahText, audioUrl, RECITERS, arabicDigits, OFFLINE_SURAHS, savedReciter, surahAudioUrl } from '../data/quran.js';
 import { GAMES, setQuest } from './kids.js';
 import { ayahWords, selfLoupe } from '../lib/mushaf.js';
 
@@ -47,8 +47,8 @@ export default async function games(el, ctx, params) {
     const adult = ctx.me.role === 'student', tu = (t, v) => (adult ? v : t);
     const KEY = `daara.memo.${kid.id}.${n}`;
     let st = { i: 0 }; try { st = JSON.parse(localStorage.getItem(KEY) || '{"i":0}'); } catch (e) { /* */ }
-    let phase = 'ecoute', reads = 0, revealed = false, plays = 0;
-    const reciter = localStorage.getItem('daara.reciter') || RECITERS[0].id;
+    let phase = 'ecoute', reads = 0, revealed = false, plays = 0, fullOn = false;
+    const reciter = savedReciter();
     const audio = new Audio();
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* */ } };
     const PH = [['ecoute', 'Écouter'], ['lire', 'Lire'], ['reciter', 'Réciter'], ['enchainer', 'Enchaîner']];
@@ -71,11 +71,17 @@ export default async function games(el, ctx, params) {
       g.innerHTML = `<div class="steps-bar">${phases.map(([k, l]) => `<span class="${k === phase ? 'on' : ''}">${l}</span>`).join('')}</div>
         <p class="small mut" style="text-align:center">Verset ${i + 1} sur ${ayahs.length}</p>
         <div class="ar mushaf-lite" id="mt">${main}</div><div class="loupe" id="lp" hidden></div><div style="text-align:center;margin-top:10px">${act}</div>
+        ${phase === 'ecoute' && surahAudioUrl(reciter, n) ? `<p class="small" style="text-align:center;margin-top:10px"><button class="btn ghost sm" id="full">${fullOn ? 'Arrêter' : 'Écouter toute la sourate'} · Cheikh Touré</button></p>` : ''}
         <div class="bar g" style="margin-top:16px"><i style="width:${i / ayahs.length * 100}%"></i></div>
         ${i ? `<p class="small mut" style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="restart">Recommencer la sourate</button></p>` : ''}`;
       if (phase === 'ecoute' || phase === 'lire' || revealed) selfLoupe($('#mt', g), $('#lp', g), k => ayahs[k ?? i]);
-      $('#pl', g)?.addEventListener('click', () => { audio.src = audioUrl(reciter, n, i + 1); audio.play().then(() => { plays++; }).catch(() => toast('Audio indisponible : lisez le texte avec attention, puis continuez.', 'bad')); });
-      $('#go', g)?.addEventListener('click', () => { audio.pause(); phase = 'lire'; reads = 0; draw(); });
+      $('#pl', g)?.addEventListener('click', () => { fullOn = false; audio.onended = null; audio.src = audioUrl(reciter, n, i + 1); audio.play().then(() => { plays++; }).catch(() => toast('Audio indisponible : lisez le texte avec attention, puis continuez.', 'bad')); });
+      $('#full', g)?.addEventListener('click', () => {
+        if (fullOn) { fullOn = false; audio.pause(); return draw(); }
+        fullOn = true; audio.src = surahAudioUrl(reciter, n); audio.onended = () => { fullOn = false; draw(); };
+        audio.play().catch(() => { fullOn = false; toast('Audio indisponible pour le moment.', 'bad'); }); draw();
+      });
+      $('#go', g)?.addEventListener('click', () => { fullOn = false; audio.pause(); phase = 'lire'; reads = 0; draw(); });
       $('#rd', g)?.addEventListener('click', () => { if (reads < 3) { reads++; draw(); } else { phase = 'reciter'; revealed = false; draw(); } });
       $('#rv', g)?.addEventListener('click', () => { revealed = true; draw(); });
       $('#ko', g)?.addEventListener('click', () => { phase = phase === 'enchainer' ? 'enchainer' : 'lire'; reads = 0; revealed = false; draw(); });
@@ -100,7 +106,7 @@ export default async function games(el, ctx, params) {
   // ---------- Écoute et répète ----------
   if (game.id === 'ecoute') {
     let i = 0, rep = 0, reps = 3, on = false;
-    const reciter = localStorage.getItem('daara.reciter') || RECITERS[0].id;
+    const reciter = savedReciter();
     const audio = new Audio();
     const draw = () => {
       g.innerHTML = `<div class="ar mushaf-lite" id="tx" style="font-size:clamp(28px,5vw,44px);line-height:2;text-align:center;min-height:120px">${ayahWords(ayahs[i])} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></div>

@@ -3,7 +3,7 @@
 import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
-import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS } from '../data/quran.js';
+import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
 import { words, letters, placeLoupe } from '../lib/mushaf.js';
 import { AKH_CHAPTERS, akhChapter, akhSegments, hasText as akhHasText } from '../data/akhdari.js';
@@ -27,7 +27,7 @@ export default async function classroom(el, ctx, params) {
   const S = {
     surah: isAkh ? 0 : (b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1),
     cur: 0, word: null, letter: null, pupil: null, pupilSurah: null, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
-    reciter: localStorage.getItem('daara.reciter') || RECITERS[0].id, repeat: 3, playing: false, evals: {}, ayahs: []
+    reciter: savedReciter(), repeat: 3, playing: false, evals: {}, ayahs: []
   };
   // Synchronisation robuste (téléphones qui se mettent en veille, onglets en arrière-plan) :
   // - l'enseignant envoie l'état complet à chaque geste ET toutes les 3 secondes ;
@@ -107,7 +107,9 @@ export default async function classroom(el, ctx, params) {
           <button class="btn" id="play">Écouter à partir du verset <span id="ayn"></span></button>
           <select id="rec" style="width:auto" aria-label="Récitateur">${RECITERS.map(r => `<option value="${r.id}" ${r.id === S.reciter ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
           <select id="rep" style="width:auto" aria-label="Répétitions">${[1, 3, 5, 7].map(n => `<option value="${n}" ${n === 3 ? 'selected' : ''}>${n} fois chaque verset</option>`).join('')}</select>
+          <button class="btn soft" id="full">Toute la sourate</button>
         </div>
+        <p class="small mut" id="recnote" style="margin:8px 0 0"></p>
         <div class="legend" style="margin-top:12px"><span><i style="background:#0e6b4f"></i>Maîtrisé</span><span><i style="background:#a86c00"></i>À revoir</span><span><i style="background:var(--red)"></i>Erreur de tajwid</span></div>
         <p class="small mut" id="sum" style="margin:8px 0 0"></p></div>`}
     </div>
@@ -203,7 +205,15 @@ export default async function classroom(el, ctx, params) {
     audio.src = audioUrl(S.reciter, S.surah, playIdx + 1);
     audio.play().catch(() => { stop(); toast('Audio indisponible pour le moment.', 'bad'); });
   }
-  audio.addEventListener('ended', () => { playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
+  // Sourate entière : avec la voix de Cheikh Touré (enregistrement complet), sinon verset après verset.
+  let fullOn = false;
+  function stopFull() { fullOn = false; audio.pause(); $('#full', el) && ($('#full', el).textContent = 'Toute la sourate'); }
+  function recNote() {
+    const n = $('#recnote', el); if (!n) return;
+    const r = reciterOf(S.reciter);
+    n.textContent = r.whole ? 'Verset par verset : voix d\'Al-Husary (Cheikh Touré est enregistré par sourate entière). « Toute la sourate » : voix de Cheikh Touré.' : '';
+  }
+  audio.addEventListener('ended', () => { if (fullOn) { stopFull(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); return toast('Bravo, sourate écoutée !', 'good'); } playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
 
   $sur.addEventListener('change', () => { S.surah = +$sur.value; S.cur = 0; S.word = S.letter = null; if (!isTeacher) S.pupil = null; stop(); loadSurah().then(share); });
   $('#hide', el).onclick = () => { S.hide = !S.hide; drawMushaf(); share(); };
@@ -276,9 +286,17 @@ export default async function classroom(el, ctx, params) {
     };
   } else {
     $('#follow', el).onchange = e => { S.follow = e.target.checked; };
-    $('#rec', el).onchange = e => { S.reciter = e.target.value; try { localStorage.setItem('daara.reciter', S.reciter); } catch (x) { /* */ } };
+    $('#rec', el).onchange = e => { S.reciter = e.target.value; saveReciter(S.reciter); recNote(); };
+    recNote();
+    $('#full', el).onclick = () => {
+      if (fullOn) return stopFull();
+      stop(); const url = surahAudioUrl(S.reciter, S.surah);
+      if (!url) { S.playing = true; playIdx = 0; playRep = S.repeat - 1; $('#play', el).firstChild.textContent = 'Arrêter · verset '; return playOne(); }
+      fullOn = true; $('#full', el).textContent = 'Arrêter la sourate';
+      audio.src = url; audio.play().catch(() => { stopFull(); toast('Audio indisponible pour le moment.', 'bad'); });
+    };
     $('#rep', el).onchange = e => { S.repeat = +e.target.value; };
-    $('#play', el).onclick = () => { if (S.playing) return stop(); S.playing = true; playIdx = S.pupil ?? S.cur; playRep = 0; $('#play', el).firstChild.textContent = 'Arrêter · verset '; playOne(); };
+    $('#play', el).onclick = () => { if (S.playing) return stop(); stopFull(); S.playing = true; playIdx = S.pupil ?? S.cur; playRep = 0; $('#play', el).firstChild.textContent = 'Arrêter · verset '; playOne(); };
   }
 
   const onKey = e => {

@@ -44,14 +44,36 @@ export async function getSurahText(n) {
   }
 }
 
+// Récitateurs. Par défaut : Cheikh Mohamed El Hadi Touré (Sénégal). Ses enregistrements sont par sourate
+// entière (archive.org, source tvQuran) : pour écouter un seul verset (répétition, mémorisation),
+// on utilise la voix verset par verset d'Al-Husary en mode enseignant.
 export const RECITERS = [
+  { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré (Sénégal)', whole: true },
   { id: 'Husary_Muallim_128kbps', label: 'Al-Husary — mode enseignant (lent)' },
   { id: 'Husary_64kbps', label: 'Mahmoud Khalil Al-Husary' },
   { id: 'Alafasy_64kbps', label: 'Mishary Alafasy' },
   { id: 'Minshawy_Murattal_128kbps', label: 'Al-Minshawi (murattal)' }
 ];
+export const DEFAULT_RECITER = 'toure';
+export const VERSE_FALLBACK = 'Husary_Muallim_128kbps';
+const SURAH_AUDIO = { toure: n => `https://archive.org/download/hadi-turi/${pad(n)}.mp3` };
 
 const pad = (x, n = 3) => String(x).padStart(n, '0');
-export const audioUrl = (reciter, s, a) => `${CONFIG.AUDIO_BASE}/${reciter}/${pad(s)}${pad(a)}.mp3`;
+export const reciterOf = id => RECITERS.find(r => r.id === id) || RECITERS[0];
+/** Récitateur choisi (Cheikh Touré par défaut, y compris pour ceux qui n'avaient jamais changé l'ancien réglage). */
+export function savedReciter() {
+  try {
+    if (localStorage.getItem('daara.reciter.def') !== DEFAULT_RECITER) {
+      localStorage.setItem('daara.reciter', DEFAULT_RECITER); localStorage.setItem('daara.reciter.def', DEFAULT_RECITER);
+    }
+    return reciterOf(localStorage.getItem('daara.reciter')).id;
+  } catch (e) { return DEFAULT_RECITER; }
+}
+export function saveReciter(id) { try { localStorage.setItem('daara.reciter', id); localStorage.setItem('daara.reciter.def', DEFAULT_RECITER); } catch (e) { /* */ } }
+/** La voix utilisée pour un verset seul. */
+export const verseReciter = id => (reciterOf(id).whole ? VERSE_FALLBACK : id);
+export const audioUrl = (reciter, s, a) => `${CONFIG.AUDIO_BASE}/${verseReciter(reciter)}/${pad(s)}${pad(a)}.mp3`;
+/** La sourate entière, si le récitateur en a l'enregistrement. */
+export const surahAudioUrl = (reciter, n) => SURAH_AUDIO[reciter]?.(n) || null;
 
 export const arabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);

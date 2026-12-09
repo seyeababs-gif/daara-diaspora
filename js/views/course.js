@@ -5,6 +5,7 @@ import { surah, JUZ_AMMA, KIDS_PATH } from '../data/surahs.js';
 import { COURSES, courseFor, nextLesson } from '../data/lessons.js';
 import { GOALS } from '../config.js';
 import { ESSENTIALS } from './student.js';
+import { AKH_CHAPTERS, AKH_PARTS, akhId, nextAkh } from '../data/akhdari.js';
 
 const MEMO_LISTS = { amma: () => [...JUZ_AMMA].reverse(), essentielles: () => ESSENTIALS, ijaza: () => KIDS_PATH };
 
@@ -32,7 +33,16 @@ export default async function course(el, ctx) {
   };
 
   let hero, body, side;
-  if (isCourse) {
+  const akhDone = AKH_CHAPTERS.filter(c => done[akhId(c.n)]?.passed).length, akhNext = nextAkh(done);
+  const akhCard = `<div class="card"><div class="row between"><b>Al-Akhdari</b><span class="small mut">${akhDone}/${AKH_CHAPTERS.length}</span></div><div class="bar g" style="margin:10px 0"><i style="width:${akhDone / AKH_CHAPTERS.length * 100}%"></i></div><a class="btn soft block" href="#/akhdari${akhNext ? '/' + akhNext.n : ''}">${akhNext ? (akhDone ? 'Continuer' : 'Commencer') + ' : ' + esc(akhNext.title) : 'Revoir les chapitres'}</a></div>`;
+  if (goalId === 'akhdari') {
+    hero = akhNext
+      ? `<span style="opacity:.85">Chapitre ${akhNext.n || 'd\'introduction'} · ${esc(AKH_PARTS[akhNext.part])}</span><div class="big">${esc(akhNext.title)}</div><div style="opacity:.92">Préparez le chapitre avant le cours, puis révisez-le après avec les explications de votre enseignant.</div>
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/akhdari/${akhNext.n}">${akhDone ? 'Continuer' : 'Commencer'}</a><a class="btn ghost" href="#/akhdari">Tous les chapitres</a></div>`
+      : `<span style="opacity:.85">Parcours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Tous les chapitres de l'Akhdari sont étudiés.</div>`;
+    body = AKH_PARTS.map((p, pi) => `<div class="card" style="margin-bottom:12px"><h3>${esc(p)}</h3><div class="list">${AKH_CHAPTERS.filter(c => c.part === pi).map(c => { const d = done[akhId(c.n)]?.passed, cur = akhNext?.n === c.n; return `<div class="row between"><div class="row"><span class="avatar" style="--c:${d ? 'var(--gd)' : cur ? 'var(--acc)' : 'var(--sand)'};--s:38px;color:${d || cur ? '#fff' : 'var(--mut)'}">${d ? '✓' : c.n || 'I'}</span><b>${esc(c.title)}</b></div><a class="btn ${cur ? '' : 'ghost'} sm" href="#/akhdari/${c.n}">${d ? 'Relire' : 'Ouvrir'}</a></div>`; }).join('')}</div></div>`).join('');
+    side = `<div class="card"><h3>Avec votre enseignant</h3><p class="small mut">L'Akhdari est très concis : chaque chapitre s'étudie en classe avec un enseignant, qui explique et donne des exemples. Réservez un cours en choisissant la matière « Al-Akhdari ».</p><a class="btn soft block" href="#/enseignants">Trouver un enseignant</a></div>${courseBlock('lecture', true)}`;
+  } else if (isCourse) {
     const c = COURSES[goalId], nx = nextLesson(goalId, done), n = c.lessons.filter(l => done[l.id]?.passed).length;
     hero = nx
       ? `<span style="opacity:.85">Leçon ${c.lessons.indexOf(nx) + 1} sur ${c.lessons.length} · ${esc(nx.unit)}</span><div class="big">${esc(nx.title)}</div><div style="opacity:.92">${esc(nx.intro)}</div>
@@ -42,7 +52,7 @@ export default async function course(el, ctx) {
     body = courseBlock(goalId);
     side = `<div class="card"><h3>Votre progression</h3><div class="stat"><b>${n}/${c.lessons.length}</b><span>leçons réussies</span></div><div class="bar g" style="margin-top:10px"><i style="width:${n / c.lessons.length * 100}%"></i></div>
       <p class="small mut" style="margin-top:12px">Chaque leçon se termine par un exercice : 70 % de bonnes réponses pour la valider. ${adult ? 'Votre enseignant' : 'L\'enseignant'} voit les leçons réussies et reprend en cours ce qui reste difficile.</p></div>
-      ${goalId === 'tajwid' ? courseBlock('lecture', true) : courseBlock('tajwid', true)}`;
+      ${goalId === 'tajwid' ? courseBlock('lecture', true) : courseBlock('tajwid', true)}${akhCard}`;
   } else {
     const list = MEMO_LISTS[goalId](), mem = n => memo[n]?.state === 'memorized';
     const nxt = list.find(n => memo[n]?.state === 'learning') || list.find(n => !mem(n));
@@ -57,11 +67,11 @@ export default async function course(el, ctx) {
       return `<div class="row between"><div><b>${s.num}. ${esc(s.name)}</b> <span class="ar" style="font-size:20px">${s.ar}</span><div class="small mut">${s.ayahs} versets</div></div>
         <div class="row">${m?.state === 'memorized' ? '<span class="chip ok">Mémorisée</span>' : m?.state === 'learning' ? '<span class="chip warn">En cours</span>' : ''}<a class="btn ${n === nxt ? '' : 'ghost'} sm" href="#/jeu/memoriser/${n}">${m?.state === 'memorized' ? 'Réviser' : 'Mémoriser'}</a></div></div>`;
     }).join('')}${goalId === 'ijaza' ? '<p class="small mut">Les 40 premières étapes sont affichées. La carte complète est dans « Progression ».</p>' : ''}</div></div>`;
-    side = `<div class="card"><h3>Les bases</h3><p class="small mut">Une mémorisation solide demande une lecture juste. Ces cours sont là si besoin.</p></div>${courseBlock('lecture', true)}${courseBlock('tajwid', true)}`;
+    side = `<div class="card"><h3>Les bases</h3><p class="small mut">Une mémorisation solide demande une lecture juste. Ces cours sont là si besoin.</p></div>${courseBlock('lecture', true)}${courseBlock('tajwid', true)}${akhCard}`;
   }
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.name)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza' }[goalId]}" aria-label="Explication">?</button> · ${esc(goal.desc)}</p></div>
+  <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.name)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button> · ${esc(goal.desc)}</p></div>
     <button class="btn ghost" id="goal">Changer de parcours</button></div>
   ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
   <div class="next-card" style="margin-bottom:16px">${hero}</div>

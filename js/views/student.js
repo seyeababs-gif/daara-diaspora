@@ -6,6 +6,7 @@ import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
 import { GAMES } from './kids.js';
 import { COURSES, nextLesson } from '../data/lessons.js';
+import { AKH_CHAPTERS, akhId, nextAkh } from '../data/akhdari.js';
 import { today, todayHTML, maybeTour } from '../lib/help.js';
 
 const ADULT_TOOLS = {
@@ -22,6 +23,7 @@ export const ESSENTIALS = [1, 18, 36, 55, 56, 67, 32, 103, 105, 106, 107, 108, 1
 export function pathProgress(goal, memo, evals, sessionsDone, lessons = {}) {
   const mem = n => memo[n]?.state === 'memorized';
   const listPath = list => { const d = list.filter(mem).length; return { pct: d / list.length, label: `${d} sourates sur ${list.length}`, next: list.filter(n => !mem(n)).slice(0, 3) }; };
+  if (goal === 'akhdari') { const n = AKH_CHAPTERS.filter(c => lessons[akhId(c.n)]?.passed).length, nx = nextAkh(lessons); return { pct: n / AKH_CHAPTERS.length, label: `${n} chapitres étudiés sur ${AKH_CHAPTERS.length}`, next: [], akh: nx }; }
   if (goal === 'amma') return listPath([...JUZ_AMMA].reverse());
   if (goal === 'essentielles') return listPath(ESSENTIALS);
   if (goal === 'ijaza') {
@@ -76,6 +78,7 @@ export default async function student(el, ctx) {
       <div class="bar g" style="margin:10px 0 6px"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
       <div class="row between small"><span>${esc(path.label)}</span><b>${Math.round(path.pct * 100)} %</b></div>
       ${path.lesson ? `<a class="btn block" href="#/lecon/${path.lesson.id}" style="margin-top:14px">Leçon suivante : ${esc(path.lesson.title)}</a>` : ''}
+      ${path.akh ? `<a class="btn block" href="#/akhdari/${path.akh.n}" style="margin-top:14px">Chapitre suivant : ${esc(path.akh.title)}</a>` : ''}
       ${path.next.length ? `<a class="btn block" href="#/jeu/memoriser/${path.next[0]}" style="margin-top:14px">Mémoriser ${esc(surah(path.next[0]).name)} avec le guide</a><div class="small mut" style="margin-top:12px">Ensuite</div><div class="chips" style="margin-top:6px">${path.next.slice(1).map(n => `<a class="chip line" href="#/jeu/memoriser/${n}" style="text-decoration:none;color:inherit">${esc(surah(n).name)}</a>`).join('')}</div>` : ''}
       <a class="small" href="#/parcours" style="display:inline-block;margin-top:10px">Voir tout mon parcours →</a>
     </div>
@@ -107,7 +110,7 @@ export default async function student(el, ctx) {
   <div class="grid g2" style="margin-top:16px">
     <div class="card">
       <h3>Cours à venir</h3>
-      <div class="list">${upcoming.length ? upcoming.map(b => `<div class="row between"><div><b>${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.focus_surah ? ' · ' + esc(surah(b.focus_surah).name) : ''}${b.is_free ? ' · <span class="chip warn">Gratuit</span>' : ''}</div></div>
+      <div class="list">${upcoming.length ? upcoming.map(b => `<div class="row between"><div><b>${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.focus_surah ? ' · ' + esc(surah(b.focus_surah).name) : ''}${b.subject === 'akhdari' ? ' · <span class="chip ok">Al-Akhdari</span>' : ''}${b.is_free ? ' · <span class="chip warn">Gratuit</span>' : ''}</div></div>
         <div class="row"><a class="btn soft sm" href="#/classe/${b.id}">Salle</a><button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div></div>`).join('') : '<p class="mut">Aucun cours réservé.</p>'}</div>
     </div>
     <div class="card">

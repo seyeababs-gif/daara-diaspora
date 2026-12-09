@@ -51,6 +51,7 @@ export const GOALS = [
   { id: 'tajwid', name: 'Perfectionner sa récitation', desc: 'Les règles du tajwid appliquées verset par verset avec votre enseignant.' },
   { id: 'amma', name: 'Mémoriser le Juz Amma', desc: 'Les 37 sourates courtes récitées dans la prière.' },
   { id: 'essentielles', name: 'Les sourates essentielles', desc: 'Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi\'a, Al-Mulk, As-Sajda et les dernières sourates.' },
+  { id: 'akhdari', name: 'Étudier Al-Akhdari', desc: 'Le fiqh malikite de base enseigné au daara : la purification et la prière.' },
   { id: 'ijaza', name: 'Viser une ijaza', desc: 'Mémorisation complète et récitation validée par un enseignant habilité.' }
 ];
 

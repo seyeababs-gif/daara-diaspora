@@ -95,7 +95,7 @@ export default async function parent(el, ctx) {
     <div class="stack">
       <div class="card">
         <h3>Cours à venir</h3>
-        <div class="list">${upcoming.length ? upcoming.map(b => `<div class="row between"><div><b>${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.focus_surah ? ' · ' + esc(surah(b.focus_surah).name) : ''}${b.is_free ? ' · <span class="chip warn">Gratuit</span>' : ''}</div></div>
+        <div class="list">${upcoming.length ? upcoming.map(b => `<div class="row between"><div><b>${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.focus_surah ? ' · ' + esc(surah(b.focus_surah).name) : ''}${b.subject === 'akhdari' ? ' · <span class="chip ok">Al-Akhdari</span>' : ''}${b.is_free ? ' · <span class="chip warn">Gratuit</span>' : ''}</div></div>
           <div class="row"><a class="btn soft sm" href="#/classe/${b.id}">Salle</a><button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div></div>`).join('') : '<p class="mut">Aucun cours réservé.</p>'}</div>
       </div>
       <div class="card">

@@ -6,6 +6,7 @@ import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
 import { words, letters } from '../lib/mushaf.js';
+import { AKH_CHAPTERS, akhChapter, akhSegments, hasText as akhHasText } from '../data/akhdari.js';
 
 const GRADE = { ok: 'Maîtrisé', review: 'À revoir', tajwid: 'Erreur de tajwid' };
 
@@ -21,8 +22,10 @@ export default async function classroom(el, ctx, params) {
   const isTeacher = me.role === 'teacher' && b.teacher_id === me.id;
   const memo = await api.memorization(b.child_id);
   const learning = Object.values(memo).find(m => m.state === 'learning');
+  // Matière du cours : le Coran (sourates) ou Al-Akhdari (chapitres). Les outils de la classe sont les mêmes.
+  const isAkh = b.subject === 'akhdari';
   const S = {
-    surah: b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1,
+    surah: isAkh ? 0 : (b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1),
     cur: 0, word: null, letter: null, pupil: null, pupilSurah: null, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
     reciter: localStorage.getItem('daara.reciter') || RECITERS[0].id, repeat: 3, playing: false, evals: {}, ayahs: []
   };
@@ -70,7 +73,7 @@ export default async function classroom(el, ctx, params) {
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&config.disableDeepLinking=true&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>${me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${b.child_is_adult && me.role !== 'student' ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
+  <div class="page-head"><div><h2>${me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${isAkh ? ' · Al-Akhdari' : ''}${b.child_is_adult && me.role !== 'student' ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
     <p class="mut">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}${tz !== DAKAR ? ` (${esc(fTime(b.starts_at, DAKAR))} à Dakar)` : ''} · avec ${esc(b.teacher_name)}</p></div>
     <span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span></div>
   <div class="room">
@@ -80,7 +83,7 @@ export default async function classroom(el, ctx, params) {
           <span class="chip line who"><i class="dot t"></i>Enseignant <i class="dot p"></i>Élève</span>
           ${isTeacher ? '<div class="seg" id="modes" role="group" aria-label="Soulignage"><button type="button" data-mode="ayah">Verset</button><button type="button" data-mode="word">Mot</button><button type="button" data-mode="letter">Lettre</button></div>' : ''}</div>
         <div class="board-top">
-          <select id="sur" aria-label="Sourate">${KIDS_PATH.map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('')}</select>
+          <select id="sur" aria-label="${isAkh ? 'Chapitre' : 'Sourate'}">${isAkh ? AKH_CHAPTERS.map(c => `<option value="${c.n}">${c.n ? c.n + '. ' : ''}${esc(c.title)}</option>`).join('') : KIDS_PATH.map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('')}</select>
           <div class="row">
             <button class="btn ghost sm" id="hide" title="Masquer le texte pour réciter de mémoire">Masquer</button>
             <button class="btn ghost sm" id="szm" aria-label="Réduire le texte">A−</button><button class="btn ghost sm" id="szp" aria-label="Agrandir le texte">A+</button>
@@ -90,7 +93,7 @@ export default async function classroom(el, ctx, params) {
         <div class="mushaf ar" id="mushaf" aria-live="polite"></div>
         <div class="loupe" id="loupe" hidden></div>
       </div>
-      ${isTeacher ? `<div class="card">
+      ${isTeacher ? `<div class="card ${isAkh ? 'hidden' : ''}">
         <div class="row between"><h3 style="margin:0">Verset <span id="ayn"></span></h3><span class="small mut">Un toucher déplace le soulignage · un double toucher passe de verset à mot, puis à lettre, puis revient au verset · 1, 2, 3 pour noter · flèches pour avancer</span></div>
         <div class="evbar" style="margin-top:10px">
           <button class="btn" data-g="ok">Maîtrisé</button><button class="btn acc" data-g="review">À revoir</button>
@@ -98,7 +101,7 @@ export default async function classroom(el, ctx, params) {
           <button class="btn ghost" id="prev" aria-label="Verset précédent">→</button><button class="btn ghost" id="next" aria-label="Verset suivant">←</button>
         </div>
         <p class="small mut" id="sum" style="margin:10px 0 0"></p></div>`
-      : `<div class="card"><div class="row between"><h3 style="margin:0">Écouter et répéter</h3>
+      : `<div class="card ${isAkh ? 'hidden' : ''}"><div class="row between"><h3 style="margin:0">Écouter et répéter</h3>
           <label class="row small"><input type="checkbox" id="follow" checked style="width:auto;min-height:0"> Suivre l'enseignant</label></div>
         <div class="player" style="margin-top:10px">
           <button class="btn" id="play">Écouter à partir du verset <span id="ayn"></span></button>
@@ -128,10 +131,10 @@ export default async function classroom(el, ctx, params) {
         <label class="f" for="rh">Devoirs pour la prochaine séance</label><textarea id="rh" rows="2"></textarea>
         <label class="f">${b.child_is_adult ? 'Bilan de la séance' : 'Ambiance de la séance'}</label>
         <div class="seg" id="mood"><button type="button" data-m="3" class="on">Excellente</button><button type="button" data-m="2">Bonne</button><button type="button" data-m="1">Difficile</button></div>
-        <label class="f" for="rs">Sourate travaillée</label>
-        <select id="rs"><option value="learning">En cours d'apprentissage</option><option value="memorized">Mémorisée, à mettre en révision</option><option value="none">Ne pas changer la progression</option></select>
+        <label class="f ${isAkh ? 'hidden' : ''}" for="rs">Sourate travaillée</label>
+        <select id="rs" class="${isAkh ? 'hidden' : ''}"><option value="learning">En cours d'apprentissage</option><option value="memorized">Mémorisée, à mettre en révision</option><option value="none">Ne pas changer la progression</option></select>
         <button class="btn block" id="finish" style="margin-top:14px">Envoyer et terminer le cours</button>
-      </div>` : (me.role === 'student' ? `<div class="card"><h3>Entre deux cours</h3><p class="small mut">Enregistrez votre récitation : votre enseignant l'écoute et vous répond.</p><a class="btn soft block" href="#/jeu/enregistre/${S.surah}">M'enregistrer</a></div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`)}
+      </div>` : (me.role === 'student' ? `<div class="card"><h3>Entre deux cours</h3><p class="small mut">Enregistrez votre récitation : votre enseignant l'écoute et vous répond.</p>${isAkh ? '<a class="btn soft block" href="#/akhdari">Revoir les chapitres</a>' : `<a class="btn soft block" href="#/jeu/enregistre/${S.surah}">M'enregistrer</a>`}</div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`)}
     </div>
   </div>`;
 
@@ -143,6 +146,12 @@ export default async function classroom(el, ctx, params) {
   async function loadSurah() {
     $sur.value = S.surah;
     $('#mushaf', el).innerHTML = '<div class="spinner"></div>';
+    if (isAkh) {
+      const c = akhChapter(S.surah);
+      S.ayahs = akhSegments(c); S.evals = {}; $('#basm', el).textContent = '';
+      if (!akhHasText(c)) { $('#mushaf', el).innerHTML = `<p class="mut" style="font:16px/1.5 Outfit,system-ui,sans-serif;direction:ltr;text-align:left">Le texte de ce chapitre n'est pas encore en ligne. Il se trouve aux pages ${esc(c.pages)} du livre : étudiez-le avec le livre, et utilisez la visio pour le montrer.</p>`; drawLoupe(); return; }
+      S.cur = Math.min(S.cur, S.ayahs.length - 1); drawMushaf(); return;
+    }
     try { S.ayahs = await getSurahText(S.surah); }
     catch (e) { $('#mushaf', el).innerHTML = `<p class="mut" style="font:16px/1.5 Outfit,system-ui,sans-serif;direction:ltr;text-align:left">Le texte de cette sourate n'a pas pu être chargé (connexion). Disponibles hors ligne : ${OFFLINE_SURAHS.map(n => surah(n).name).join(', ')}.</p>`; S.ayahs = []; return; }
     const ev = await api.evaluations(b.child_id, S.surah);
@@ -255,7 +264,7 @@ export default async function classroom(el, ctx, params) {
       const btn = $('#finish', el); btn.disabled = true;
       try {
         await api.addReport({ child_id: b.child_id, booking_id: b.id, body, homework: $('#rh', el).value.trim(), mood: +(el.querySelector('#mood .on')?.dataset.m || 2) });
-        const st = $('#rs', el).value, m = (await api.memorization(b.child_id))[S.surah] || {};
+        const st = isAkh ? 'none' : $('#rs', el).value, m = isAkh ? {} : (await api.memorization(b.child_id))[S.surah] || {};
         if (st === 'learning') await api.setMemo(b.child_id, S.surah, { ...m, state: 'learning' });
         if (st === 'memorized') await api.setMemo(b.child_id, S.surah, schedule({ ...m, reps: 0 }, 5));
         const oks = Object.values(S.evals).filter(g => g === 'ok').length;

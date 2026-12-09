@@ -24,6 +24,8 @@ export default async function teacherProfile(el, ctx) {
         <div><label class="f" for="yrs">Années d'expérience</label><input id="yrs" type="number" min="0" max="60" value="${t.years_experience || 0}"></div>
         <div><label class="f" for="gd">Je suis</label><select id="gd"><option value="m" ${t.gender === 'm' ? 'selected' : ''}>Un enseignant</option><option value="f" ${t.gender === 'f' ? 'selected' : ''}>Une enseignante</option></select></div>
       </div>
+      <label class="f">Matières</label>
+      <div class="chips"><label class="chip line" style="min-height:40px"><input type="checkbox" checked disabled style="width:auto;min-height:0"> Coran</label><label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" id="akh" ${(t.subjects || []).includes('akhdari') ? 'checked' : ''} style="width:auto;min-height:0"> Al-Akhdari (fiqh malikite)</label></div>
       <label class="f">J'enseigne</label>
       <div class="chips"><label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" id="tc" ${t.teaches_children !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aux enfants</label><label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" id="ta" ${t.teaches_adults !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aux adultes</label></div>
       <label class="switch" style="margin-top:14px"><input type="checkbox" id="vol" ${t.volunteer ? 'checked' : ''}><span><b>J'enseigne bénévolement</b><br><span class="small mut">Vos cours sont gratuits pour les familles. Vous ne recevez pas de paiement.</span></span></label>
@@ -67,7 +69,7 @@ export default async function teacherProfile(el, ctx) {
     const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
     try {
       await api.updateMyTeacher({
-        city: $('#city', el).value.trim(), bio: $('#bio', el).value.trim(), years_experience: +$('#yrs', el).value || 0, gender: $('#gd', el).value, ijaza: $('#ij', el).checked, teaches_children: $('#tc', el).checked, volunteer: $('#vol', el).checked, teaches_adults: $('#ta', el).checked,
+        city: $('#city', el).value.trim(), bio: $('#bio', el).value.trim(), years_experience: +$('#yrs', el).value || 0, gender: $('#gd', el).value, ijaza: $('#ij', el).checked, teaches_children: $('#tc', el).checked, subjects: $('#akh', el).checked ? ['coran', 'akhdari'] : ['coran'], volunteer: $('#vol', el).checked, teaches_adults: $('#ta', el).checked,
         specialties: $$('[name=sp]:checked', el).map(x => x.value), languages: $$('[name=lg]:checked', el).map(x => x.value),
         color: ($('[name=col]:checked', el) || {}).value || t.color, payout_method: $('#pm', el).value, payout_account: $('#pa', el).value.trim()
       });

@@ -66,6 +66,7 @@ export default async function kids(el, ctx) {
     </div>
   </div>
 
+  ${cid === 'akhdari' ? `<a class="card" href="#/akhdari" style="display:flex;gap:16px;align-items:center;margin-top:18px;text-decoration:none;color:inherit;border:2px solid var(--acc)"><span class="ar" style="font-size:40px;line-height:1;color:var(--g)">ٱلْأَخْضَرِي</span><span style="flex:1"><b style="font-size:19px">Al-Akhdari</b><br><span class="mut">La purification et la prière, chapitre par chapitre</span></span><span class="btn">Ouvrir</span></a>` : ''}
   ${course ? `<a class="card" href="#/parcours" style="display:flex;gap:16px;align-items:center;margin-top:18px;text-decoration:none;color:inherit;border:2px solid var(--acc)">
     <span class="ar" style="font-size:54px;line-height:1;color:var(--g)">${cid === 'lecture' ? 'أ ب ت' : 'تَجْوِيد'}</span>
     <span style="flex:1"><b style="font-size:19px">${esc(course.name)}</b><br><span class="mut">${course.lessons.filter(l => lessons[l.id]?.passed).length} leçons réussies sur ${course.lessons.length}${nxl ? ' · prochaine : ' + esc(nxl.title) : ' · bravo, tout est fini !'}</span></span>

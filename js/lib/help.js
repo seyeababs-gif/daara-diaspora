@@ -4,6 +4,7 @@ import { fDay, fTime, DAY } from './time.js';
 import { surah, JUZ_AMMA, KIDS_PATH } from '../data/surahs.js';
 import { COURSES, courseFor, nextLesson } from '../data/lessons.js';
 import { isDue } from './srs.js';
+import { AKH_CHAPTERS, nextAkh } from '../data/akhdari.js';
 
 /* ---------- Lexique : les mots qu'un débutant ne connaît pas forcément ---------- */
 export const GLOSSARY = [
@@ -16,6 +17,8 @@ export const GLOSSARY = [
   ['Juz Amma', 'La dernière des 30 parties du Coran : 37 sourates courtes, souvent apprises en premier.'],
   ['Sourate, verset', 'Le Coran compte 114 sourates (chapitres). Chaque sourate est faite de versets (ayat).'],
   ['Daara', 'L\'école coranique traditionnelle au Sénégal.'],
+  ['Akhdari', 'Le Mukhtasar d\'al-Akhdari : un court traité de fiqh malikite (règles de la purification et de la prière), étudié dans les daaras après le Coran.'],
+  ['Fiqh', 'La science des règles pratiques de la religion : comment faire les ablutions, la prière, le jeûne…'],
   ['Oustaz, Sokhna', 'Façons respectueuses de s\'adresser à un enseignant (Oustaz) ou à une enseignante (Sokhna).']
 ];
 
@@ -32,7 +35,11 @@ export function today({ learner, bookings, memo, lessons, tz, adult }) {
   const now = Date.now(), you = adult ? 'vous' : learner.first_name;
   const items = [];
   const goal = courseFor(learner);
-  if (COURSES[goal]) {
+  if (goal === 'akhdari') {
+    const nx = nextAkh(lessons), did = doneToday(learner.id, 'lecon');
+    items.push(nx ? { done: did, title: did ? 'Chapitre du jour étudié' : 'Étudier un chapitre de l\'Akhdari', sub: nx.title, href: `#/akhdari/${nx.n}`, cta: 'Ouvrir' }
+      : { done: true, title: 'Akhdari terminé', sub: `Les ${AKH_CHAPTERS.length} chapitres sont étudiés`, href: '#/akhdari', cta: 'Voir' });
+  } else if (COURSES[goal]) {
     const nx = nextLesson(goal, lessons);
     const did = doneToday(learner.id, 'lecon') || Object.values(lessons).some(l => new Date(l.completed_at).toDateString() === new Date().toDateString());
     items.push(nx

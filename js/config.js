@@ -47,18 +47,19 @@ export const PLANS_ADULT = [
 
 // Parcours, rangés dans l'ordre logique d'apprentissage : on apprend d'abord à lire, puis à bien réciter,
 // puis on mémorise de plus en plus, jusqu'à l'ijaza. L'Akhdari (fiqh) se suit à part, à tout moment.
-// Chaque parcours a sa couleur : elle s'affiche sur le site quand ce parcours est choisi.
+// Chaque parcours a sa couleur, tirée de la palette du site (vert, or, sable, terre) :
+// turquoise, bleu fleuve, vert daara, or, latérite, brun manuscrit. Elle s'affiche quand le parcours est choisi.
 export const GOAL_GROUPS = [
   { id: 'coran', name: 'Le Coran, étape par étape' },
   { id: 'fiqh', name: 'Comprendre sa pratique' }
 ];
 export const GOALS = [
-  { id: 'lecture', group: 'coran', step: 1, color: '#2563a8', name: 'Apprendre à lire le Coran', desc: 'De l\'alphabet arabe à une lecture fluide, avec la qaïda nourania.' },
-  { id: 'tajwid', group: 'coran', step: 2, color: '#6d3fc0', name: 'Perfectionner sa récitation', desc: 'Les règles du tajwid appliquées verset par verset avec votre enseignant.' },
-  { id: 'amma', group: 'coran', step: 3, color: '#0f7b5f', name: 'Mémoriser le Juz Amma', desc: 'Les 37 sourates courtes récitées dans la prière.' },
-  { id: 'essentielles', group: 'coran', step: 4, color: '#c05a0e', name: 'Les sourates essentielles', desc: 'Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi\'a, Al-Mulk, As-Sajda et les dernières sourates.' },
-  { id: 'ijaza', group: 'coran', step: 5, color: '#a3214f', name: 'Viser une ijaza', desc: 'Mémorisation complète et récitation validée par un enseignant habilité.' },
-  { id: 'akhdari', group: 'fiqh', step: 0, color: '#7a5a2a', name: 'Étudier Al-Akhdari', desc: 'Le fiqh malikite de base enseigné au daara : la purification et la prière.' }
+  { id: 'lecture', group: 'coran', step: 1, color: '#2a8577', name: 'Apprendre à lire le Coran', desc: 'De l\'alphabet arabe à une lecture fluide, avec la qaïda nourania.' },
+  { id: 'tajwid', group: 'coran', step: 2, color: '#3d6a96', name: 'Perfectionner sa récitation', desc: 'Les règles du tajwid appliquées verset par verset avec votre enseignant.' },
+  { id: 'amma', group: 'coran', step: 3, color: '#1f6b4f', name: 'Mémoriser le Juz Amma', desc: 'Les 37 sourates courtes récitées dans la prière.' },
+  { id: 'essentielles', group: 'coran', step: 4, color: '#b8860b', name: 'Les sourates essentielles', desc: 'Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi\'a, Al-Mulk, As-Sajda et les dernières sourates.' },
+  { id: 'ijaza', group: 'coran', step: 5, color: '#a3472f', name: 'Viser une ijaza', desc: 'Mémorisation complète et récitation validée par un enseignant habilité.' },
+  { id: 'akhdari', group: 'fiqh', step: 0, color: '#7d5f3a', name: 'Étudier Al-Akhdari', desc: 'Le fiqh malikite de base enseigné au daara : la purification et la prière.' }
 ];
 
 export const hasBackend = () => !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);

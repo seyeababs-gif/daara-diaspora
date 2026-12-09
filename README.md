@@ -22,6 +22,7 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 - **Apprendre à lire** : 15 leçons inspirées de la qaïda nourania. Les 28 lettres avec leur prononciation, les formes attachées, les voyelles, le soukoun, la chadda, le tanwīn, les voyelles longues, les mots d'Al-Fatiha, puis la lecture d'Al-Fatiha avec le récitateur
 - **Le tajwid** : 6 leçons (lettres solaires et lunaires, nūn et mīm sākin, ghunna et qalqala, madd, lām d'Allah), chacune avec des exemples tirés du Coran à écouter
 - **Mémorisation** (Juz Amma, sourates essentielles, ijaza) : les sourates du parcours dans l'ordre et une mémorisation guidée verset par verset (écouter, lire, réciter de mémoire, enchaîner)
+- Dans la lecture d'Al-Fatiha, « Écoute et répète » et la mémorisation guidée, toucher un mot ouvre la loupe de ses lettres (en doré)
 - Chaque leçon : cartes à découvrir, exercice généré, 70 % pour la valider ; l'enseignant voit les leçons réussies
 
 **Pour les adultes**
@@ -38,7 +39,10 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 
 **La classe virtuelle**
 - Visioconférence Jitsi intégrée à la page
-- Mushaf partagé en temps réel : l'enseignant montre le verset, l'écran de l'enfant suit
+- Mushaf partagé en temps réel. Une couleur par personne, la même sur les deux écrans : l'enseignant en bleu, l'élève en doré
+- L'enseignant souligne un verset, un mot ou une lettre : un toucher déplace, un double toucher passe de verset à mot, de mot à lettre, puis revient au verset (ou boutons Verset · Mot · Lettre). Une loupe montre le mot en grand et ses lettres avec leurs voyelles
+- L'élève souligne son propre verset (celui qu'il récite), indépendamment de l'enseignant
+- Voyant « En direct » ; synchronisation robuste (renvoi de l'état toutes les 3 secondes, reprise après mise en veille du téléphone)
 - Évaluation verset par verset (maîtrisé, à revoir, erreur de tajwid) avec raccourcis clavier
 - Mode « masquer le texte » pour réciter de mémoire, taille du texte réglable
 - Écoute d'un récitateur verset par verset avec répétitions (Al-Husary en mode enseignant, Alafasy, Al-Minshawi)

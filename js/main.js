@@ -119,6 +119,16 @@ async function route() {
 }
 
 applyBigText();
+// Filet de sécurité : une erreur inattendue affiche un message clair au lieu de bloquer en silence.
+let lastErr = 0;
+const oops = err => {
+  console.error(err);
+  if (/play\(\)|NotAllowedError|AbortError|Failed to fetch dynamically/i.test(String(err?.message || err))) return;
+  if (Date.now() - lastErr < 4000) return; lastErr = Date.now();
+  toast('Un petit problème est survenu. Si quelque chose ne répond plus, rechargez la page.', 'bad');
+};
+addEventListener('unhandledrejection', e => oops(e.reason));
+addEventListener('error', e => { if (e.error) oops(e.error); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-term]'); if (t) { e.preventDefault(); showGlossary(t.dataset.term); } });
 
 (async () => {

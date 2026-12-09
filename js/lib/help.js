@@ -82,7 +82,7 @@ const TOURS = {
   teacher: [
     ['Bienvenue, et merci d\'enseigner', 'Vous donnez des cours en visio à des familles de la diaspora, depuis le Sénégal. Les horaires sont toujours affichés à l\'heure de Dakar.'],
     ['Vos disponibilités', 'Dans « Mon profil », touchez les cases de la grille pour ouvrir vos créneaux. Les familles réservent ensuite elles-mêmes.'],
-    ['Pendant le cours', 'Touchez un verset pour le montrer à l\'élève, puis notez-le : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid. Terminez par quelques mots pour les parents.'],
+    ['Pendant le cours', 'Touchez un verset pour le souligner en bleu chez l\'élève. Double-touchez pour passer au mot, puis à la lettre, puis revenir au verset. Le verset de l\'élève apparaît en doré. Notez : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],
     ['Vos paiements', 'Chaque séance donnée est payée. Demandez votre versement par Wave ou Orange Money depuis « Mes séances ».']
   ]
 };

@@ -5,6 +5,7 @@ import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
+import { words, letters } from '../lib/mushaf.js';
 
 const GRADE = { ok: 'Maîtrisé', review: 'À revoir', tajwid: 'Erreur de tajwid' };
 
@@ -152,8 +153,6 @@ export default async function classroom(el, ctx, params) {
   }
   // Chaque verset est découpé en mots (on peut toucher un mot) ; un mot est découpé en lettres
   // avec leurs voyelles pour la loupe (on peut toucher une lettre).
-  const words = a => a.split(/\s+/).filter(Boolean);
-  const letters = w => { const out = []; for (const ch of w) { if (/\p{M}/u.test(ch) && out.length) out[out.length - 1] += ch; else out.push(ch); } return out; };
   function drawLoupe() {
     const box = $('#loupe', el), w = S.word != null ? words(S.ayahs[S.cur] || '')[S.word] : null;
     if (!w || (S.hide && !isTeacher)) { box.hidden = true; box.innerHTML = ''; return; }

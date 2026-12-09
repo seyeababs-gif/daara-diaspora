@@ -3,6 +3,7 @@ import { $, esc, toast, confetti } from '../lib/dom.js';
 import { surah, KIDS_PATH } from '../data/surahs.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, OFFLINE_SURAHS } from '../data/quran.js';
 import { GAMES, setQuest } from './kids.js';
+import { ayahWords, selfLoupe } from '../lib/mushaf.js';
 
 const ADULT_TITLES = {
   memoriser: ['Mémorisation guidée', 'Verset par verset : écouter, lire, réciter de mémoire, puis enchaîner depuis le début.'],
@@ -51,7 +52,7 @@ export default async function games(el, ctx, params) {
     const audio = new Audio();
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* */ } };
     const PH = [['ecoute', 'Écouter'], ['lire', 'Lire'], ['reciter', 'Réciter'], ['enchainer', 'Enchaîner']];
-    const text = (k, hide) => `<span class="ay ${hide ? 'hide' : ''}">${ayahs[k]} <span class="num">﴿${arabicDigits(k + 1)}﴾</span></span>`;
+    const text = (k, hide) => `<span class="ay ${hide ? 'hide' : ''}" data-i="${k}">${hide ? ayahs[k] : ayahWords(ayahs[k])} <span class="num">﴿${arabicDigits(k + 1)}﴾</span></span>`;
     const draw = () => {
       const i = st.i, phases = i ? PH : PH.slice(0, 3);
       let main = '', act = '';
@@ -69,9 +70,10 @@ export default async function games(el, ctx, params) {
       }
       g.innerHTML = `<div class="steps-bar">${phases.map(([k, l]) => `<span class="${k === phase ? 'on' : ''}">${l}</span>`).join('')}</div>
         <p class="small mut" style="text-align:center">Verset ${i + 1} sur ${ayahs.length}</p>
-        <div class="ar mushaf-lite">${main}</div><div style="text-align:center;margin-top:10px">${act}</div>
+        <div class="ar mushaf-lite" id="mt">${main}</div><div class="loupe" id="lp" hidden></div><div style="text-align:center;margin-top:10px">${act}</div>
         <div class="bar g" style="margin-top:16px"><i style="width:${i / ayahs.length * 100}%"></i></div>
         ${i ? `<p class="small mut" style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="restart">Recommencer la sourate</button></p>` : ''}`;
+      if (phase === 'ecoute' || phase === 'lire' || revealed) selfLoupe($('#mt', g), $('#lp', g), k => ayahs[k ?? i]);
       $('#pl', g)?.addEventListener('click', () => { audio.src = audioUrl(reciter, n, i + 1); audio.play().then(() => { plays++; }).catch(() => toast('Audio indisponible : lisez le texte avec attention, puis continuez.', 'bad')); });
       $('#go', g)?.addEventListener('click', () => { audio.pause(); phase = 'lire'; reads = 0; draw(); });
       $('#rd', g)?.addEventListener('click', () => { if (reads < 3) { reads++; draw(); } else { phase = 'reciter'; revealed = false; draw(); } });
@@ -101,7 +103,8 @@ export default async function games(el, ctx, params) {
     const reciter = localStorage.getItem('daara.reciter') || RECITERS[0].id;
     const audio = new Audio();
     const draw = () => {
-      g.innerHTML = `<div class="ar" style="font-size:clamp(28px,5vw,44px);line-height:2;text-align:center;min-height:120px">${ayahs[i]} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></div>
+      g.innerHTML = `<div class="ar mushaf-lite" id="tx" style="font-size:clamp(28px,5vw,44px);line-height:2;text-align:center;min-height:120px">${ayahWords(ayahs[i])} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></div>
+        <div class="loupe" id="lp" hidden></div>
         <button class="listen-big ${on ? 'on' : ''}" id="pl" aria-label="${on ? 'Pause' : 'Écouter'}">${on ? '<svg width="44" height="44" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>' : '<svg width="48" height="48" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>'}</button>
         <div class="counter">${Array.from({ length: reps }, (_, k) => `<i class="${k < rep ? 'on' : ''}"></i>`).join('')}</div>
         <p class="mut" style="text-align:center">Verset ${i + 1} sur ${ayahs.length} · écoute puis répète à voix haute</p>
@@ -109,6 +112,7 @@ export default async function games(el, ctx, params) {
         <div class="row between" style="margin-top:14px"><button class="btn ghost" id="pv" ${i ? '' : 'disabled'}>Verset précédent</button>
           <select id="rp" style="width:auto">${[1, 3, 5, 7].map(x => `<option value="${x}" ${x === reps ? 'selected' : ''}>${x} répétitions</option>`).join('')}</select>
           <button class="btn ghost" id="nx">Verset suivant</button></div>`;
+      selfLoupe($('#tx', g), $('#lp', g), () => ayahs[i]);
       $('#pl', g).onclick = () => { on = !on; if (on) play(); else audio.pause(); draw(); };
       $('#pv', g).onclick = () => { i = Math.max(0, i - 1); rep = 0; on && play(); draw(); };
       $('#nx', g).onclick = () => next();

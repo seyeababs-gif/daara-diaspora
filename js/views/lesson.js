@@ -4,6 +4,7 @@ import { lessonById, COURSES, nextLesson, canSpeak, speak } from '../data/lesson
 import { getSurahText, audioUrl, arabicDigits, BASMALA } from '../data/quran.js';
 import { surah } from '../data/surahs.js';
 import { setQuest } from './kids.js';
+import { ayahWords, selfLoupe } from '../lib/mushaf.js';
 
 const PASS = 70;
 
@@ -35,9 +36,12 @@ export default async function lesson(el, ctx, params) {
     const draw = () => {
       stage.innerHTML = `<p class="small mut">Verset ${i + 1} sur ${ayahs.length} · ${esc(surah(L.read.surah).name)}</p>
         ${L.read.surah !== 1 && i === 0 ? `<div class="ar" style="text-align:center;font-size:24px">${BASMALA}</div>` : ''}
-        <div class="glyph" style="font-size:clamp(30px,5vw,46px);line-height:2">${ayahs[i]} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></div>
+        <div class="glyph mushaf-lite" id="rd" style="font-size:clamp(30px,5vw,46px);line-height:2">${ayahWords(ayahs[i])} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></div>
+        <p class="small mut" style="text-align:center;margin:0">Touchez un mot pour voir ses lettres</p>
+        <div class="loupe" id="lp" hidden></div>
         <div class="row" style="justify-content:center;margin-top:12px"><button class="btn soft" id="ls">Écouter le récitateur</button><button class="btn" id="ok">J'ai lu ce verset à voix haute</button></div>
         <div class="bar g" style="margin-top:16px"><i style="width:${i / ayahs.length * 100}%"></i></div>`;
+      selfLoupe($('#rd', stage), $('#lp', stage), () => ayahs[i]);
       $('#ls', stage).onclick = () => playAyah(L.read.surah, i + 1);
       $('#ok', stage).onclick = async () => {
         if (i < ayahs.length - 1) { i++; draw(); return; }

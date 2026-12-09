@@ -7,19 +7,23 @@ const HOWTO = {
     ['Ajouter mon enfant', 'Accueil → « Ajouter ». Indiquez son prénom, son âge et son niveau.'],
     ['Choisir ce qu\'il apprend', '« Leçons » → « Changer de parcours » : apprendre à lire, le tajwid ou la mémorisation.'],
     ['Réserver un cours', '« Enseignants » → touchez un horaire sous l\'enseignant choisi → « Confirmer ». L\'horaire affiché est le vôtre.'],
-    ['Rejoindre le cours', 'Le jour venu, touchez « Rejoindre » sur l\'accueil, puis « Démarrer la visio ». Autorisez la caméra et le micro.'],
+    ['Rejoindre le cours', 'Le jour venu, touchez « Rejoindre » sur l\'accueil, puis « Ouvrir la visio ». Sur téléphone, l\'application Jitsi (gratuite) est conseillée. Autorisez la caméra et le micro.'],
+    ['Pendant le cours', 'Ce que montre l\'enseignant est souligné en bleu (verset, mot ou lettre). Votre enfant touche le verset qu\'il récite : il est souligné en doré, et l\'enseignant le voit aussi. Le voyant vert « En direct » confirme la liaison.'],
     ['Suivre ses progrès', 'Après chaque cours, le compte-rendu de l\'enseignant apparaît sur l\'accueil. La carte de toutes les sourates est dans « Progression ».']
   ],
   student: [
     ['Commencer', 'L\'accueil affiche « Aujourd\'hui » : faites les lignes dans l\'ordre, une dizaine de minutes suffit.'],
     ['Changer d\'objectif', '« Mon parcours » → « Changer de parcours ».'],
     ['Réserver un cours', '« Enseignants » → touchez un horaire → « Confirmer ». Filtrez par enseignant ou enseignante si vous le souhaitez.'],
-    ['Rejoindre le cours', 'Le jour venu, touchez « Rejoindre », puis « Démarrer la visio ». Autorisez la caméra et le micro.'],
+    ['Rejoindre le cours', 'Le jour venu, touchez « Rejoindre », puis « Ouvrir la visio ». Sur téléphone, l\'application Jitsi (gratuite) est conseillée. Autorisez la caméra et le micro.'],
+    ['Pendant le cours', 'L\'enseignant souligne en bleu (verset, mot ou lettre). Touchez le verset que vous récitez : il apparaît en doré chez vous et chez l\'enseignant.'],
+    ['Seul, entre les cours', 'Dans les leçons et les exercices, touchez un mot pour l\'agrandir et voir ses lettres une par une.'],
     ['Réviser', 'Quand une sourate revient dans « Réviser », récitez-la de mémoire puis dites honnêtement comment ça s\'est passé : la plateforme choisit la prochaine date.']
   ],
   teacher: [
     ['Ouvrir mes créneaux', '« Mon profil » → touchez les cases de la grille (heure de Dakar) → « Enregistrer ».'],
-    ['Donner le cours', '« Mes séances » → « Ouvrir ». Touchez un verset pour le montrer, notez-le avec 1, 2 ou 3.'],
+    ['Donner le cours', '« Mes séances » → « Ouvrir ». Un toucher souligne en bleu ; un double toucher passe du verset au mot, puis à la lettre (dans la loupe), puis revient au verset. Les boutons Verset · Mot · Lettre font la même chose. L\'élève voit tout en direct ; son propre verset apparaît en doré.'],
+    ['Noter', 'Notez le verset souligné : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid. Sur ordinateur, les flèches avancent d\'un verset, d\'un mot ou d\'une lettre.'],
     ['Terminer le cours', 'Écrivez quelques mots et les devoirs, choisissez l\'état de la sourate, puis « Envoyer et terminer ».'],
     ['Être payé', '« Mes séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).']
   ]
@@ -30,7 +34,9 @@ const FAQ = [
   ['Je n\'entends pas le récitateur', 'Vérifiez le volume et la connexion internet. Sur iPhone, désactivez le mode silencieux.'],
   ['Le texte du Coran ne s\'affiche pas', 'Il faut une connexion internet la première fois. Ensuite, les sourates déjà ouvertes restent disponibles.'],
   ['Mettre l\'application sur mon téléphone', 'Sur iPhone : bouton Partager → « Sur l\'écran d\'accueil ». Sur Android : menu ⋮ → « Installer l\'application ».'],
-  ['Le texte est trop petit', '« Compte » → « Texte plus grand ».']
+  ['Le texte est trop petit', '« Compte » → « Texte plus grand ». Dans la classe, les boutons A− et A+ changent la taille du Coran.'],
+  ['L\'élève ne voit pas ce que je montre', 'Vérifiez le voyant en haut du Coran : il doit être vert « En direct » des deux côtés. Sinon, rechargez la page sur les deux appareils.'],
+  ['Jitsi demande de se connecter', 'Sur le service gratuit, la première personne de la salle (l\'enseignant) se connecte avec un compte Google. Les autres attendent qu\'il arrive.']
 ];
 
 export default async function help(el, ctx) {

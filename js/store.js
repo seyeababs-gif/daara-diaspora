@@ -1,7 +1,7 @@
 // Couche de données. Deux implémentations avec la même interface :
 //  - démo : tout est stocké dans le navigateur (localStorage + IndexedDB pour l'audio)
 //  - Supabase : base Postgres sécurisée par RLS, authentification, stockage et temps réel
-import { CONFIG, isDemo } from './config.js';
+import { CONFIG, isDemo, hasBackend } from './config.js';
 import { DAY } from './lib/time.js';
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -12,6 +12,44 @@ function nextStreak(r) {
   if (r.last_active === t) return r;
   const y = new Date(Date.now() - DAY); const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
   return { ...r, streak: r.last_active === yk ? (r.streak || 0) + 1 : 1, last_active: t };
+}
+
+/* =====================================================================
+   Synchronisation de la classe en direct (verset montré, évaluations)
+   Passe par Supabase Realtime (canal « broadcast », sans compte ni base de données),
+   et par BroadcastChannel entre onglets du même appareil.
+   ===================================================================== */
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+let rtClient = null;
+async function realtimeClient() {
+  if (!rtClient) {
+    const { createClient } = await import(SUPABASE_JS);
+    rtClient = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  }
+  return rtClient;
+}
+function liveChannel(room, onMsg, client) {
+  const me = Math.random().toString(36).slice(2);
+  const seen = new Set();
+  const deliver = m => { if (!m || m._from === me || seen.has(m._id)) return; seen.add(m._id); if (seen.size > 200) seen.clear(); onMsg(m); };
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('daara-class-' + room) : null;
+  if (bc) bc.onmessage = e => deliver(e.data);
+  let ch = null, ready = false, closed = false; const queue = [];
+  const push = m => ch.send({ type: 'broadcast', event: 'state', payload: m });
+  (async () => {
+    try {
+      const sbc = client || (hasBackend() ? await realtimeClient() : null);
+      if (!sbc || closed) return;
+      ch = sbc.channel('class:' + room, { config: { broadcast: { self: false } } });
+      ch.on('broadcast', { event: 'state' }, ({ payload }) => deliver(payload)).subscribe(st => {
+        if (st === 'SUBSCRIBED') { ready = true; queue.splice(0).forEach(push); }
+      });
+    } catch (e) { console.warn('Synchronisation en direct indisponible', e); }
+  })();
+  return {
+    send: m => { const msg = { ...m, _from: me, _id: me + Date.now() + Math.random() }; bc?.postMessage(msg); if (ready) push(msg); else queue.push(msg); },
+    close: () => { closed = true; bc?.close(); if (ch) ch.unsubscribe(); }
+  };
 }
 
 /* =====================================================================
@@ -220,11 +258,7 @@ const demo = {
       mrr: D.subscriptions.filter(s => s.status === 'active').length };
   },
 
-  classChannel(room, onMsg) {
-    const bc = 'BroadcastChannel' in window ? new BroadcastChannel('daara-class-' + room) : null;
-    if (bc) bc.onmessage = e => onMsg(e.data);
-    return { send: m => bc?.postMessage(m), close: () => bc?.close() };
-  }
+  classChannel(room, onMsg) { return liveChannel(room, onMsg); }
 };
 
 /* =====================================================================
@@ -253,7 +287,7 @@ let me_ = null;
 const supa = {
   mode: 'supabase',
   async init() {
-    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+    const { createClient } = await import(SUPABASE_JS);
     sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
     sb.auth.onAuthStateChange(ev => { me_ = null; if (ev === 'PASSWORD_RECOVERY') sessionStorage.setItem('daara.recovery', '1'); });
   },
@@ -367,11 +401,7 @@ const supa = {
       upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')), mrr: await c('subscriptions', q => q.eq('status', 'active')) };
   },
 
-  classChannel(room, onMsg) {
-    const ch = sb.channel('class:' + room, { config: { broadcast: { self: false } } });
-    ch.on('broadcast', { event: 'state' }, ({ payload }) => onMsg(payload)).subscribe();
-    return { send: m => ch.send({ type: 'broadcast', event: 'state', payload: m }), close: () => sb.removeChannel(ch) };
-  }
+  classChannel(room, onMsg) { return liveChannel(room, onMsg, sb); }
 };
 
 export const api = isDemo() ? demo : supa;

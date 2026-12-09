@@ -26,12 +26,15 @@ export default async function classroom(el, ctx, params) {
     reciter: localStorage.getItem('daara.reciter') || RECITERS[0].id, repeat: 3, playing: false, evals: {}, ayahs: []
   };
   const chan = api.classChannel(b.room, msg => {
+    // L'élève qui arrive demande où en est la classe ; l'enseignant lui renvoie l'état actuel.
+    if (msg.hello) { if (isTeacher) share(true); return; }
     if (isTeacher || !S.follow) return;
     if (msg.evals) S.evals = msg.evals;
     if (msg.surah !== S.surah) { S.surah = msg.surah; S.cur = msg.cur; S.hide = msg.hide; loadSurah(); }
     else { S.cur = msg.cur; S.hide = msg.hide; drawMushaf(); }
   });
-  const share = () => isTeacher && chan.send({ surah: S.surah, cur: S.cur, hide: S.hide });
+  const share = (withEvals = false) => isTeacher && chan.send({ surah: S.surah, cur: S.cur, hide: S.hide, ...(withEvals ? { evals: S.evals } : {}) });
+  if (!isTeacher) chan.send({ hello: true });
 
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&config.disableDeepLinking=true&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
 

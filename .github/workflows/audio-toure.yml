@@ -23,9 +23,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Outils
+        timeout-minutes: 10
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install --quiet numpy
+          pip install --quiet numpy imageio-ffmpeg
+          if ! command -v ffmpeg >/dev/null; then
+            sudo ln -sf "$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
+          fi
+          ffmpeg -version | head -1
       - name: Test du découpage
         run: python3 scripts/toure/split_upload.py --selftest
       - name: Copie et découpage

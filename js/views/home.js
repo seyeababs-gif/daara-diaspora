@@ -53,7 +53,7 @@ function heroArt() {
 
 export default async function home(el, ctx) {
   el.className = '';
-  const teachers = (await ctx.api.teachers()).slice(0, 4);
+  const teachers = (await ctx.api.teachers().catch(() => [])).slice(0, 4);
   el.innerHTML = `
   <section class="hero"><div class="wrap in">
     <div>
@@ -102,7 +102,7 @@ export default async function home(el, ctx) {
     <div class="grid g4" style="margin-top:18px">
       ${teachers.map(t => `<div class="card"><div class="row"><span class="avatar" style="--c:${esc(t.color)};--s:48px">${esc(t.full_name.split(' ').slice(-2).map(w => w[0]).join(''))}</span><div><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city)} · ${t.years_experience} ans</div></div></div><div class="chips" style="margin-top:10px">${t.ijaza ? '<span class="chip ok">Ijaza</span>' : ''}${t.languages.slice(0, 3).map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div></div>`).join('')}
     </div>
-    ${ctx.api.mode === 'demo' ? '<p class="small mut" style="margin-top:8px">Profils d\'exemple en mode démonstration.</p>' : ''}
+    ${ctx.api.mode === 'demo' ? '<p class="small mut" style="margin-top:8px">Profils d\'exemple en mode démonstration.</p>' : teachers.length ? '' : '<p class="mut" style="margin-top:8px">Nos premiers enseignants arrivent très bientôt.</p>'}
   </div></section>
 
   <section class="band"><div class="wrap">

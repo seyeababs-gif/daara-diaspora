@@ -23,6 +23,11 @@ export default async function account(el, ctx) {
         ${me.email ? `<p class="small mut" style="margin-top:12px">E-mail : ${esc(me.email)}</p>` : ''}
         <button class="btn" type="submit" style="margin-top:14px">Enregistrer</button>
       </form>
+      ${api.mode === 'supabase' ? `<form class="card" id="pwf" ${sessionStorage.getItem('daara.recovery') ? 'style="border:2px solid var(--acc)"' : ''}>
+        <h3>${sessionStorage.getItem('daara.recovery') ? 'Choisissez un nouveau mot de passe' : 'Mot de passe'}</h3>
+        <label class="f" for="np">Nouveau mot de passe (8 caractères minimum)</label><input id="np" type="password" autocomplete="new-password" minlength="8">
+        <button class="btn" type="submit" style="margin-top:12px">Changer le mot de passe</button>
+      </form>` : ''}
       <div class="card">
         <h3>Confort</h3>
         <label class="switch"><input type="checkbox" id="big" ${getBigText() ? 'checked' : ''}><span><b>Texte plus grand</b><br><span class="small mut">Agrandit tout l'affichage, pratique sur téléphone.</span></span></label>
@@ -48,6 +53,12 @@ export default async function account(el, ctx) {
     e.preventDefault();
     await api.updateProfile({ full_name: $('#fn', el).value.trim() || me.full_name, timezone: $('#tz', el).value });
     await ctx.refreshMe(); toast('Enregistré.', 'good');
+  });
+  $('#pwf', el)?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = $('#np', el).value;
+    if (v.length < 8) return toast('8 caractères minimum.', 'bad');
+    try { await api.setPassword(v); sessionStorage.removeItem('daara.recovery'); $('#np', el).value = ''; toast('Mot de passe changé.', 'good'); } catch (x) { toast(x.message, 'bad'); }
   });
   $('#big', el).addEventListener('change', e => { applyBigText(e.target.checked); toast(e.target.checked ? 'Texte agrandi.' : 'Taille normale.'); });
   $('#out', el).addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });

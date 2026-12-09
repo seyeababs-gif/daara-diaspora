@@ -67,7 +67,7 @@ Plateforme d'apprentissage du Coran en ligne pour les enfants de la diaspora, av
 
 ## Essayer tout de suite (mode démonstration)
 
-Sans configuration, l'application tourne en mode démonstration : les données d'exemple sont stockées dans le navigateur. Sur la page de connexion, les boutons « Parent », « Élève adulte », « Enseignant » et « Administrateur » ouvrent chaque espace.
+Sans clés Supabase, l'application tourne en mode démonstration. Avec les clés, la démonstration reste accessible par le bouton « Essayer la démonstration » de la page de connexion : les données d'exemple sont stockées dans le navigateur. Sur la page de connexion, les boutons « Parent », « Élève adulte », « Enseignant » et « Administrateur » ouvrent chaque espace.
 
 En local :
 

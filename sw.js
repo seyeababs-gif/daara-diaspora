@@ -1,5 +1,5 @@
 // Service worker : l'application s'ouvre même sans connexion (texte et pages déjà visités).
-const V = 'daara-v6';
+const V = 'daara-v7';
 const CORE = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'assets/icon.svg', 'js/main.js', 'js/config.js', 'js/store.js',
   'js/lib/dom.js', 'js/lib/time.js', 'js/lib/srs.js', 'js/lib/rewards.js', 'js/lib/help.js', 'js/data/surahs.js', 'js/data/quran.js', 'js/data/lessons.js',
   ...['home', 'auth', 'parent', 'student', 'course', 'lesson', 'help', 'teachers', 'classroom', 'progress', 'kids', 'games', 'teacher', 'teacher-profile', 'admin', 'account'].map(v => `js/views/${v}.js`)];

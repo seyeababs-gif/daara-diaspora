@@ -2,7 +2,7 @@
 import { api } from './store.js';
 import { $, esc, toast, avatar } from './lib/dom.js';
 import { guessTz } from './lib/time.js';
-import { CONFIG } from './config.js';
+import { CONFIG, hasBackend, setDemo } from './config.js';
 import { applyBigText, showGlossary } from './lib/help.js';
 
 const ROUTES = {
@@ -84,7 +84,8 @@ function renderChrome(active = '') {
   $('#help-btn')?.classList.toggle('on', active === 'aide');
   $('#logout')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
   $('#demo-bar').innerHTML = api.mode === 'demo'
-    ? `<div class="demo-bar">Mode démonstration : les données restent dans ce navigateur. <button id="reset-demo">Réinitialiser</button></div>` : '';
+    ? `<div class="demo-bar">Mode démonstration : les données restent dans ce navigateur. <button id="reset-demo">Réinitialiser</button>${hasBackend() ? '<button id="quit-demo">Quitter la démonstration</button>' : ''}</div>` : '';
+  $('#quit-demo')?.addEventListener('click', async () => { await api.signOut(); setDemo(false); });
   $('#reset-demo')?.addEventListener('click', async () => { await api.resetDemo(); await api.signOut(); ctx.me = null; ctx.go(''); toast('Démonstration réinitialisée.'); });
 }
 

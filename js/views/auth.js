@@ -2,7 +2,7 @@
 import { $, esc, toast } from '../lib/dom.js';
 import { TIMEZONES, guessTz } from '../lib/time.js';
 import { HOME } from '../main.js';
-import { GOALS } from '../config.js';
+import { GOALS, setDemo } from '../config.js';
 
 export default async function auth(el, ctx, params, name) {
   let mode = name === 'inscription' ? 'up' : 'in';
@@ -44,11 +44,21 @@ export default async function auth(el, ctx, params, name) {
           <p class="small" id="err" style="color:var(--red);min-height:20px;margin:10px 0 0"></p>
           <button class="btn block" type="submit">${mode === 'in' ? 'Se connecter' : 'Créer mon compte'}</button>
         </form>
-      </div></div>`;
+        ${!demo && mode === 'in' ? '<p class="small" style="text-align:center;margin:12px 0 0"><button type="button" class="btn ghost sm" id="forgot">Mot de passe oublié ?</button></p>' : ''}
+      </div>
+      ${demo ? '' : '<p class="small mut" style="text-align:center;margin-top:16px">Juste pour découvrir ? <button type="button" class="btn ghost sm" id="try-demo">Essayer la démonstration</button></p>'}
+      </div>`;
   };
   draw();
 
   el.addEventListener('click', async e => {
+    if (e.target.closest('#try-demo')) return setDemo(true);
+    if (e.target.closest('#forgot')) {
+      const em = $('#em').value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(em)) { $('#err').textContent = 'Indiquez d\'abord votre e-mail ci-dessus.'; return; }
+      try { await ctx.api.resetPassword(em); toast('Si un compte existe, un lien de réinitialisation a été envoyé.', 'good'); } catch (x) { $('#err').textContent = x.message; }
+      return;
+    }
     const d = e.target.closest('[data-demo]');
     if (d) { await ctx.api.demoAs(d.dataset.demo); toast('Bienvenue dans la démonstration.', 'good'); return after(); }
     const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; draw(); return; }

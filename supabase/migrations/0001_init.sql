@@ -62,7 +62,7 @@ create table public.bookings (
   starts_at timestamptz not null,
   duration_min int not null default 45,
   status text not null default 'booked' check (status in ('booked','done','cancelled','no_show')),
-  room text not null default encode(gen_random_bytes(9), 'hex'),
+  room text not null default encode(extensions.gen_random_bytes(9), 'hex'),
   focus_surah int check (focus_surah between 1 and 114),
   recording_url text,
   created_at timestamptz not null default now()

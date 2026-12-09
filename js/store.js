@@ -120,6 +120,8 @@ const demo = {
     return { needsConfirmation: false };
   },
   async signOut() { session = null; try { localStorage.removeItem(SKEY); } catch (e) { /* */ } },
+  async resetPassword() { /* rien à envoyer en démonstration */ },
+  async setPassword() { /* */ },
   async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); persist(); },
   async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
 
@@ -215,7 +217,21 @@ const demo = {
 let sb;
 const ms = v => (v ? new Date(v).getTime() : null);
 const iso = v => (v == null ? null : new Date(v).toISOString());
-const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+const FR = [
+  [/Invalid login credentials/i, 'E-mail ou mot de passe incorrect.'],
+  [/Email not confirmed/i, 'Confirmez d\'abord votre adresse : cliquez sur le lien reçu par e-mail.'],
+  [/User already registered/i, 'Un compte existe déjà avec cet e-mail. Connectez-vous.'],
+  [/Password should be at least/i, 'Le mot de passe doit faire au moins 8 caractères.'],
+  [/rate limit|too many/i, 'Trop de tentatives. Réessayez dans quelques minutes.'],
+  [/Failed to fetch|NetworkError/i, 'Connexion impossible. Vérifiez internet et réessayez.'],
+  [/slot too soon/i, 'Ce créneau est trop proche, choisissez-en un autre.'],
+  [/teacher not verified/i, 'Cet enseignant n\'est pas encore disponible.'],
+  [/does not teach adults/i, 'Cet enseignant ne donne pas de cours aux adultes.'],
+  [/does not teach children/i, 'Cet enseignant ne donne pas de cours aux enfants.'],
+  [/row-level security|permission denied|not allowed/i, 'Action non autorisée.']
+];
+const fr = m => (FR.find(([re]) => re.test(m)) || [null, m])[1];
+const ok = ({ data, error }) => { if (error) throw new Error(fr(error.message)); return data; };
 let me_ = null;
 
 const supa = {
@@ -223,7 +239,7 @@ const supa = {
   async init() {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
     sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-    sb.auth.onAuthStateChange(() => { me_ = null; });
+    sb.auth.onAuthStateChange(ev => { me_ = null; if (ev === 'PASSWORD_RECOVERY') sessionStorage.setItem('daara.recovery', '1'); });
   },
   async me() {
     if (me_) return me_;
@@ -238,6 +254,8 @@ const supa = {
     return { needsConfirmation: !d.session };
   },
   async signOut() { await sb.auth.signOut(); me_ = null; },
+  async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '#/compte' })); },
+  async setPassword(password) { ok(await sb.auth.updateUser({ password })); },
   async updateProfile(patch) { const m = await this.me(); ok(await sb.from('profiles').update(patch).eq('id', m.id)); me_ = null; },
 
   async children() { return ok(await sb.from('children').select('*').order('created_at')); },
@@ -265,7 +283,7 @@ const supa = {
   async book({ teacher_id, child_id, starts_at, focus_surah }) {
     const m = await this.me();
     const { data, error } = await sb.from('bookings').insert({ teacher_id, child_id, parent_id: m.id, starts_at: iso(starts_at), duration_min: CONFIG.SESSION_MINUTES, focus_surah }).select().single();
-    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par une autre famille.' : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.` : error.message);
+    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par une autre famille.' : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.` : fr(error.message));
     return { ...data, starts_at: ms(data.starts_at) };
   },
   async updateBooking(id, patch) { ok(await sb.from('bookings').update(patch).eq('id', id)); },

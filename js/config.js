@@ -4,8 +4,10 @@
 export const CONFIG = {
   APP_NAME: 'Daara Diaspora',
 
-  SUPABASE_URL: '',        // ex. https://xxxx.supabase.co
-  SUPABASE_ANON_KEY: '',   // clé publique "anon" (jamais la clé service_role)
+  SUPABASE_URL: 'https://kpsltmttwaljrzsdjsoq.supabase.co',
+  // Clé publique « anon » : elle est faite pour être dans le navigateur, la sécurité vient des règles RLS.
+  // Ne mettez jamais ici la clé « service_role ».
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtwc2x0bXR0d2FsanJ6c2Rqc29xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3OTkwMDQsImV4cCI6MjExMjM3NTAwNH0.63T2D-C5CGQ-yB3kJble0QO7smcSwf3GJvlTzyhDa6Q',
 
   // Visioconférence : préfixe des salles Jitsi. En production, utilisez votre propre
   // serveur Jitsi ou 8x8 JaaS (voir README) pour garder la maîtrise des enregistrements.
@@ -47,4 +49,8 @@ export const GOALS = [
   { id: 'ijaza', name: 'Viser une ijaza', desc: 'Mémorisation complète et récitation validée par un enseignant habilité.' }
 ];
 
-export const isDemo = () => !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY;
+export const hasBackend = () => !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+// La démonstration reste accessible même quand la vraie base est branchée (bouton sur la page de connexion).
+const forcedDemo = () => { try { return localStorage.getItem('daara.forceDemo') === '1'; } catch (e) { return false; } };
+export const isDemo = () => !hasBackend() || forcedDemo();
+export function setDemo(on) { try { on ? localStorage.setItem('daara.forceDemo', '1') : localStorage.removeItem('daara.forceDemo'); } catch (e) { /* */ } location.hash = '#/'; location.reload(); }

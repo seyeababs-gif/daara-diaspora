@@ -49,11 +49,11 @@ const IC = {
   listen: '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'
 };
 const TABS = {
-  parent: [['parent', 'Accueil', 'home'], ['parcours', 'Leçons', 'book'], ['enfant', 'Enfant', 'star'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
-  student: [['eleve', 'Accueil', 'home'], ['parcours', 'Parcours', 'book'], ['progression', 'Progrès', 'chart'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
+  parent: [['parent', 'Accueil', 'home'], ['parcours', 'Leçons', 'book'], ['ecoute', 'Écouter', 'listen'], ['enfant', 'Enfant', 'star'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
+  student: [['eleve', 'Accueil', 'home'], ['parcours', 'Parcours', 'book'], ['ecoute', 'Écouter', 'listen'], ['progression', 'Progrès', 'chart'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
   teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['ecoute', 'Écouter', 'listen'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
   admin: [['admin', 'Admin', 'shield'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
-  guest: [['', 'Accueil', 'home'], ['ecoute', 'Écouter', 'listen'], ['enseignants', 'Enseignants', 'people'], ['aide', 'Aide', 'book'], ['connexion', 'Entrer', 'key']]
+  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['ecoute', 'Écouter', 'listen'], ['aide', 'Aide', 'book'], ['connexion', 'Entrer', 'key']]
 };
 
 export const HOME = { parent: 'parent', student: 'eleve', teacher: 'enseignant', admin: 'admin' };
@@ -87,7 +87,7 @@ function renderChrome(active = '') {
     ? `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
     : `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${CONFIG.DESIGN_MODE ? '<a class="btn acc sm" href="#/connexion">Entrer</a>' : '<a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>'}`;
   let tb = $('#tabbar'); if (!tb) { tb = document.createElement('nav'); tb.id = 'tabbar'; tb.className = 'tabbar'; tb.setAttribute('aria-label', 'Navigation'); document.body.appendChild(tb); }
-  tb.innerHTML = TABS[me ? me.role : 'guest'].map(([p, l, i]) => `<a href="#/${p}" class="${active === p ? 'on' : ''}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[i]}</svg><span>${esc(l)}</span></a>`).join('');
+  tb.innerHTML = TABS[me ? me.role : 'guest'].map(([p, l, i]) => `<a href="#/${p}" class="${active === p ? 'on' : ''} ${p === 'ecoute' ? 'hero' : ''}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[i]}</svg><span>${esc(l)}</span></a>`).join('');
   $('#help-btn')?.classList.toggle('on', active === 'aide');
   $('#logout')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
   $('#demo-bar').innerHTML = api.mode === 'demo'

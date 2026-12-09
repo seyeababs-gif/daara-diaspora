@@ -186,7 +186,9 @@ if __name__ == '__main__':
                 r = analyse(decode(src))
                 put(f'pitch/{rec}/{n:03d}.json', json.dumps(r, separators=(',', ':')).encode())
                 v = sum(1 for k in r['t'] if k is not None)
-                log(f'{rec} {n} : tonique {r["tonic"]} Hz, {v}/{len(r["t"])} points chantés')
+                vals = np.array([k / 20 for k in r['t'] if k is not None]) if v else np.array([0.0])
+                pc = np.percentile(vals, [5, 25, 50, 75, 95]).round(2).tolist()
+                log(f'{rec} {n} : tonique {r["tonic"]} Hz, {v}/{len(r["t"])} points chantés, tons p5/p25/p50/p75/p95 = {pc}, sous la base : {round(float((vals < -0.25).mean()) * 100)} %')
         except Exception as e:
             log(f'{rec} {n} : ÉCHEC {e}'); failed.append(n)
     log('Terminé.', 'Échecs :', failed or 'aucun')

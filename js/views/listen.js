@@ -1,89 +1,81 @@
-// « Écoute animée » : le texte suit la récitation mot à mot, avec la translittération, la traduction
-// et la mélodie de la voix (courbe des tons), sur fond sombre.
-// Texte, translittération, traduction (Hamidullah) et minutage des mots : API de quran.com.
-// Cheikh Touré : synchronisé verset par verset quand sa sourate est découpée sur le Supabase du projet.
+// « Écoute animée » : la sourate est récitée d'un seul tenant (fichier complet du récitateur), le texte suit
+// la voix mot à mot, avec la translittération, la traduction et la vraie mélodie de la voix.
+// - Texte, translittération, traduction (Hamidullah) : API quran.com (v4).
+// - Enregistrement complet et minutage de chaque mot : API audio de quran.com (qdc), sans coupure entre versets.
+// - Mélodie : calculée à partir de l'enregistrement (scripts/pitch, YIN), en tons au-dessus de la note de base
+//   du récitateur (la note sur laquelle il termine ses phrases), fichiers JSON dans le stockage Supabase.
 import { $, esc, toast } from '../lib/dom.js';
 import { surah, SURAHS } from '../data/surahs.js';
-import { audioUrl, hasVerseAudio, arabicDigits } from '../data/quran.js';
+import { arabicDigits } from '../data/quran.js';
+import { CONFIG } from '../config.js';
 
 const QC = 'https://api.quran.com/api/v4';
+const QDC = 'https://api.qurancdn.com/api/qdc/audio/reciters';
+const PITCH = `${CONFIG.SUPABASE_URL}/storage/v1/object/public/quran-audio/pitch`;
 const LREC = [
-  { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré', qc: 6, toure: true },
-  { id: 'husary', label: 'Mahmoud Khalil Al-Husary', qc: 6 },
-  { id: 'minshawi', label: 'Al-Minshawi (murattal)', qc: 9 },
-  { id: 'alafasy', label: 'Mishary Alafasy', qc: 7 },
-  { id: 'muallim', label: 'Al-Husary — mode enseignant', qc: 12 }
+  { id: 'husary', label: 'Mahmoud Khalil Al-Husary', qdc: 6 },
+  { id: 'minshawi', label: 'Mohamed Siddiq Al-Minshawi', qdc: 9 },
+  { id: 'alafasy', label: 'Mishary Rashid Alafasy', qdc: 7 },
+  { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré', soon: true }
 ];
-const cache = new Map();
+const memo = new Map();
+const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn().catch(e => { memo.delete(key); throw e; })); return memo.get(key); };
 const clean = t => String(t || '').replace(/<sup[^>]*>.*?<\/sup>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-const abs = u => (!u ? '' : u.startsWith('//') ? 'https:' + u : /^https?:/.test(u) ? u : 'https://verses.quran.com/' + u);
 
-/** Versets d'une sourate avec mots, translittération, traduction et minutage (quran.com). */
-async function loadVerses(n, qcId) {
-  const key = `${n}:${qcId}`;
-  if (cache.has(key)) return cache.get(key);
+/** Texte : mots (arabe + translittération) et traduction de chaque verset. */
+const loadText = n => once(`t${n}`, async () => {
   const out = [];
   for (let page = 1; page < 20; page++) {
-    const r = await fetch(`${QC}/verses/by_chapter/${n}?words=true&word_fields=text_uthmani,transliteration&translations=31&audio=${qcId}&per_page=50&page=${page}`);
-    if (!r.ok) throw new Error('quran.com');
+    const r = await fetch(`${QC}/verses/by_chapter/${n}?words=true&word_fields=text_uthmani,transliteration&translations=31&per_page=50&page=${page}`);
+    if (!r.ok) throw new Error('texte');
     const d = await r.json();
-    for (const v of d.verses) {
-      const words = v.words.filter(w => w.char_type_name === 'word').map(w => ({ ar: w.text_uthmani, tr: w.transliteration?.text || '', pos: w.position }));
-      const seg = {};
-      for (const s of v.audio?.segments || []) if (s.length >= 4) seg[s[1]] = [s[2], s[3]];
-      words.forEach(w => { w.t = seg[w.pos] || null; });
-      out.push({ n: v.verse_number, words, fr: clean(v.translations?.[0]?.text), url: abs(v.audio?.url) });
-    }
+    for (const v of d.verses) out.push({
+      n: v.verse_number,
+      words: v.words.filter(w => w.char_type_name === 'word').map(w => ({ ar: w.text_uthmani, tr: w.transliteration?.text || '', pos: w.position })),
+      fr: clean(v.translations?.[0]?.text)
+    });
     if (!d.pagination?.next_page) break;
   }
-  cache.set(key, out);
   return out;
-}
+});
 
-/* ---------- Mélodie : hauteur de la voix, par autocorrélation (20 ms par point) ---------- */
-function pitchTrack(buf) {
-  const sr0 = buf.sampleRate, ch = buf.getChannelData(0), k = Math.max(1, Math.round(sr0 / 8000)), sr = sr0 / k;
-  const n = Math.floor(ch.length / k), x = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < k; j++) s += ch[i * k + j]; x[i] = s / k; }
-  const hop = Math.round(sr * 0.02), win = Math.round(sr * 0.04), lo = Math.floor(sr / 500), hi = Math.ceil(sr / 75);
-  let emax = 0; const en = [];
-  for (let p = 0; p + win + hi < n; p += hop) { let e = 0; for (let i = 0; i < win; i++) e += x[p + i] * x[p + i]; en.push(e); if (e > emax) emax = e; }
-  const f = [];
-  for (let fi = 0, p = 0; fi < en.length; fi++, p += hop) {
-    if (en[fi] < emax * 0.02) { f.push(null); continue; }
-    const rs = new Float32Array(hi + 1); let best = 0;
-    for (let L = lo; L <= hi; L++) {
-      let s = 0, a = 0, b = 0;
-      for (let i = 0; i < win; i++) { const u = x[p + i], v = x[p + i + L]; s += u * v; a += u * u; b += v * v; }
-      rs[L] = s / Math.sqrt(a * b + 1e-12); if (rs[L] > best) best = rs[L];
-    }
-    // premier pic presque aussi fort que le meilleur : évite de prendre l'octave du dessous
-    let lag = 0;
-    for (let L = lo + 1; L < hi; L++) if (rs[L] >= best * 0.88 && rs[L] >= rs[L - 1] && rs[L] >= rs[L + 1]) { lag = L; break; }
-    f.push(best > 0.55 && lag ? sr / lag : null);
+/** Enregistrement complet + minutage (ms) de chaque verset et de chaque mot. */
+const loadTiming = (n, rec) => once(`a${n}:${rec.id}`, async () => {
+  const r = await fetch(`${QDC}/${rec.qdc}/audio_files?chapter=${n}&segments=true`);
+  if (!r.ok) throw new Error('audio');
+  const f = (await r.json()).audio_files?.[0];
+  if (!f) throw new Error('audio');
+  const verses = {};
+  for (const t of f.verse_timings || []) {
+    const vn = +String(t.verse_key).split(':')[1];
+    const seg = {};
+    for (const s of t.segments || []) if (s.length >= 3) seg[s[0]] = [s[s.length - 2], s[s.length - 1]];
+    verses[vn] = { from: t.timestamp_from, to: t.timestamp_to, seg };
   }
-  // lissage (médiane sur 5 points) puis tons par rapport à la note de base (bas de la voix)
-  const m = f.map((v, i) => { if (v == null) return null; const w = f.slice(Math.max(0, i - 2), i + 3).filter(Boolean).sort((a, b) => a - b); return w[w.length >> 1]; });
-  const voiced = m.filter(Boolean).sort((a, b) => a - b);
-  if (voiced.length < 5) return null;
-  const base = voiced[Math.floor(voiced.length * 0.12)];
-  return { step: 0.02, base, tones: m.map(v => (v ? Math.max(-1, Math.min(5, 6 * Math.log2(v / base))) : null)) };
-}
+  return { url: f.audio_url, verses };
+});
+
+/** Mélodie précalculée (peut ne pas exister encore pour une sourate). */
+const loadPitch = (n, rec) => once(`p${n}:${rec.id}`, async () => {
+  const r = await fetch(`${PITCH}/${rec.id}/${String(n).padStart(3, '0')}.json`);
+  if (!r.ok) return null;
+  return r.json();
+});
 
 export default async function listen(el, ctx, params) {
-  // Sans sourate dans le lien : la dernière écoutée (sinon Al-Ikhlas).
   if (!params[0]) { try { params = (localStorage.getItem('daara.listen.last') || '112').split('/'); } catch (e) { params = ['112']; } }
   const n = Math.min(114, Math.max(1, +params[0] || 112)), S = surah(n);
   const [a0, b0] = String(params[1] || '').split('-').map(Number);
-  let from = a0 >= 1 && a0 <= S.ayahs ? a0 : 1, to = b0 >= from && b0 <= S.ayahs ? b0 : (a0 && !b0 ? Math.min(S.ayahs, from) : Math.min(S.ayahs, from + 9));
-  const rangeOk = (a, b) => { for (let i = a; i <= b; i++) if (!hasVerseAudio('toure', n, i)) return false; return true; };
-  let toureOk = rangeOk(from, to);
-  let rec = LREC.find(r => r.id === (localStorage.getItem('daara.listen.rec') || 'toure')) || LREC[0];
-  if (rec.toure && !toureOk) rec = LREC[1];
+  let from = a0 >= 1 && a0 <= S.ayahs ? a0 : 1;
+  let to = b0 >= from && b0 <= S.ayahs ? b0 : a0 && !b0 ? from : Math.min(S.ayahs, from + 9);
+  let rec = LREC.find(r => r.id === localStorage.getItem('daara.listen.rec') && !r.soon) || LREC[0];
   let showTr = localStorage.getItem('daara.listen.tr') !== '0', repeat = false;
+  const remember = () => { try { localStorage.setItem('daara.listen.last', `${n}/${from}-${to}`); } catch (e) { /* */ } };
+  remember();
 
   el.className = 'lx-page';
-  el.innerHTML = `<div class="lx">
+  el.innerHTML = `<div class="lx" id="lx">
+    <div class="lx-glow" id="lx-glow"></div>
     <div class="lx-head">
       <button class="lx-back" id="lx-back" aria-label="Retour">←</button>
       <div class="lx-title">SOURATE ${esc(S.name.toUpperCase())} · <span id="lx-range"></span></div>
@@ -102,7 +94,7 @@ export default async function listen(el, ctx, params) {
     </div>
     <div class="lx-opts">
       <select id="lx-sur" aria-label="Sourate">${SURAHS.map(x => `<option value="${x.num}" ${x.num === n ? 'selected' : ''}>${x.num}. ${esc(x.name)} · ${x.ar}</option>`).join('')}</select>
-      <select id="lx-rec" aria-label="Récitateur">${LREC.map(r => `<option value="${r.id}" ${r.id === rec.id ? 'selected' : ''} ${r.toure && !toureOk ? 'disabled' : ''}>${esc(r.label)}${r.toure && !toureOk ? ' (bientôt)' : ''}</option>`).join('')}</select>
+      <select id="lx-rec" aria-label="Récitateur">${LREC.map(r => `<option value="${r.id}" ${r.id === rec.id ? 'selected' : ''} ${r.soon ? 'disabled' : ''}>${esc(r.label)}${r.soon ? ' (bientôt)' : ''}</option>`).join('')}</select>
       <label>Versets <select id="lx-from">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === from ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
         à <select id="lx-to">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === to ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
       <label class="lx-chk"><input type="checkbox" id="lx-trc" ${showTr ? 'checked' : ''}> Translittération</label>
@@ -111,12 +103,12 @@ export default async function listen(el, ctx, params) {
     <p class="lx-note" id="lx-note"></p>
   </div>`;
 
-  const remember = () => { try { localStorage.setItem('daara.listen.last', `${n}/${from}-${to}`); } catch (e) { /* */ } };
-  remember();
   const audio = new Audio(); audio.preload = 'auto';
-  let verses = [], cur = from, playing = false, raf = 0, pitch = null, blobUrl = '', token = 0, actx = null;
-  const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g2 = cv.getContext('2d');
+  const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g = cv.getContext('2d');
+  let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true;
   const note = t => { $('#lx-note', el).textContent = t || ''; };
+  const V = i => text[i - 1];
+  const T = i => tim?.verses[i];
 
   function header() {
     $('#lx-range', el).textContent = from === to ? `VERSET ${from}` : `VERSETS ${from} À ${to}`;
@@ -124,150 +116,170 @@ export default async function listen(el, ctx, params) {
   }
 
   async function load() {
-    header(); stage.innerHTML = '<div class="spinner"></div>';
-    try { verses = await loadVerses(n, rec.qc); }
-    catch (e) { stage.innerHTML = '<p class="lx-note">Le texte n\'a pas pu être chargé. Vérifiez la connexion, puis réessayez.</p>'; return; }
-    note(rec.toure ? 'Avec Cheikh Touré, le texte suit la récitation verset par verset.' : 'Le texte suit la récitation mot à mot.');
-    if (!toureOk && localStorage.getItem('daara.listen.rec') === 'toure') note('La synchronisation avec Cheikh Touré arrive dès que sa récitation sera copiée sur le serveur. En attendant : Al-Husary.');
-    show(cur);
-  }
-
-  const V = i => verses[i - 1];
-  function wordsHTML(v, active) {
-    return v.words.map((w, k) => `<span class="lx-w" data-k="${k}"><span class="ar">${w.ar}</span>${showTr ? `<small>${esc(w.tr)}</small>` : ''}</span>`).join('')
-      + `<span class="lx-num ar">﴿${arabicDigits(v.n)}﴾</span>`;
-  }
-  function show(i) {
-    cur = i; const v = V(i); if (!v) return;
-    const nx = i < to ? V(i + 1) : null;
-    stage.innerHTML = `<div class="lx-v on ar" id="lx-cur">${wordsHTML(v)}</div>${nx ? `<div class="lx-v next ar">${wordsHTML(nx)}</div>` : ''}`;
-    $('#lx-fr', el).innerHTML = v.fr ? `« ${esc(v.fr)} »<small>Traduction : Muhammad Hamidullah · ${n}:${v.n}</small>` : '';
-    $('#lx-prog', el).style.width = `${((i - from) / Math.max(1, to - from + 1)) * 100}%`;
-    paint(0);
-  }
-
-  async function playVerse(i) {
-    const my = ++token; show(i); pitch = null; paint(0);
-    const v = V(i);
-    const url = rec.toure ? audioUrl('toure', n, i) : v.url;
-    if (!url) { toast('Audio indisponible pour ce verset.', 'bad'); return stop(); }
-    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; }
-    let src = url;
+    header(); stop(true); stage.innerHTML = '<div class="spinner"></div>'; pitch = null; tim = null; cur = 0;
     try {
-      const r = await fetch(url); if (!r.ok) throw new Error('audio');
-      const ab = await r.arrayBuffer(); if (my !== token) return;
-      blobUrl = URL.createObjectURL(new Blob([ab], { type: 'audio/mpeg' })); src = blobUrl;
-      try {
-        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-        const buf = await actx.decodeAudioData(ab.slice(0));
-        if (my === token) pitch = pitchTrack(buf);
-      } catch (e) { pitch = null; }
-    } catch (e) { src = url; }               // sans accès direct au fichier : pas de courbe, mais le son joue
-    if (my !== token || !playing) return;
-    audio.src = src;
-    audio.play().catch(() => { toast('Touchez ▶ pour lancer la récitation.', ''); stop(); });
-    loop();
+      [text, tim] = await Promise.all([loadText(n), loadTiming(n, rec)]);
+    } catch (e) {
+      stage.innerHTML = '<p class="lx-note">La récitation n\'a pas pu être chargée. Vérifiez la connexion, puis réessayez.</p>';
+      return;
+    }
+    if (!alive) return;
+    audio.src = tim.url;
+    note('');
+    loadPitch(n, rec).then(p => { if (alive) { pitch = p; if (!p) note('La mélodie de cette sourate est en cours de préparation : le texte suit déjà la voix mot à mot.'); paint(); } }).catch(() => {});
+    showVerse(from, true);
+    paint();
   }
-  function stop() { playing = false; audio.pause(); cancelAnimationFrame(raf); $('#lx-play', el).textContent = '▶'; }
-  function start() { playing = true; $('#lx-play', el).textContent = '⏸'; playVerse(cur); }
-  audio.onended = () => {
-    if (!playing) return;
-    if (cur < to) setTimeout(() => playing && playVerse(cur + 1), 450);
-    else if (repeat) setTimeout(() => playing && playVerse(from), 900);
-    else { stop(); $('#lx-prog', el).style.width = '100%'; }
-  };
 
-  function loop() {
+  /* ---------- Affichage du verset : arrivée en douceur, surligneur doré qui glisse de mot en mot ---------- */
+  const wordsHTML = v => v.words.map((w, k) => `<span class="lx-w" data-k="${k}"><span class="ar lx-a">${w.ar}</span>${showTr ? `<small>${esc(w.tr)}</small>` : ''}</span>`).join('')
+    + `<span class="lx-num ar">﴿${arabicDigits(v.n)}﴾</span>`;
+  function showVerse(i, instant = false) {
+    if (i === cur && !instant) return;
+    cur = i; wordIx = -1;
+    const v = V(i); if (!v) return;
+    const nx = i < to ? V(i + 1) : null;
+    stage.innerHTML = `<div class="lx-v on ar ${instant ? '' : 'enter'}" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${wordsHTML(v)}</div>${nx ? `<div class="lx-v next ar">${wordsHTML(nx)}</div>` : ''}`;
+    const fr = $('#lx-fr', el);
+    fr.classList.remove('in'); void fr.offsetWidth;
+    fr.innerHTML = v.fr ? `« ${esc(v.fr)} »<small>Traduction : Muhammad Hamidullah · ${n}:${v.n}</small>` : '';
+    fr.classList.add('in');
+  }
+  function moveHighlight(k, frac) {
+    const box = $('#lx-cur', el), hl = $('#lx-hl', el); if (!box || !hl) return;
+    const ws = box.querySelectorAll('.lx-w');
+    ws.forEach((w, j) => {
+      w.classList.toggle('past', j < k); w.classList.toggle('cur', j === k);
+      const a = w.firstElementChild;
+      if (j === k) a.style.setProperty('--p', `${Math.round(frac * 100)}%`); else a.style.removeProperty('--p');
+    });
+    const w = ws[k];
+    if (!w) { hl.style.opacity = 0; return; }
+    const r = w.getBoundingClientRect(), b = box.getBoundingClientRect();
+    hl.style.opacity = 1;
+    hl.style.transform = `translate(${r.left - b.left}px, ${r.top - b.top}px)`;
+    hl.style.width = `${r.width}px`; hl.style.height = `${r.height}px`;
+  }
+
+  /* ---------- Lecture continue : un seul fichier, le texte suit le temps ---------- */
+  const tStart = () => (T(from)?.from ?? 0) / 1000;
+  const tEnd = () => (T(to)?.to ?? audio.duration * 1000) / 1000;
+  function stop(silent = false) {
+    playing = false; audio.pause(); cancelAnimationFrame(raf);
+    const b = $('#lx-play', el); if (b) { b.textContent = '▶'; b.classList.remove('on'); }
+    if (!silent) paint();
+  }
+  async function start() {
+    if (!tim) return;
+    const t = audio.currentTime;
+    if (!(t >= tStart() && t < tEnd() - 0.05)) audio.currentTime = T(cur)?.from / 1000 || tStart();
+    playing = true; $('#lx-play', el).textContent = '⏸'; $('#lx-play', el).classList.add('on');
+    try { await audio.play(); } catch (e) { stop(); toast('Touchez ▶ pour lancer la récitation.'); return; }
+    tick();
+  }
+  function tick() {
     cancelAnimationFrame(raf);
-    const tick = () => {
-      const t = audio.currentTime * 1000, v = V(cur);
-      if (v) {
-        const ws = el.querySelectorAll('#lx-cur .lx-w');
-        let ix = -1;
-        if (!rec.toure) v.words.forEach((w, k) => { if (w.t && t >= w.t[0]) ix = k; });
-        ws.forEach((w, k) => {
-          w.classList.toggle('cur', !rec.toure && k === ix);
-          w.classList.toggle('past', rec.toure ? !audio.paused : k < ix);
-        });
-        const d = audio.duration || 1;
-        $('#lx-prog', el).style.width = `${((cur - from + Math.min(1, audio.currentTime / d)) / Math.max(1, to - from + 1)) * 100}%`;
-        paint(audio.currentTime);
+    const step = () => {
+      if (!playing) return;
+      const ms = audio.currentTime * 1000;
+      if (ms / 1000 >= tEnd()) {
+        if (repeat) { audio.currentTime = tStart(); showVerse(from); }
+        else { stop(); $('#lx-prog', el).style.width = '100%'; return; }
       }
-      if (playing) raf = requestAnimationFrame(tick);
+      let vi = cur;
+      for (let i = from; i <= to; i++) { const t = T(i); if (t && ms >= t.from && ms < t.to) { vi = i; break; } }
+      if (vi !== cur) showVerse(vi);
+      const t = T(cur), v = V(cur);
+      if (t && v) {
+        let k = -1, frac = 0;
+        v.words.forEach((w, j) => { const sg = t.seg[w.pos]; if (sg && ms >= sg[0]) { k = j; frac = Math.min(1, (ms - sg[0]) / Math.max(1, sg[1] - sg[0])); } });
+        wordIx = k; moveHighlight(k, frac);
+      }
+      const span = (tEnd() - tStart()) || 1;
+      $('#lx-prog', el).style.width = `${Math.max(0, Math.min(1, (ms / 1000 - tStart()) / span)) * 100}%`;
+      paint();
+      raf = requestAnimationFrame(step);
     };
-    raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(step);
   }
+  audio.addEventListener('ended', () => { if (playing && repeat) { audio.currentTime = tStart(); audio.play(); } else stop(); });
 
-  /* ---------- Courbe : passé en doré, à venir en gris, curseur au milieu ---------- */
-  function paint(time) {
+  /* ---------- Mélodie : fenêtre qui défile, passé en doré, à venir en gris, curseur au centre ---------- */
+  function paint() {
     const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-    if (!W) return;
-    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
-    g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, W, H);
-    const top = 14, bottom = H - 26, y = tn => bottom - ((tn + 0.6) / 5.4) * (bottom - top);
-    g2.font = '10px system-ui, sans-serif'; g2.textBaseline = 'middle';
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const now = tim ? audio.currentTime || tStart() : 0;
+    const top = 16, bottom = H - 28, lo = -1, hi = 5, y = tn => bottom - ((Math.max(lo, Math.min(hi, tn)) - lo) / (hi - lo)) * (bottom - top);
+    g.font = '10px system-ui, sans-serif'; g.textBaseline = 'middle';
     for (let tn = 0; tn <= 4; tn++) {
-      g2.strokeStyle = tn ? '#ffffff14' : '#e0a52666'; g2.setLineDash(tn ? [] : [4, 4]);
-      g2.beginPath(); g2.moveTo(0, y(tn)); g2.lineTo(W, y(tn)); g2.stroke();
-      g2.fillStyle = '#ffffff99'; g2.fillText(tn ? `+${tn} ton${tn > 1 ? 's' : ''}` : 'Note de base', 6, y(tn) - 7);
+      g.strokeStyle = tn ? '#ffffff12' : '#e0a52680'; g.setLineDash(tn ? [] : [5, 5]); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, y(tn)); g.lineTo(W, y(tn)); g.stroke();
+      g.fillStyle = tn ? '#ffffff80' : '#e0a526cc';
+      g.fillText(tn ? `+${tn} ton${tn > 1 ? 's' : ''}` : 'Note de base', 6, y(tn) - 7);
     }
-    g2.setLineDash([]);
-    const span = 6, cx = W * 0.5, px = s => cx + (s - time) * (W / span);
-    g2.strokeStyle = '#ffffff55'; g2.beginPath(); g2.moveTo(cx, top - 6); g2.lineTo(cx, bottom + 4); g2.stroke();
-    const v = V(cur);
-    if (v && !rec.toure) {
-      g2.fillStyle = '#ffffff80'; g2.textAlign = 'center';
-      v.words.forEach(w => { if (w.t) { const x = px(w.t[0] / 1000); if (x > 20 && x < W - 20) g2.fillText(w.tr, x, H - 10); } });
-      g2.textAlign = 'left';
-    }
-    if (!pitch) {
-      g2.fillStyle = '#ffffff66'; g2.textAlign = 'center';
-      g2.fillText(playing ? 'Mélodie de la voix…' : 'La mélodie de la voix s\'affiche pendant la récitation', W / 2, (top + bottom) / 2);
-      g2.textAlign = 'left'; return;
-    }
-    const draw = (past) => {
-      g2.beginPath(); let on = false;
-      pitch.tones.forEach((tn, i) => {
-        const s = i * pitch.step;
-        if ((past && s > time) || (!past && s < time - 0.02)) { on = false; return; }
-        const x = px(s); if (x < -10 || x > W + 10 || tn == null) { on = false; return; }
-        const pv = pitch.tones[i - 1];
-        if (on && pv != null && Math.abs(tn - pv) < 1.2) g2.lineTo(x, y(tn)); else { g2.moveTo(x, y(tn)); on = true; }
+    g.setLineDash([]);
+    const span = W < 500 ? 5 : 8, cx = W * 0.5, px = s => cx + (s - now) * (W / span);
+    const v = V(cur), t = T(cur);
+    if (v && t) {
+      g.textAlign = 'center';
+      v.words.forEach((w, j) => {
+        const sg = t.seg[w.pos]; if (!sg) return;
+        const x = px((sg[0] + sg[1]) / 2000); if (x < 24 || x > W - 24) return;
+        g.fillStyle = j === wordIx ? '#e0a526' : '#ffffff70'; g.font = j === wordIx ? '600 11px system-ui, sans-serif' : '11px system-ui, sans-serif';
+        g.fillText(w.tr, x, H - 11);
       });
-      g2.stroke();
-    };
-    g2.lineJoin = 'round'; g2.lineCap = 'round';
-    g2.strokeStyle = '#ffffff40'; g2.lineWidth = 1.5; draw(false);
-    g2.strokeStyle = '#e0a526'; g2.lineWidth = 4; g2.shadowColor = '#e0a526'; g2.shadowBlur = 10; draw(true); g2.shadowBlur = 0; g2.lineWidth = 1;
-    const fi = Math.round(time / pitch.step), tn = pitch.tones[fi] ?? pitch.tones[fi - 1];
-    if (tn != null && playing) {
-      g2.fillStyle = '#fff3c4'; g2.shadowColor = '#e0a526'; g2.shadowBlur = 16;
-      g2.beginPath(); g2.arc(cx, y(tn), 5, 0, Math.PI * 2); g2.fill(); g2.shadowBlur = 0;
+      g.textAlign = 'left'; g.font = '10px system-ui, sans-serif';
     }
+    g.strokeStyle = '#ffffff40'; g.beginPath(); g.moveTo(cx, top - 8); g.lineTo(cx, bottom + 6); g.stroke();
+    if (!pitch) return;
+    const st = pitch.step, a = Math.max(0, Math.floor((now - span / 2 - 0.5) / st)), b = Math.min(pitch.t.length, Math.ceil((now + span / 2 + 0.5) / st));
+    const curve = (past) => {
+      g.beginPath(); let on = false, prev = null;
+      for (let i = a; i < b; i++) {
+        const s = i * st, raw = pitch.t[i];
+        if ((past && s > now) || (!past && s < now - st)) { on = false; prev = null; continue; }
+        if (raw == null) { on = false; prev = null; continue; }
+        const tn = raw / 20, x = px(s), yy = y(tn);
+        if (on && prev != null && Math.abs(tn - prev) < 1.5) g.lineTo(x, yy); else { g.moveTo(x, yy); on = true; }
+        prev = tn;
+      }
+      g.stroke();
+    };
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.strokeStyle = '#ffffff38'; g.lineWidth = 1.6; curve(false);
+    g.strokeStyle = '#e0a526'; g.lineWidth = 3.5; g.shadowColor = '#e0a526'; g.shadowBlur = 12; curve(true); g.shadowBlur = 0; g.lineWidth = 1;
+    const fi = Math.round(now / st), here = pitch.t[fi] ?? pitch.t[fi - 1] ?? pitch.t[fi - 2];
+    const glow = $('#lx-glow', el);
+    if (here != null) {
+      g.fillStyle = '#fff3c4'; g.shadowColor = '#e0a526'; g.shadowBlur = 18;
+      g.beginPath(); g.arc(cx, y(here / 20), 5.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+      if (glow) glow.style.opacity = playing ? String(0.35 + Math.max(0, Math.min(1, here / 20 / 4)) * 0.45) : '0.25';
+    } else if (glow) glow.style.opacity = '0.2';
   }
 
   // ---------- Commandes ----------
+  const seekVerse = i => { i = Math.max(from, Math.min(to, i)); showVerse(i, true); if (T(i)) audio.currentTime = T(i).from / 1000; paint(); };
   $('#lx-back', el).onclick = () => (history.length > 1 ? history.back() : ctx.go(''));
   $('#lx-play', el).onclick = () => (playing ? stop() : start());
-  $('#lx-prev', el).onclick = () => { const i = Math.max(from, cur - 1); playing ? playVerse(i) : show(i); };
-  $('#lx-next', el).onclick = () => { const i = Math.min(to, cur + 1); playing ? playVerse(i) : show(i); };
-  $('#lx-rec', el).onchange = e => { stop(); rec = LREC.find(r => r.id === e.target.value); try { localStorage.setItem('daara.listen.rec', rec.id); } catch (x) { /* */ } load(); };
+  $('#lx-prev', el).onclick = () => seekVerse(cur - 1);
+  $('#lx-next', el).onclick = () => seekVerse(cur + 1);
+  $('#lx-sur', el).onchange = e => { location.hash = `#/ecoute/${e.target.value}`; };
+  $('#lx-rec', el).onchange = e => { rec = LREC.find(r => r.id === e.target.value); try { localStorage.setItem('daara.listen.rec', rec.id); } catch (x) { /* */ } load(); };
   const setRange = () => {
     from = +$('#lx-from', el).value; to = Math.max(from, +$('#lx-to', el).value); $('#lx-to', el).value = to;
-    stop(); cur = from;
-    toureOk = rangeOk(from, to);
-    const o = el.querySelector('#lx-rec option[value="toure"]'); o.disabled = !toureOk; o.textContent = LREC[0].label + (toureOk ? '' : ' (bientôt)');
-    if (rec.toure && !toureOk) { rec = LREC[1]; $('#lx-rec', el).value = rec.id; load(); return history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`); }
-    header(); show(cur);
+    stop(true); header(); showVerse(from, true); if (T(from)) audio.currentTime = T(from).from / 1000; paint();
     history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`); remember();
   };
   $('#lx-from', el).onchange = setRange; $('#lx-to', el).onchange = setRange;
-  $('#lx-sur', el).onchange = e => { location.hash = `#/ecoute/${e.target.value}`; };
-  $('#lx-trc', el).onchange = e => { showTr = e.target.checked; try { localStorage.setItem('daara.listen.tr', showTr ? '1' : '0'); } catch (x) { /* */ } show(cur); };
+  $('#lx-trc', el).onchange = e => { showTr = e.target.checked; try { localStorage.setItem('daara.listen.tr', showTr ? '1' : '0'); } catch (x) { /* */ } const c = cur; cur = 0; showVerse(c, true); };
   $('#lx-rep', el).onchange = e => { repeat = e.target.checked; };
-  const onResize = () => paint(audio.currentTime || 0);
+  const onResize = () => { if (wordIx >= 0) moveHighlight(wordIx, 0); paint(); };
   window.addEventListener('resize', onResize);
+  const onKey = e => { if (e.code === 'Space' && !/SELECT|INPUT/.test(e.target.tagName)) { e.preventDefault(); playing ? stop() : start(); } };
+  window.addEventListener('keydown', onKey);
 
   await load();
-  return () => { token++; stop(); window.removeEventListener('resize', onResize); if (blobUrl) URL.revokeObjectURL(blobUrl); try { actx?.close(); } catch (e) { /* */ } };
+  return () => { alive = false; stop(true); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
 }

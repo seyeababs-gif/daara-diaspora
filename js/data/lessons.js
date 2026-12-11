@@ -58,25 +58,100 @@ function letterQuiz(chars) {
 }
 
 /* ---------- Cours de lecture ---------- */
+// Progression d'un professeur de qaïda (nourania / baghdadiya), pensée pour un francophone :
+// 1. les lettres par familles de formes, puis les sons qui n'existent pas en français ;
+// 2. les voyelles dans l'ordre où on les rencontre (courtes, tanwīn, longues, douces, soukoun, chadda) ;
+// 3. les signes propres au Mushaf ; 4. lire de vraies sourates.
+// Chaque mot d'exemple est un mot du Coran [sourate, verset, mot] : on l'entend récité par un vrai
+// récitateur (audio mot à mot). Les exercices mêlent : reconnaître, écouter puis choisir, lire à voix haute.
+
+// Un mot du Coran par lettre, qui commence par cette lettre.
+const LETTER_WORD = {
+  'ا': [112, 1, 'أَحَدٌ', 'aḥadoun'], 'ب': [1, 1, 'بِسْمِ', 'bismi'], 'ت': [111, 1, 'تَبَّتْ', 'tabbat'], 'ث': [102, 4, 'ثُمَّ', 'thoumma'],
+  'ج': [110, 1, 'جَآءَ', 'djâ\'a'], 'ح': [113, 5, 'حَاسِدٍ', 'ḥâsidin'], 'خ': [113, 2, 'خَلَقَ', 'khalaqa'], 'د': [109, 6, 'دِينُكُمْ', 'dînoukoum'],
+  'ذ': [99, 7, 'ذَرَّةٍ', 'dharratin'], 'ر': [1, 2, 'رَبِّ', 'rabbi'], 'ز': [102, 2, 'زُرْتُمُ', 'zourtoumou'], 'س': [102, 3, 'سَوْفَ', 'sawfa'],
+  'ش': [113, 2, 'شَرِّ', 'charri'], 'ص': [1, 7, 'صِرَٰطَ', 'ṣirâṭa'], 'ض': [93, 7, 'ضَآلًّا', 'ḍâllan'], 'ط': [105, 3, 'طَيْرًا', 'ṭayran'],
+  'ظ': [94, 3, 'ظَهْرَكَ', 'ẓahraka'], 'ع': [1, 7, 'عَلَيْهِمْ', 'ʿalayhim'], 'غ': [1, 7, 'غَيْرِ', 'ghayri'], 'ف': [108, 2, 'فَصَلِّ', 'faṣalli'],
+  'ق': [112, 1, 'قُلْ', 'qoul'], 'ك': [112, 4, 'كُفُوًا', 'koufouwan'], 'ل': [112, 3, 'لَمْ', 'lam'], 'م': [1, 4, 'مَٰلِكِ', 'mâliki'],
+  'ن': [110, 1, 'نَصْرُ', 'naṣrou'], 'ه': [112, 1, 'هُوَ', 'houwa'], 'و': [112, 3, 'وَلَمْ', 'walam'], 'ي': [112, 3, 'يَلِدْ', 'yalid']
+};
+// Où naît le son (makhraj), dit simplement.
+const ZONE = {
+  'ء': 'gorge', 'ه': 'gorge', 'ع': 'gorge', 'ح': 'gorge', 'غ': 'gorge', 'خ': 'gorge',
+  'ق': 'fond de la langue', 'ك': 'fond de la langue', 'ج': 'milieu de la langue', 'ش': 'milieu de la langue', 'ي': 'milieu de la langue',
+  'ب': 'lèvres', 'م': 'lèvres', 'و': 'lèvres', 'ف': 'lèvre et dents'
+};
+// Lettres « lourdes » (isti'lā') : prononcées avec l'arrière de la langue relevé, son grave.
+const HEAVY = new Set(['خ', 'ص', 'ض', 'غ', 'ط', 'ق', 'ظ']);
+
+/** Mot du Coran utilisé comme exemple : [sourate, verset, texte, translittération]. */
+const W = (s, a, ar, tr, fr) => ({ s, a, ar, tr, fr });
+
 const letterLesson = (id, title, chars, extra = '') => ({
-  id, course: 'lecture', unit: 'Les lettres', title,
-  intro: `Découvrez ${chars.length} lettres : leur nom, leur son et comment les prononcer. ${extra}`.trim(),
-  cards: chars.map(c => ({ big: c, title: `${L[c].name} · « ${L[c].tr} »`, text: L[c].how, speak: c + FATHA })),
+  id, course: 'lecture', unit: '1 · Les lettres', title,
+  intro: `${chars.length} lettres : leur nom, leur son, et un mot du Coran pour l'entendre. ${extra}`.trim(),
+  cards: chars.map(c => {
+    const [s, a, ar, tr] = LETTER_WORD[c];
+    const tips = [L[c].how, ZONE[c] ? `Le son naît : ${ZONE[c]}.` : '', HEAVY.has(c) ? 'Lettre lourde : son grave, bouche arrondie.' : ''].filter(Boolean).join(' ');
+    return { big: c, title: `${L[c].name} · « ${L[c].tr} »`, text: tips, w: W(s, a, ar, tr), example: true, la: c, speak: c + FATHA };
+  }),
   quiz: letterQuiz(chars)
 });
 
-const vowelSyllables = mark => SIMPLE.slice(0, 8).map(([c, tr]) => ({ ar: c + mark, tr }));
+// Dans les paires, l'alif d'« aḥad » porte une hamza : c'est elle que l'on oppose au ʿayn.
+const pname = c => c === 'ا' ? 'Hamza' : L[c].name;
+/** Paire de sons à ne pas confondre : une carte avec deux mots à écouter. */
+const pair = (a, b, text) => ({
+  big: `${a === 'ا' ? 'ء' : a}  ·  ${b}`, title: `${pname(a)} ou ${pname(b)}`, text,
+  pair: [a, b].map(c => ({ ...W(...LETTER_WORD[c]), la: c === 'ا' ? 'ء' : c }))
+});
 
 export const READING = [
   letterLesson('lec-1', 'Alif, Bā, Tā, Thā', ['ا', 'ب', 'ت', 'ث'], 'Bā, Tā et Thā ont la même forme : seuls les points changent.'),
   letterLesson('lec-2', 'Jīm, Ḥā, Khā', ['ج', 'ح', 'خ'], 'Même forme, points différents : un point dessous, aucun point, un point dessus.'),
   letterLesson('lec-3', 'Dāl, Dhāl, Rā, Zāy', ['د', 'ذ', 'ر', 'ز'], 'Ces quatre lettres ne s\'attachent jamais à la lettre qui suit.'),
-  letterLesson('lec-4', 'Sīn, Shīn, Ṣād, Ḍād', ['س', 'ش', 'ص', 'ض']),
+  letterLesson('lec-4', 'Sīn, Shīn, Ṣād, Ḍād', ['س', 'ش', 'ص', 'ض'], 'Ṣād et Ḍād sont des lettres lourdes.'),
   letterLesson('lec-5', 'Ṭā, Ẓā, ʿAyn, Ghayn', ['ط', 'ظ', 'ع', 'غ']),
   letterLesson('lec-6', 'Fā, Qāf, Kāf, Lām', ['ف', 'ق', 'ك', 'ل'], 'Fā a un point, Qāf en a deux.'),
   letterLesson('lec-7', 'Mīm, Nūn, Hā, Wāw, Yā', ['م', 'ن', 'ه', 'و', 'ي']),
   {
-    id: 'lec-8', course: 'lecture', unit: 'Les lettres', title: 'Les formes attachées',
+    id: 'lec-16', course: 'lecture', unit: '1 · Les lettres', title: 'La hamza, la tā marbūṭa et lām-alif',
+    intro: 'Trois formes que l\'on voit partout dans le Coran. La hamza (ء) est un petit coup de glotte, comme entre les deux « a » de « Ah ! Ah ! ». Elle se pose seule ou sur un support : alif, wāw ou yā sans points.',
+    cards: [
+      { big: 'ء  أ  إ', title: 'La hamza', text: 'Seule (ء), sur l\'alif (أ, avec voyelle « a » ou « ou ») ou sous l\'alif (إ, voyelle « i »). Le son est toujours le même petit arrêt de la gorge.', w: W(110, 1, 'إِذَا', 'idhâ', 'quand') },
+      { big: 'ؤ  ئ', title: 'Hamza sur wāw ou sur yā', text: 'Le wāw ou le yā ne sont alors qu\'un support : on ne lit que la hamza. Le yā support perd ses points.', w: W(99, 4, 'يَوْمَئِذٍ', 'yawma\'idhin', 'ce jour-là') },
+      { big: 'ة', title: 'La tā marbūṭa', text: 'Un hā fermé avec deux points, toujours en fin de mot. On la lit « t » en enchaînant, et « h » quand on s\'arrête.', w: W(101, 1, 'ٱلْقَارِعَةُ', 'al-qâriʿah', 'le Fracas') },
+      { big: 'لَا', title: 'Lām-alif : « lâ »', text: 'Le lām suivi d\'un alif s\'écrit d\'un seul trait, en forme de V. C\'est le mot « non » très fréquent.', w: W(109, 2, 'لَآ', 'lâ', 'non') }
+    ],
+    quiz: () => shuffle([
+      mcq('<span class="glyph">ة</span><span class="q">Comment se lit cette lettre quand on s\'arrête ?</span>', '« h »', ['« t »', '« a »', 'Elle ne se lit pas']),
+      mcq('<span class="glyph">أ</span><span class="q">Que lit-on ici ?</span>', 'Une hamza (petit arrêt)', ['Un alif long « â »', 'Un ʿayn', 'Rien']),
+      mcq('<span class="glyph">لَا</span><span class="q">Comment se lit ce mot ?</span>', 'lâ', ['la', 'al', 'li']),
+      mcq('<span class="glyph">ئ</span><span class="q">Ce yā sans points porte…</span>', 'une hamza', ['une voyelle longue', 'une chadda', 'rien']),
+      mcq('<span class="glyph">إِ</span><span class="q">Quelle voyelle ?</span>', 'i', ['a', 'ou', 'â'])
+    ])
+  },
+  {
+    id: 'lec-17', course: 'lecture', unit: '1 · Les lettres', title: 'Les sons à ne pas confondre',
+    intro: 'Pour un francophone, la vraie difficulté est là : ces paires se ressemblent à l\'oreille, mais changer l\'une pour l\'autre change le sens du mot. Écoutez chaque paire plusieurs fois et répétez.',
+    cards: [
+      pair('ه', 'ح', 'Hā : un souffle léger, comme pour embuer une vitre. Ḥā : un souffle fort qui frotte au milieu de la gorge.'),
+      pair('ا', 'ع', 'La hamza est un simple arrêt. Le ʿayn serre le milieu de la gorge, comme un « a » étranglé.'),
+      pair('ك', 'ق', 'Kāf : un « k » français. Qāf : beaucoup plus au fond, contre la luette, son grave.'),
+      pair('س', 'ص', 'Sīn : un « s » clair. Ṣād : la langue se creuse, le son devient grave et plein.'),
+      pair('ت', 'ط', 'Tā : un « t » léger. Ṭā : un « t » lourd, bouche arrondie.'),
+      pair('د', 'ض', 'Dāl : un « d » français. Ḍād : le bord de la langue appuie sur les molaires, son lourd.'),
+      pair('ذ', 'ظ', 'Dhāl : « th » de l\'anglais « this ». Ẓā : le même, mais lourd. Ne les lisez jamais « z ».'),
+      pair('خ', 'غ', 'Khā : un raclement sans voix, comme la « jota ». Ghayn : avec la voix, comme le « r » parisien.')
+    ],
+    pairQuiz: true,
+    quiz: () => shuffle([['ه', 'ح'], ['ا', 'ع'], ['ك', 'ق'], ['س', 'ص'], ['ت', 'ط'], ['د', 'ض'], ['ذ', 'ظ'], ['خ', 'غ']].flatMap(([a, b]) => [
+      mcq(`<span class="glyph">${b}</span><span class="q">Quelle lettre est-ce ?</span>`, pname(b), [pname(a)]),
+      mcq(`<span class="q">Touchez la lettre <b>${pname(a)}</b></span>`, a === 'ا' ? 'ء' : a, [b], { arabic: true })
+    ])).slice(0, 8)
+  },
+  {
+    id: 'lec-8', course: 'lecture', unit: '1 · Les lettres', title: 'Les formes attachées',
     intro: 'Dans un mot, les lettres s\'attachent entre elles et changent un peu de forme : au début, au milieu et à la fin du mot. Six lettres (ا د ذ ر ز و) ne s\'attachent jamais à la suivante.',
     cards: ['ب', 'ج', 'س', 'ع', 'ه', 'م', 'ي', 'ر'].map(c => ({
       big: NON_JOINING.has(c) ? `${c}  ${TAT}${c}` : `${c}${TAT}  ${TAT}${c}${TAT}  ${TAT}${c}`,
@@ -86,78 +161,150 @@ export const READING = [
       mcq(`<span class="glyph">${TAT}${c}${TAT}</span><span class="q">Quelle lettre est au milieu de ce mot ?</span>`, c, pick(['ب', 'ج', 'س', 'ع', 'ه', 'م', 'ي', 'ف', 'ق', 'ك', 'ل', 'ن'], 3, [c]), { arabic: true }))).slice(0, 8)
   },
   {
-    id: 'lec-9', course: 'lecture', unit: 'Les voyelles', title: 'Fatḥa, kasra, ḍamma',
-    intro: 'Les voyelles courtes sont de petits signes. La fatḥa (trait au-dessus) donne « a », la kasra (trait en dessous) donne « i », la ḍamma (petit wāw au-dessus) donne « ou ».',
+    id: 'lec-9', course: 'lecture', unit: '2 · Les voyelles', title: 'Fatḥa, kasra, ḍamma',
+    intro: 'Les voyelles courtes sont de petits signes. La fatḥa (trait au-dessus) donne « a », la kasra (trait en dessous) donne « i », la ḍamma (petit wāw au-dessus) donne « ou ». On lit syllabe par syllabe, de droite à gauche.',
     cards: [
       { big: 'بَ', title: 'Fatḥa : « ba »', text: 'Petit trait au-dessus de la lettre.', speak: 'بَ' },
       { big: 'بِ', title: 'Kasra : « bi »', text: 'Petit trait sous la lettre.', speak: 'بِ' },
       { big: 'بُ', title: 'Ḍamma : « bou »', text: 'Petit wāw au-dessus de la lettre.', speak: 'بُ' },
-      { big: 'كَتَبَ', title: '« ka-ta-ba »', text: 'Trois lettres, trois fatḥa : on lit syllabe par syllabe, de droite à gauche.', speak: 'كَتَبَ' }
+      { big: 'خَلَقَ', title: '« kha-la-qa »', text: 'Trois lettres, trois fatḥa : « il a créé ».', w: W(113, 2, 'خَلَقَ', 'khalaqa', 'il a créé') },
+      { big: 'هُوَ', title: '« hou-wa »', text: 'Une ḍamma puis une fatḥa : « Lui ».', w: W(112, 1, 'هُوَ', 'houwa', 'Lui') }
     ],
-    quiz: () => shuffle(SIMPLE.flatMap(([c, tr]) => [[FATHA, 'a'], [KASRA, 'i'], [DAMMA, 'ou']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 10)
+    quiz: () => shuffle(SIMPLE.flatMap(([c, tr]) => [[FATHA, 'a'], [KASRA, 'i'], [DAMMA, 'ou']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
       .map(({ c, tr, m, v }) => mcq(`<span class="glyph">${c}${m}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, ['a', 'i', 'ou'].filter(x => x !== v).map(x => tr + x).concat([pick(SIMPLE.filter(x => x[0] !== c), 1)[0][1] + v])))
   },
   {
-    id: 'lec-10', course: 'lecture', unit: 'Les voyelles', title: 'Le soukoun',
-    intro: 'Le soukoun est un petit rond au-dessus de la lettre : la lettre se prononce sans voyelle et se colle à la syllabe d\'avant.',
-    cards: [
-      { big: 'أَبْ', title: '« ab »', text: 'Le bā porte un soukoun : il ferme la syllabe.', speak: 'أَبْ' },
-      { big: 'مِنْ', title: '« min »', text: 'Mot très fréquent dans le Coran (« de, parmi »).', speak: 'مِنْ' },
-      { big: 'قُلْ', title: '« qoul »', text: '« Dis ! », premier mot de plusieurs sourates courtes.', speak: 'قُلْ' },
-      { big: 'لَمْ', title: '« lam »', text: 'Comme dans « lam yalid » (Al-Ikhlas).', speak: 'لَمْ' }
-    ],
-    quiz: () => shuffle([['مِنْ', 'min', ['mina', 'man', 'moun']], ['قُلْ', 'qoul', ['qala', 'qil', 'qoula']], ['لَمْ', 'lam', ['lama', 'loum', 'lim']], ['عَنْ', "'an", ["'ana", "'in", "'oun"]], ['هُمْ', 'houm', ['houma', 'him', 'ham']], ['قَدْ', 'qad', ['qada', 'qid', 'qoud']]]
-      .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
-  },
-  {
-    id: 'lec-11', course: 'lecture', unit: 'Les voyelles', title: 'La chadda',
-    intro: 'La chadda (petit « w » au-dessus) double la lettre : on la prononce deux fois, la première sans voyelle, la seconde avec.',
-    cards: [
-      { big: 'رَبِّ', title: '« rab-bi »', text: 'Le bā est doublé : « rab » puis « bi ». (Al-Fatiha, verset 2)', speak: 'رَبِّ' },
-      { big: 'إِنَّ', title: '« in-na »', text: 'Le nūn est doublé et se prononce avec une résonance du nez.', speak: 'إِنَّ' },
-      { big: 'ثُمَّ', title: '« thoum-ma »', text: '« Ensuite ». Le mīm est doublé.', speak: 'ثُمَّ' }
-    ],
-    quiz: () => shuffle([['رَبِّ', 'rabbi', ['rabi', 'raba', 'roubbi']], ['إِنَّ', 'inna', ['ina', 'anna', 'inni']], ['ثُمَّ', 'thoumma', ['thouma', 'thamma', 'thoummi']], ['كُلُّ', 'koullou', ['koulou', 'kalla', 'killi']], ['حَقَّ', 'ḥaqqa', ['ḥaqa', 'ḥouqqa', 'ḥiqqa']]]
-      .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
-  },
-  {
-    id: 'lec-12', course: 'lecture', unit: 'Les voyelles', title: 'Le tanwīn',
+    id: 'lec-12', course: 'lecture', unit: '2 · Les voyelles', title: 'Le tanwīn',
     intro: 'Le tanwīn est une voyelle doublée en fin de mot : elle ajoute un son « n ». Deux fatḥa donnent « an », deux kasra « in », deux ḍamma « oun ».',
     cards: [
-      { big: 'أَحَدٌ', title: '« a-ḥa-doun »', text: 'Deux ḍamma sur le dāl. (Al-Ikhlas, verset 1)', speak: 'أَحَدٌ' },
-      { big: 'كِتَابًا', title: '« ki-tâ-ban »', text: 'Deux fatḥa : le tanwīn « an » s\'écrit souvent avec un alif.', speak: 'كِتَابًا' },
-      { big: 'بِحِجَارَةٍ', title: '« bi-ḥi-djâ-ra-tin »', text: 'Deux kasra sous la dernière lettre. (Al-Fil, verset 4)', speak: 'بِحِجَارَةٍ' }
+      { big: 'أَحَدٌ', title: '« a-ḥa-doun »', text: 'Deux ḍamma sur le dāl. (Al-Ikhlas, verset 1)', w: W(112, 1, 'أَحَدٌ', 'aḥadoun', 'Unique') },
+      { big: 'طَيْرًا', title: '« ṭay-ran »', text: 'Deux fatḥa : le tanwīn « an » s\'écrit avec un alif qui ne se prononce pas.', w: W(105, 3, 'طَيْرًا', 'ṭayran', 'des oiseaux') },
+      { big: 'حَاسِدٍ', title: '« ḥâ-si-din »', text: 'Deux kasra sous la dernière lettre. (Al-Falaq, verset 5)', w: W(113, 5, 'حَاسِدٍ', 'ḥâsidin', 'un envieux') }
     ],
     quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [[TANWIN_F, 'an'], [TANWIN_K, 'in'], [TANWIN_D, 'oun']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
       .map(({ c, tr, m, v }) => mcq(`<span class="glyph">${c}${m}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, ['an', 'in', 'oun'].filter(x => x !== v).map(x => tr + x).concat([tr + v.slice(0, -1)])))
   },
   {
-    id: 'lec-13', course: 'lecture', unit: 'Les voyelles', title: 'Les voyelles longues',
-    intro: 'Une voyelle suivie de sa lettre longue s\'allonge sur deux temps : fatḥa + alif = « â », kasra + yā = « î », ḍamma + wāw = « oû ».',
+    id: 'lec-13', course: 'lecture', unit: '2 · Les voyelles', title: 'Les voyelles longues',
+    intro: 'Une voyelle suivie de sa lettre longue s\'allonge sur deux temps : fatḥa + alif = « â », kasra + yā = « î », ḍamma + wāw = « oû ». Deux temps, c\'est le temps de plier deux doigts.',
     cards: [
       { big: 'بَا', title: '« bâ »', text: 'Fatḥa suivie d\'un alif.', speak: 'بَا' },
       { big: 'بِي', title: '« bî »', text: 'Kasra suivie d\'un yā sans voyelle.', speak: 'بِي' },
       { big: 'بُو', title: '« boû »', text: 'Ḍamma suivie d\'un wāw sans voyelle.', speak: 'بُو' },
-      { big: 'نُورٌ', title: '« noû-roun »', text: '« Lumière ».', speak: 'نُورٌ' }
+      { big: 'دِينُكُمْ', title: '« dî-nou-koum »', text: 'Le « î » est long : kasra + yā.', w: W(109, 6, 'دِينُكُمْ', 'dînoukoum', 'votre religion') },
+      { big: 'تَعْلَمُونَ', title: '« taʿ-la-moû-na »', text: 'Le « oû » est long : ḍamma + wāw.', w: W(102, 3, 'تَعْلَمُونَ', 'taʿlamoûna', 'vous saurez') }
     ],
     quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [['ا', FATHA, 'â', 'a'], ['ي', KASRA, 'î', 'i'], ['و', DAMMA, 'oû', 'ou']].map(([ln, m, v, s]) => ({ c, tr, ln, m, v, s })))).slice(0, 8)
       .map(({ c, tr, ln, m, v, s }) => mcq(`<span class="glyph">${c}${m}${ln}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, [tr + s, ...['â', 'î', 'oû'].filter(x => x !== v).map(x => tr + x)]))
   },
   {
-    id: 'lec-14', course: 'lecture', unit: 'Lire le Coran', title: 'Les mots d\'Al-Fatiha',
-    intro: 'Vous savez maintenant lire tous les signes. Lisez les mots d\'Al-Fatiha, la sourate que l\'on récite dans chaque prière.',
+    id: 'lec-18', course: 'lecture', unit: '2 · Les voyelles', title: 'Les lettres douces : « aw » et « ay »',
+    intro: 'Un wāw ou un yā sans voyelle, après une fatḥa, ne s\'allonge pas : il glisse. Fatḥa + wāw donne « aw » (comme « ciao »), fatḥa + yā donne « ay » (comme « ail »).',
     cards: [
-      ['بِسْمِ', 'bismi', 'Au nom'], ['ٱللَّهِ', 'llâhi', 'd\'Allah'], ['ٱلرَّحْمَٰنِ', 'ar-raḥmâni', 'le Tout-Miséricordieux'], ['ٱلرَّحِيمِ', 'ar-raḥîm', 'le Très-Miséricordieux'],
-      ['ٱلْحَمْدُ', 'al-ḥamdou', 'la louange'], ['رَبِّ', 'rabbi', 'Seigneur'], ['ٱلْعَٰلَمِينَ', 'al-ʿâlamîn', 'des mondes'], ['مَٰلِكِ', 'mâliki', 'Maître'],
-      ['يَوْمِ', 'yawmi', 'du Jour'], ['ٱلدِّينِ', 'ad-dîn', 'de la Rétribution']
-    ].map(([ar, tr, fr]) => ({ big: ar, title: `« ${tr} »`, text: `Sens : ${fr}. Le petit alif au-dessus (ٰ) se lit comme un « â » long ; l'alif avec un petit ṣād (ٱ) ne se prononce pas quand on enchaîne.` })),
-    quiz: () => shuffle([['بِسْمِ', 'bismi'], ['ٱلْحَمْدُ', 'al-ḥamdou'], ['رَبِّ', 'rabbi'], ['ٱلْعَٰلَمِينَ', 'al-ʿâlamîn'], ['مَٰلِكِ', 'mâliki'], ['يَوْمِ', 'yawmi'], ['ٱلدِّينِ', 'ad-dîn'], ['ٱلرَّحِيمِ', 'ar-raḥîm']]
-      .map(([ar, tr], i, all) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, tr, pick(all.map(x => x[1]), 3, [tr]))))
+      { big: 'يَوْمِ', title: '« yaw-mi »', text: 'Fatḥa + wāw sans voyelle : « aw ». (Al-Fatiha)', w: W(1, 4, 'يَوْمِ', 'yawmi', 'du Jour') },
+      { big: 'سَوْفَ', title: '« saw-fa »', text: '« Bientôt ».', w: W(102, 3, 'سَوْفَ', 'sawfa', 'bientôt') },
+      { big: 'عَلَيْهِمْ', title: '« ʿa-lay-him »', text: 'Fatḥa + yā sans voyelle : « ay ».', w: W(1, 7, 'عَلَيْهِمْ', 'ʿalayhim', 'sur eux') },
+      { big: 'قُرَيْشٍ', title: '« qou-ray-chin »', text: 'La tribu de Quraych.', w: W(106, 1, 'قُرَيْشٍ', 'qourayshin', 'Quraych') }
+    ],
+    quiz: () => shuffle([['يَوْمِ', 'yawmi', ['yoûmi', 'yâmi', 'yamî']], ['سَوْفَ', 'sawfa', ['soûfa', 'sâfa', 'safa']], ['عَلَيْهِمْ', 'ʿalayhim', ['ʿalîhim', 'ʿalâhim', 'ʿalihim']], ['خَيْرٌ', 'khayroun', ['khîroun', 'khâroun', 'kharoun']], ['بَيْتِ', 'bayti', ['bîti', 'bâti', 'bouti']]]
+      .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
   },
   {
-    id: 'lec-15', course: 'lecture', unit: 'Lire le Coran', title: 'Lire Al-Fatiha en entier',
-    intro: 'Dernière étape : lisez Al-Fatiha verset par verset. Écoutez d\'abord le récitateur en mode enseignant, puis lisez à voix haute.',
-    read: { surah: 1 },
+    id: 'lec-10', course: 'lecture', unit: '2 · Les voyelles', title: 'Le soukoun',
+    intro: 'Le soukoun est un petit rond au-dessus de la lettre : la lettre se prononce sans voyelle et ferme la syllabe d\'avant.',
+    cards: [
+      { big: 'قُلْ', title: '« qoul »', text: '« Dis ! », premier mot de plusieurs sourates courtes.', w: W(112, 1, 'قُلْ', 'qoul', 'dis') },
+      { big: 'لَمْ', title: '« lam »', text: 'Comme dans « lam yalid » (Al-Ikhlas).', w: W(112, 3, 'لَمْ', 'lam', 'ne… pas') },
+      { big: 'يَلِدْ', title: '« ya-lid »', text: 'Le dāl porte le soukoun.', w: W(112, 3, 'يَلِدْ', 'yalid', 'il n\'a pas engendré') },
+      { big: 'تَبَّتْ', title: '« tab-bat »', text: 'Soukoun sur le dernier tā.', w: W(111, 1, 'تَبَّتْ', 'tabbat', 'qu\'elles périssent') }
+    ],
+    quiz: () => shuffle([['مِنْ', 'min', ['mina', 'man', 'moun']], ['قُلْ', 'qoul', ['qala', 'qil', 'qoula']], ['لَمْ', 'lam', ['lama', 'loum', 'lim']], ['عَنْ', "ʿan", ["ʿana", "ʿin", "ʿoun"]], ['هُمْ', 'houm', ['houma', 'him', 'ham']], ['قَدْ', 'qad', ['qada', 'qid', 'qoud']]]
+      .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
+  },
+  {
+    id: 'lec-11', course: 'lecture', unit: '2 · Les voyelles', title: 'La chadda',
+    intro: 'La chadda (petit « w » au-dessus) double la lettre : on la prononce deux fois, la première sans voyelle, la seconde avec. Sur le nūn et le mīm, on tient en plus une résonance du nez (ghunna).',
+    cards: [
+      { big: 'رَبِّ', title: '« rab-bi »', text: 'Le bā est doublé : « rab » puis « bi ». (Al-Fatiha, verset 2)', w: W(1, 2, 'رَبِّ', 'rabbi', 'Seigneur') },
+      { big: 'ثُمَّ', title: '« thoum-ma »', text: '« Ensuite ». Le mīm est doublé, avec la résonance du nez.', w: W(102, 4, 'ثُمَّ', 'thoumma', 'ensuite') },
+      { big: 'شَرِّ', title: '« char-ri »', text: 'Le rā est doublé.', w: W(113, 2, 'شَرِّ', 'charri', 'le mal') },
+      { big: 'فَصَلِّ', title: '« fa-ṣal-li »', text: 'Le lām est doublé : « prie ».', w: W(108, 2, 'فَصَلِّ', 'faṣalli', 'prie donc') }
+    ],
+    quiz: () => shuffle([['رَبِّ', 'rabbi', ['rabi', 'raba', 'roubbi']], ['إِنَّ', 'inna', ['ina', 'anna', 'inni']], ['ثُمَّ', 'thoumma', ['thouma', 'thamma', 'thoummi']], ['كُلُّ', 'koullou', ['koulou', 'kalla', 'killi']], ['شَرِّ', 'charri', ['chari', 'charra', 'chourri']]]
+      .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
+  },
+  {
+    id: 'lec-19', course: 'lecture', unit: '3 · Les signes du Mushaf', title: 'L\'alif de liaison et l\'article « al »',
+    intro: 'L\'alif avec un petit ṣād (ٱ) ne se prononce que si l\'on commence par lui. Au milieu d\'une phrase, on le saute et on enchaîne. Devant les lettres « solaires », le lām de « al » se tait et la lettre suivante est doublée.',
+    cards: [
+      { big: 'ٱلْحَمْدُ', title: 'Au début : « al-ḥamdou »', text: 'On commence par ce mot : l\'alif se lit « a ».', w: W(1, 2, 'ٱلْحَمْدُ', 'al-ḥamdou', 'la louange') },
+      { big: 'بِسْمِ ٱللَّهِ', title: 'En liaison : « bismi-llâhi »', text: 'L\'alif de liaison disparaît : on passe directement du « mi » au « llâh ».', ex: [1, 1] },
+      { big: 'ٱلنَّاسِ', title: 'Lettre solaire : « an-nâs »', text: 'Le lām ne se prononce pas, le nūn est doublé.', w: W(114, 1, 'ٱلنَّاسِ', 'an-nâs', 'les hommes') },
+      { big: 'ٱلْفَلَقِ', title: 'Lettre lunaire : « al-falaq »', text: 'Le lām porte un soukoun et se prononce.', w: W(113, 1, 'ٱلْفَلَقِ', 'al-falaq', 'l\'aube') }
+    ],
+    oral: true,
+    quiz: () => shuffle([['ٱلنَّاسِ', 'an-nâs', ['al-nâs', 'in-nâs', 'an-nas']], ['ٱلْفَلَقِ', 'al-falaq', ['af-falaq', 'il-falaq', 'al-falâq']], ['ٱلرَّحِيمِ', 'ar-raḥîm', ['al-raḥîm', 'ar-raḥim', 'ir-raḥîm']], ['ٱلْحَمْدُ', 'al-ḥamdou', ['aḥ-ḥamdou', 'il-ḥamdou', 'al-hamdî']], ['ٱلصَّمَدُ', 'aṣ-ṣamadou', ['al-ṣamadou', 'as-samadou', 'aṣ-ṣâmadou']]]
+      .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot en début de phrase ?</span>`, a, d)))
+  },
+  {
+    id: 'lec-20', course: 'lecture', unit: '3 · Les signes du Mushaf', title: 'Les petits signes du Coran',
+    intro: 'Le Mushaf ajoute de petits signes qui guident la lecture. Une fois connus, plus rien ne vous arrête.',
+    cards: [
+      { big: 'مَٰلِكِ', title: 'Le petit alif (ٰ) : « â »', text: 'Un alif écrit en petit au-dessus de la lettre : on allonge en « â ».', w: W(1, 4, 'مَٰلِكِ', 'mâliki', 'Maître') },
+      { big: 'لَّهُۥ', title: 'Le petit wāw (ۥ) : « oû »', text: 'Après le hā du pronom, un petit wāw allonge en « oû » : « lahoû ».', ex: [112, 4] },
+      { big: 'جَآءَ', title: 'La madda (~) : on prolonge', text: 'Ce trait ondulé demande de tenir la voyelle plus longtemps (4 à 6 temps).', w: W(110, 1, 'جَآءَ', 'djâ\'a', 'est venu') },
+      { big: 'فَلْيَعْبُدُوا۟', title: 'Le petit rond (۟) : lettre muette', text: 'Une lettre surmontée d\'un petit rond ovale ne se prononce pas : « falyaʿboudoû ».', w: W(106, 3, 'فَلْيَعْبُدُوا۟', 'falyaʿboudoû', 'qu\'ils adorent donc') }
+    ],
+    oral: true,
+    quiz: () => shuffle([
+      mcq('<span class="glyph">مَٰلِكِ</span><span class="q">Comment se lit ce mot ?</span>', 'mâliki', ['maliki', 'mouliki', 'mâlikî']),
+      mcq('<span class="glyph">لَهُۥ</span><span class="q">Comment se lit ce mot ?</span>', 'lahoû', ['lahou', 'laha', 'lahi']),
+      mcq('<span class="glyph">ٰ</span><span class="q">Ce petit alif au-dessus d\'une lettre…</span>', 'allonge en « â »', ['ne se lit pas', 'double la lettre', 'arrête la lecture']),
+      mcq('<span class="glyph">آ</span><span class="q">La madda (~) demande de…</span>', 'prolonger la voyelle', ['s\'arrêter', 'ne pas lire la lettre', 'doubler la lettre']),
+      mcq('<span class="glyph">وا۟</span><span class="q">L\'alif avec le petit rond…</span>', 'ne se prononce pas', ['se lit « â »', 'se lit « a »', 'double le wāw'])
+    ])
+  },
+  {
+    id: 'lec-21', course: 'lecture', unit: '3 · Les signes du Mushaf', title: 'S\'arrêter en fin de verset',
+    intro: 'Quand on s\'arrête, la dernière voyelle tombe : on finit sur une consonne. Exceptions : le tanwīn « an » devient « â », et la tā marbūṭa (ة) devient « h ». Les petits signes au-dessus du texte indiquent où s\'arrêter.',
+    cards: [
+      { big: 'ٱلْفَلَقِ ← al-falaq', title: 'La voyelle finale tombe', text: 'On écrit « al-falaqi » mais on s\'arrête sur « al-falaq ». Écoutez la fin du verset.', ex: [113, 1] },
+      { big: 'أَحَدٌ ← aḥad', title: 'Le tanwīn « oun » ou « in » tombe aussi', text: '« Aḥadoun » devient « aḥad » à l\'arrêt.', ex: [112, 1] },
+      { big: 'أَفْوَاجًا ← afwâjâ', title: 'Le tanwīn « an » devient « â »', text: 'C\'est le seul tanwīn qui laisse une trace : un « â » long.', ex: [110, 2] },
+      { big: 'ٱلْقَارِعَةُ ← al-qâriʿah', title: 'La tā marbūṭa devient « h »', text: 'À l\'arrêt, ة se lit comme un « h » léger.', ex: [101, 1] },
+      { big: 'مـ   لا   ج   ۖ   ۗ', title: 'Les signes d\'arrêt', text: 'م : arrêt obligatoire. لا : ne pas s\'arrêter. ج : arrêt permis. ۖ : mieux vaut enchaîner. ۗ : mieux vaut s\'arrêter. Le rond du numéro de verset (﴿١﴾) marque aussi une pause.' }
+    ],
+    quiz: () => shuffle([
+      mcq('<span class="glyph">ٱلْفَلَقِ</span><span class="q">À l\'arrêt, on lit…</span>', 'al-falaq', ['al-falaqi', 'al-falaqa', 'al-falaqoun']),
+      mcq('<span class="glyph">أَحَدٌ</span><span class="q">À l\'arrêt, on lit…</span>', 'aḥad', ['aḥadoun', 'aḥadâ', 'aḥadou']),
+      mcq('<span class="glyph">أَفْوَاجًا</span><span class="q">À l\'arrêt, on lit…</span>', 'afwâjâ', ['afwâjan', 'afwâj', 'afwâjou']),
+      mcq('<span class="glyph">ٱلْقَارِعَةُ</span><span class="q">À l\'arrêt, on lit…</span>', 'al-qâriʿah', ['al-qâriʿatou', 'al-qâriʿat', 'al-qâriʿa']),
+      mcq('<span class="glyph">لا</span><span class="q">Ce petit signe au-dessus du texte veut dire…</span>', 'ne pas s\'arrêter', ['arrêt obligatoire', 'arrêt permis', 'fin de sourate']),
+      mcq('<span class="glyph">مـ</span><span class="q">Ce petit signe veut dire…</span>', 'arrêt obligatoire', ['ne pas s\'arrêter', 'prolonger', 'lettre muette'])
+    ])
+  },
+  {
+    id: 'lec-14', course: 'lecture', unit: '4 · Lire le Coran', title: 'Les mots d\'Al-Fatiha',
+    intro: 'Vous savez maintenant lire tous les signes. Lisez les mots d\'Al-Fatiha, la sourate que l\'on récite dans chaque prière : écoutez, puis lisez à voix haute.',
+    cards: [
+      [1, 1, 'بِسْمِ', 'bismi', 'Au nom'], [1, 1, 'ٱللَّهِ', 'llâhi', 'd\'Allah'], [1, 1, 'ٱلرَّحْمَٰنِ', 'ar-raḥmâni', 'le Tout-Miséricordieux'], [1, 1, 'ٱلرَّحِيمِ', 'ar-raḥîm', 'le Très-Miséricordieux'],
+      [1, 2, 'ٱلْحَمْدُ', 'al-ḥamdou', 'la louange'], [1, 2, 'رَبِّ', 'rabbi', 'Seigneur'], [1, 2, 'ٱلْعَٰلَمِينَ', 'al-ʿâlamîn', 'des mondes'], [1, 4, 'مَٰلِكِ', 'mâliki', 'Maître'],
+      [1, 4, 'يَوْمِ', 'yawmi', 'du Jour'], [1, 4, 'ٱلدِّينِ', 'ad-dîn', 'de la Rétribution']
+    ].map(([s, a, ar, tr, fr]) => ({ big: ar, title: `« ${tr} »`, text: `Sens : ${fr}.`, w: W(s, a, ar, tr, fr) })),
+    oral: true,
+    quiz: () => shuffle([['بِسْمِ', 'bismi'], ['ٱلْحَمْدُ', 'al-ḥamdou'], ['رَبِّ', 'rabbi'], ['ٱلْعَٰلَمِينَ', 'al-ʿâlamîn'], ['مَٰلِكِ', 'mâliki'], ['يَوْمِ', 'yawmi'], ['ٱلدِّينِ', 'ad-dîn'], ['ٱلرَّحِيمِ', 'ar-raḥîm']]
+      .map(([ar, tr], i, all) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, tr, pick(all.map(x => x[1]), 3, [tr])))).slice(0, 6)
+  },
+  {
+    id: 'lec-15', course: 'lecture', unit: '4 · Lire le Coran', title: 'Lire Al-Fatiha en entier',
+    intro: 'Lisez Al-Fatiha verset par verset. Écoutez d\'abord le récitateur, puis lisez à voix haute. Touchez un mot pour voir ses lettres.',
+    read: { surahs: [1] },
+    quiz: null
+  },
+  {
+    id: 'lec-22', course: 'lecture', unit: '4 · Lire le Coran', title: 'Lire Al-Ikhlas, Al-Falaq et An-Nas',
+    intro: 'Les trois sourates protectrices, courtes et récitées chaque jour. Lisez chaque verset seul d\'abord, puis vérifiez avec le récitateur.',
+    read: { surahs: [112, 113, 114] },
     quiz: null
   }
 ];
@@ -238,7 +385,7 @@ export const TAJWID = [
   }
 ];
 
-export const COURSES = { lecture: { name: 'Apprendre à lire', lessons: READING }, tajwid: { name: 'Le tajwid', lessons: TAJWID } };
+export const COURSES = { lecture: { name: 'Lire le Coran', lessons: READING }, tajwid: { name: 'Le tajwid', lessons: TAJWID } };
 export const ALL_LESSONS = [...READING, ...TAJWID];
 export const lessonById = id => ALL_LESSONS.find(l => l.id === id);
 
@@ -256,4 +403,40 @@ export const canSpeak = () => !!arVoice;
 export function speak(text) {
   if (!arVoice) return false;
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = arVoice; u.lang = arVoice.lang; u.rate = 0.7; speechSynthesis.speak(u); return true; } catch (e) { return false; }
+}
+
+/* ---------- Voix réelle, mot à mot ---------- */
+// Chaque mot d'exemple est retrouvé dans son verset (texte de quran.com) en comparant les lettres
+// sans les voyelles : la position exacte du mot n'a pas besoin d'être tenue à la main.
+// Si le mot ou le réseau manque, on joue le verset entier, récité lentement (Husary, mode enseignant).
+const QC = 'https://api.quran.com/api/v4', WBW = 'https://audio.qurancdn.com/';
+const pad = n => String(n).padStart(3, '0');
+export const verseAudio = (s, a) => `https://everyayah.com/data/Husary_Muallim_128kbps/${pad(s)}${pad(a)}.mp3`;
+export const skeleton = t => (t || '').normalize('NFC')
+  .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+  .replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/\s+/g, '');
+const verseWords = new Map();
+async function wordsOf(s, a) {
+  const k = s + ':' + a;
+  if (!verseWords.has(k)) {
+    verseWords.set(k, (async () => {
+      try { const c = JSON.parse(localStorage.getItem('daara.wbw.' + k) || 'null'); if (c) return c; } catch (e) { /* */ }
+      const r = await fetch(`${QC}/verses/by_key/${k}?words=true&word_fields=text_uthmani`);
+      if (!r.ok) throw new Error('quran.com ' + r.status);
+      const j = await r.json();
+      const list = (j.verse?.words || []).filter(w => w.char_type_name === 'word').map(w => ({ t: w.text_uthmani || w.text, p: w.position, u: w.audio_url }));
+      try { localStorage.setItem('daara.wbw.' + k, JSON.stringify(list)); } catch (e) { /* */ }
+      return list;
+    })().catch(e => { verseWords.delete(k); throw e; }));
+  }
+  return verseWords.get(k);
+}
+/** Adresse de l'audio d'un mot du Coran ; le verset entier si le mot n'est pas retrouvé. */
+export async function wordAudio(w) {
+  try {
+    const list = await wordsOf(w.s, w.a), sk = skeleton(w.ar);
+    const hit = list.find(x => skeleton(x.t) === sk) || list.find(x => skeleton(x.t).includes(sk) || sk.includes(skeleton(x.t)));
+    if (hit) return { url: hit.u ? WBW + hit.u : `${WBW}wbw/${pad(w.s)}_${pad(w.a)}_${pad(hit.p)}.mp3`, word: true };
+  } catch (e) { /* réseau absent : verset entier */ }
+  return { url: verseAudio(w.s, w.a), word: false };
 }

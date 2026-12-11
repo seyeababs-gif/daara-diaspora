@@ -1,0 +1,10 @@
+name: Vérifier le cours de lecture
+on: { workflow_dispatch: {} }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node --experimental-default-type=module scripts/check_reading.mjs

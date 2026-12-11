@@ -3,6 +3,7 @@
 import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
+import { audioCall } from '../lib/call.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
 import { words, letters, placeLoupe } from '../lib/mushaf.js';
@@ -37,6 +38,7 @@ export default async function classroom(el, ctx, params) {
   // élève en doré (verset seulement). L'élève déplace son soulignage sans toucher à celui de l'enseignant.
   let lastT = 0, lastKey = '', lastPT = 0;
   const chan = api.classChannel(b.room, msg => {
+    if (msg.rtc) { call?.handle(msg.rtc); return; }
     if (msg.hello) { if (isTeacher) share(); else sharePupil(); return; }
     if (msg.pupil) {
       if (!isTeacher) return;
@@ -62,6 +64,42 @@ export default async function classroom(el, ctx, params) {
     if (st === 'live') { if (isTeacher) { share(); chan.send({ hello: true }); } else { chan.send({ hello: true }); sharePupil(); } }
   });
   let liveSt = null;
+  // ---------- Appel audio intégré ----------
+  let call = null, tapFns = [];
+  const roleOf = r => (r === 'teacher' ? 'teacher' : 'student');   // compte parent = souvent l'appareil de l'enfant
+  const callUI = {
+    update({ peers, muted, mic, micError }) {
+      const btn = $('#mic', el); if (!btn) return;
+      btn.textContent = micError ? '🎙 Activer le micro' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
+      btn.className = 'btn ' + (micError || muted ? 'ghost' : '');
+      const ok = peers.filter(p => p.state === 'ok');
+      const st = $('#callst', el);
+      st.className = 'chip ' + (ok.length ? 'ok' : peers.some(p => p.state === 'echec') ? 'bad' : 'warn');
+      st.textContent = ok.length ? `● En ligne (${ok.length + 1})` : peers.length ? 'Connexion…' : (isTeacher ? 'En attente de l\'élève' : 'En attente de l\'enseignant');
+      el.querySelectorAll('#tiles .vid').forEach(t => {
+        const role = t.dataset.role, mine = roleOf(me.role) === role;
+        const p = peers.find(x => roleOf(x.role) === role);
+        t.querySelector('.st').textContent = mine ? (micError ? 'Micro indisponible' : muted ? 'Vous · micro coupé' : 'Vous') : p ? ({ ok: 'En ligne', connexion: 'Connexion…', coupe: 'Connexion perdue…', echec: 'Appel bloqué par le réseau' })[p.state] : 'En attente';
+      });
+      const parent = peers.filter(x => x.role !== 'teacher').length > 1 ? peers.find(x => x.role === 'parent') : null;
+      $('#callnote', el).textContent = micError === 'refused' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur (icône de cadenas), puis touchez « Activer le micro ».'
+        : micError ? 'Aucun micro trouvé sur cet appareil.'
+        : peers.some(p => p.state === 'echec') ? 'Le réseau bloque l\'appel direct : utilisez « Ajouter la vidéo » en secours.'
+        : parent ? `${parent.name} (parent) écoute aussi la séance.` : 'Le micro s\'active tout seul : parlez normalement, le texte reste synchronisé.';
+      if (!isTeacher && ok.some(p => p.role === 'teacher') && !tick) $('#tbtn', el)?.click();
+    },
+    level(who, v) {
+      let tile = null;
+      if (who === 'me') tile = el.querySelector(`#tiles .vid[data-role="${roleOf(me.role)}"]`);
+      else { const p = callPeers().find(x => x.id === who); if (p) tile = el.querySelector(`#tiles .vid[data-role="${roleOf(p.role)}"]`); }
+      tile?.style.setProperty('--lv', Math.min(1, v * 2.2).toFixed(2));
+      tile?.classList.toggle('speaking', v > 0.06);
+    },
+    needTap(fn) { tapFns.push(fn); const t = $('#tapsound', el); if (t) t.hidden = false; }
+  };
+  let lastPeers = [];
+  const callPeers = () => lastPeers;
+  const _upd = callUI.update; callUI.update = st => { lastPeers = st.peers; _upd(st); };
   function applyLive() {
     const st = liveSt, live = el.querySelector('#live'); if (!live || !st) return;
     const T = { live: ['ok', isTeacher ? '● En direct : l\'élève voit ce que vous montrez' : '● En direct avec l\'enseignant'], down: ['bad', '● Pas de liaison en direct : rechargez la page'], local: ['warn', '● Liaison limitée à cet appareil'] }[st];
@@ -71,6 +109,9 @@ export default async function classroom(el, ctx, params) {
   const command = cmd => isTeacher && chan.send({ t: Date.now(), cmd });
   const sharePupil = () => !isTeacher && S.pupil != null && chan.send({ t: Date.now(), pupil: { surah: S.surah, cur: S.pupil } });
   if (!isTeacher) chan.send({ hello: true });
+  if (b.status !== 'done' && window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia) {
+    call = audioCall(chan, { name: me.role === 'teacher' ? b.teacher_name : me.role === 'parent' ? me.full_name : b.child_name, role: me.role }, callUI);
+  }
   const beat = setInterval(() => { if (!document.hidden) { if (isTeacher) share(); else sharePupil(); } }, 3000);
   const onVis = () => { if (!document.hidden) { if (isTeacher) { share(); chan.send({ hello: true }); } else { chan.send({ hello: true }); sharePupil(); } } };
   document.addEventListener('visibilitychange', onVis);
@@ -108,7 +149,7 @@ export default async function classroom(el, ctx, params) {
         </div>
         <p class="small mut" id="sum" style="margin:10px 0 0"></p>
         <div class="lead-box">
-          <label class="row small"><input type="checkbox" id="lead" checked style="width:auto;min-height:0"> <b>Je guide l'écran de l'élève</b> : il voit tout ce que je montre et ne peut pas changer de sourate</label>
+          <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="lead" checked style="width:auto;min-height:0;margin-top:3px"> <span><b>Je guide l'écran de l'élève</b> : il voit tout ce que je montre et ne peut pas changer de sourate.</span></label>
           <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="small mut">Faire écouter à l'élève :</span>
             <button class="btn soft sm" data-cmd="verse">Ce verset</button><button class="btn soft sm" data-cmd="verse3">Ce verset × 3</button>
             <button class="btn soft sm" data-cmd="from">À partir d'ici</button><button class="btn ghost sm" data-cmd="stop">Arrêter le son</button></div>
@@ -127,12 +168,18 @@ export default async function classroom(el, ctx, params) {
     </div>
 
     <div class="stack">
-      <div class="card">
-        <div id="video"><div class="vids">
-          <div class="vid">${ctx.CONFIG.RECORDING ? '<span class="rec">● Enregistré</span>' : ''}${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 64)}<b>${esc(b.teacher_name)}</b></div>
-          <div class="vid">${avatar(b.child_name, b.child_color || '#e0a526', 64)}<b>${esc(b.child_name)}</b></div>
+      <div class="card call-card">
+        <div class="row between"><h3 style="margin:0">Appel audio</h3><span class="chip warn" id="callst">Connexion…</span></div>
+        <div class="vids" id="tiles">
+          <div class="vid" data-role="teacher">${ctx.CONFIG.RECORDING ? '<span class="rec">● Enregistré</span>' : ''}<span class="ring">${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 64)}</span><b>${esc(b.teacher_name)}</b><span class="small mut st">${isTeacher ? 'Vous' : 'En attente'}</span></div>
+          <div class="vid" data-role="student">${avatar(b.child_name, b.child_color || '#e0a526', 64).replace(/^/, '<span class="ring">') + '</span>'}<b>${esc(b.child_name)}</b><span class="small mut st">${!isTeacher ? 'Vous' : 'En attente'}</span></div>
         </div>
-        <button class="btn block" id="join" style="margin-top:10px">${ctx.CONFIG.JITSI_DOMAIN === 'meet.jit.si' ? 'Ouvrir la visio' : 'Démarrer la visio'}</button></div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn" id="mic">🎙 Micro activé</button>
+          <button class="btn ghost" id="tapsound" hidden>🔈 Toucher pour entendre</button>
+        </div>
+        <p class="small mut" id="callnote" style="margin:8px 0 0">Le micro s'active tout seul : parlez normalement, le texte reste synchronisé ci-contre.</p>
+        <div id="video"><button class="btn ghost sm" id="join" style="margin-top:10px">Ajouter la vidéo (facultatif)</button></div></div>
         <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
       </div>
       <div class="card row between">
@@ -346,6 +393,15 @@ export default async function classroom(el, ctx, params) {
     $('#play', el).onclick = () => { if (S.playing) return stop(); stopFull(); S.playing = true; playIdx = S.pupil ?? S.cur; playRep = 0; $('#play', el).firstChild.textContent = 'Arrêter · verset '; playOne(); };
   }
 
+  $('#mic', el).onclick = async () => {
+    if (!call) return toast('L\'appel audio n\'est pas disponible sur ce navigateur.', 'bad');
+    if (callUI._micError) { await call.startMic(); return; }   // nouvel essai après un refus
+    call.setMuted(!call.muted);
+  };
+  $('#tapsound', el).onclick = () => { tapFns.splice(0).forEach(f => f()); $('#tapsound', el).hidden = true; };
+  // Le cours démarre automatiquement quand l'enseignant entre dans la salle
+  if (isTeacher && b.status !== 'done') setTimeout(() => { if (!tick) $('#tbtn', el)?.click(); }, 0);
+
   const onKey = e => {
     if (!isTeacher || /input|textarea|select/i.test(e.target.tagName)) return;
     if (e.key === '1') grade('ok'); else if (e.key === '2') grade('review'); else if (e.key === '3') grade('tajwid');
@@ -408,5 +464,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

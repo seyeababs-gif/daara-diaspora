@@ -535,3 +535,8 @@ html.big-text { zoom: 1.15 }
 .sync-wait { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; margin: 0 0 10px; padding: 12px; border-radius: 12px; background: #e0a5261f; border: 1px dashed #e0a52699 }
 .sync-wait[hidden] { display: none }
 .sync-wait .spinner { width: 22px; height: 22px }
+/* Appel audio intégré */
+.call-card .vids { margin-top: 10px }
+.vid .ring { display: inline-block; border-radius: 50%; box-shadow: 0 0 0 calc(var(--lv, 0) * 12px) #3fb48f59; transition: box-shadow .08s linear }
+.vid.speaking .ring { outline: 2px solid #3fb48f; outline-offset: 2px }
+.vid .st { position: absolute; top: 8px; right: 10px; left: 10px; text-align: right; font-size: 11px; color: #cfe6dd !important }

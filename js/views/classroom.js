@@ -2,7 +2,9 @@
 // écoute d'un récitateur, compte-rendu et clôture du cours.
 import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
-import { SURAHS, surah, KIDS_PATH } from '../data/surahs.js';
+import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
+import { GOALS } from '../config.js';
+import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
@@ -23,10 +25,17 @@ export default async function classroom(el, ctx, params) {
   const isTeacher = me.role === 'teacher' && b.teacher_id === me.id;
   const memo = await api.memorization(b.child_id);
   const learning = Object.values(memo).find(m => m.state === 'learning');
-  // Matière du cours : le Coran (sourates) ou Al-Akhdari (chapitres). Les outils de la classe sont les mêmes.
-  const isAkh = b.subject === 'akhdari';
+  // Parcours enseigné : choisi par l'enseignant pendant le cours (gardé pour cette séance, sur chaque appareil).
+  // Al-Akhdari affiche des chapitres, les autres parcours des sourates ; les outils de la classe sont les mêmes.
+  const PKEY = 'daara.class.path.' + b.id;
+  let path = (() => { try { return localStorage.getItem(PKEY); } catch (e) { return null; } })() || (b.subject === 'akhdari' ? 'akhdari' : 'tout');
+  const isAkh = path === 'akhdari';
+  const LISTS = { lecture: [1, ...JUZ_AMMA.slice().reverse()], tajwid: [1, ...JUZ_AMMA.slice().reverse()], amma: [1, ...JUZ_AMMA.slice().reverse()], essentielles: ESSENTIALS, ijaza: SURAHS.map(x => x.num), tout: KIDS_PATH };
+  const listOf = pid => LISTS[pid] || KIDS_PATH;
+  const surOptions = pid => listOf(pid).map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('');
+  const pathName = pid => pid === 'tout' ? 'Tout le Coran' : GOALS.find(g => g.id === pid)?.name || 'Tout le Coran';
   const S = {
-    surah: isAkh ? 0 : (b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1),
+    surah: isAkh ? 0 : (b.focus_surah && listOf(path).includes(b.focus_surah) ? b.focus_surah : learning?.surah && listOf(path).includes(learning.surah) ? learning.surah : listOf(path).find(n => !memo[n]) || listOf(path)[0]),
     cur: 0, word: null, letter: null, pupil: null, pupilSurah: null, hide: false, follow: true, lead: true, synced: false, size: +(localStorage.getItem('daara.qsize') || 0) || null,
     reciter: savedReciter(), repeat: 3, playing: false, evals: {}, ayahs: []
   };
@@ -39,14 +48,16 @@ export default async function classroom(el, ctx, params) {
   let lastT = 0, lastKey = '', lastPT = 0;
   const chan = api.classChannel(b.room, msg => {
     if (msg.rtc) { call?.handle(msg.rtc); return; }
-    if (msg.hello) { if (isTeacher) share(); else sharePupil(); return; }
+    if (msg.hello) { if (isTeacher) share(); else { sharePupil(); if (call) chan.send({ micSt: { muted: call.muted, locked: !!S.micLocked } }); } return; }
     if (msg.pupil) {
       if (!isTeacher) return;
       if (msg.t && msg.t < lastPT) return; lastPT = msg.t || lastPT;
       if (S.pupil !== msg.pupil.cur || S.pupilSurah !== msg.pupil.surah) { S.pupil = msg.pupil.cur; S.pupilSurah = msg.pupil.surah; drawMushaf(false); }
       return;
     }
-    if (!isTeacher && msg.cmd) { if (S.lead) remote(msg.cmd); return; }
+    if (msg.micCtl) { if (!isTeacher) teacherMic(msg.micCtl.on); return; }
+    if (msg.micSt) { if (isTeacher) { S.pupilMuted = !!msg.micSt.muted; S.pupilLocked = !!msg.micSt.locked; drawMicCtl(); } return; }
+    if (!isTeacher && msg.cmd) { remote(msg.cmd); return; }
     if (isTeacher || !msg.state) return;
     if (msg.state.lead !== undefined && (msg.state.lead !== false) !== S.lead) { S.lead = msg.state.lead !== false; if (S.lead) S.follow = true; applyLead(); }
     if (!S.follow) return;
@@ -56,6 +67,7 @@ export default async function classroom(el, ctx, params) {
     const st = msg.state, key = JSON.stringify(st);
     if (key === lastKey) return;
     lastKey = key;
+    if (st.path && st.path !== path) { if (applyPath(st.path)) return; }
     S.evals = st.evals || {}; S.word = st.word ?? null; S.letter = st.letter ?? null; S.hide = !!st.hide;
     if (st.surah !== S.surah) { S.surah = st.surah; S.cur = st.cur; S.pupil = null; loadSurah(); }
     else { S.cur = st.cur; drawMushaf(); }
@@ -70,8 +82,11 @@ export default async function classroom(el, ctx, params) {
   const callUI = {
     update({ peers, muted, mic, micError }) {
       const btn = $('#mic', el); if (!btn) return;
-      btn.textContent = micError ? '🎙 Activer le micro' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
+      btn.textContent = micError ? '🎙 Activer le micro' : S.micLocked ? '🔇 Micro coupé par l\'enseignant' : S.autoMuted ? '🎧 Écoute en cours' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
       btn.className = 'btn ' + (micError || muted ? 'ghost' : '');
+      btn.disabled = !micError && (S.micLocked || S.autoMuted);
+      // l'élève dit à l'enseignant si son micro est ouvert (pour le bouton « Couper / rendre la parole »)
+      if (!isTeacher && (muted !== S._lastMute || S.micLocked !== S._lastLock)) { S._lastMute = muted; S._lastLock = S.micLocked; chan.send({ micSt: { muted, locked: !!S.micLocked } }); }
       const ok = peers.filter(p => p.state === 'ok');
       const st = $('#callst', el);
       st.className = 'chip ' + (ok.length ? 'ok' : peers.some(p => p.state === 'echec') ? 'bad' : 'warn');
@@ -105,7 +120,7 @@ export default async function classroom(el, ctx, params) {
     const T = { live: ['ok', isTeacher ? '● En direct : l\'élève voit ce que vous montrez' : '● En direct avec l\'enseignant'], down: ['bad', '● Pas de liaison en direct : rechargez la page'], local: ['warn', '● Liaison limitée à cet appareil'] }[st];
     if (T) { live.className = 'chip ' + T[0]; live.textContent = T[1]; }
   }
-  const share = () => isTeacher && chan.send({ t: Date.now(), state: { surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals, lead: S.lead } });
+  const share = () => isTeacher && chan.send({ t: Date.now(), state: { path, surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals, lead: S.lead } });
   const command = cmd => isTeacher && chan.send({ t: Date.now(), cmd });
   const sharePupil = () => !isTeacher && S.pupil != null && chan.send({ t: Date.now(), pupil: { surah: S.surah, cur: S.pupil } });
   if (!isTeacher) chan.send({ hello: true });
@@ -128,8 +143,11 @@ export default async function classroom(el, ctx, params) {
         <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span>
           <span class="chip line who"><i class="dot t"></i>Enseignant <i class="dot p"></i>Élève</span>
           ${isTeacher ? '<div class="seg" id="modes" role="group" aria-label="Soulignage"><button type="button" data-mode="ayah">Verset</button><button type="button" data-mode="word">Mot</button><button type="button" data-mode="letter">Lettre</button></div>' : ''}</div>
+        <div class="path-pick">${isTeacher
+          ? `<label for="cpath">Parcours enseigné</label><select id="cpath">${['tout', ...GOALS.map(g => g.id)].map(id => `<option value="${id}" ${id === path ? 'selected' : ''}>${esc(pathName(id))}</option>`).join('')}</select>`
+          : `<span class="chip line">Parcours : <b id="ppath">${esc(pathName(path))}</b></span>`}</div>
         <div class="board-top">
-          <select id="sur" aria-label="${isAkh ? 'Chapitre' : 'Sourate'}">${isAkh ? AKH_CHAPTERS.map(c => `<option value="${c.n}">${c.n ? c.n + '. ' : ''}${esc(c.title)}</option>`).join('') : KIDS_PATH.map(n => `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`).join('')}</select>
+          <select id="sur" aria-label="${isAkh ? 'Chapitre' : 'Sourate'}">${isAkh ? AKH_CHAPTERS.map(c => `<option value="${c.n}">${c.n ? c.n + '. ' : ''}${esc(c.title)}</option>`).join('') : surOptions(path)}</select>
           <div class="row">
             <button class="btn ghost sm" id="hide" title="Masquer le texte pour réciter de mémoire">Masquer</button>
             <button class="btn ghost sm" id="szm" aria-label="Réduire le texte">A−</button><button class="btn ghost sm" id="szp" aria-label="Agrandir le texte">A+</button>
@@ -150,7 +168,7 @@ export default async function classroom(el, ctx, params) {
         <p class="small mut" id="sum" style="margin:10px 0 0"></p>
         <div class="lead-box">
           <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="lead" checked style="width:auto;min-height:0;margin-top:3px"> <span><b>Je guide l'écran de l'élève</b> : il voit tout ce que je montre et ne peut pas changer de sourate.</span></label>
-          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="small mut">Faire écouter à l'élève :</span>
+          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="small mut">Écouter ensemble (vous et l'élève) :</span>
             <button class="btn soft sm" data-cmd="verse">Ce verset</button><button class="btn soft sm" data-cmd="verse3">Ce verset × 3</button>
             <button class="btn soft sm" data-cmd="from">À partir d'ici</button><button class="btn ghost sm" data-cmd="stop">Arrêter le son</button></div>
         </div></div>`
@@ -177,7 +195,9 @@ export default async function classroom(el, ctx, params) {
         <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn" id="mic">🎙 Micro activé</button>
           <button class="btn ghost" id="tapsound" hidden>🔈 Toucher pour entendre</button>
+          ${isTeacher ? '<button class="btn sm ghost" id="pmic" data-on="0">🔇 Couper le micro de l\'élève</button>' : ''}
         </div>
+        <p class="small listen-note" id="listennote" hidden>🎧 Écoute en cours : les micros sont en pause pour éviter l'écho, ils reviennent à la fin.</p>
         <p class="small mut" id="callnote" style="margin:8px 0 0">Le micro s'active tout seul : parlez normalement, le texte reste synchronisé ci-contre.</p>
         <div id="video"><button class="btn ghost sm" id="join" style="margin-top:10px">Ajouter la vidéo (facultatif)</button></div></div>
         <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
@@ -265,11 +285,48 @@ export default async function classroom(el, ctx, params) {
     if (band) band.hidden = !(S.lead && S.synced);
     if (S.lead) { S.follow = true; const f = $('#follow', el); if (f) f.checked = true; }
   }
-  // Son demandé par l'enseignant (sur l'appareil de l'élève)
+  // ---------- Parcours enseigné ----------
+  // Renvoie true si la page doit être redessinée (passage Coran ↔ Al-Akhdari).
+  function applyPath(pid) {
+    const wasAkh = path === 'akhdari';
+    path = pid; try { localStorage.setItem(PKEY, pid); } catch (e) { /* */ }
+    if ((pid === 'akhdari') !== wasAkh) { reload(); return true; }
+    const sel = $('#sur', el); sel.innerHTML = surOptions(pid);
+    const pp = $('#ppath', el); if (pp) pp.textContent = pathName(pid);
+    if (!listOf(pid).includes(S.surah)) { S.surah = listOf(pid).find(n => !memo[n]) || listOf(pid)[0]; S.cur = 0; S.word = S.letter = null; loadSurah().then(share); }
+    sel.value = S.surah;
+    return false;
+  }
+  const reload = () => { stop(); stopFull(); setTimeout(() => ctx.go(location.hash.slice(2) || 'classe/' + b.id), 50); };
+
+  // ---------- Micros ----------
+  // L'enseignant coupe ou rend la parole à l'élève ; tant que c'est coupé, l'élève ne peut pas rallumer.
+  function teacherMic(on) {
+    S.micLocked = !on;
+    if (call) { if (!on) call.setMuted(true); else if (!S.autoMuted) call.setMuted(false); else S.prevMuted = false; }
+    toast(on ? 'L\'enseignant vous a rendu la parole : votre micro est ouvert.' : 'L\'enseignant a coupé votre micro.', on ? 'good' : '');
+  }
+  function drawMicCtl() {
+    const b2 = $('#pmic', el); if (!b2) return;
+    const off = S.pupilMuted;
+    b2.textContent = S.pupilLocked ? '🎙 Rendre la parole à l\'élève' : off ? '🔇 Micro de l\'élève coupé · le couper aussi' : '🔇 Couper le micro de l\'élève';
+    b2.dataset.on = S.pupilLocked ? '1' : '0';
+    b2.className = 'btn sm ' + (S.pupilLocked ? 'acc' : 'ghost');
+  }
+  // Pendant que le récitateur est écouté, les micros se mettent en pause (pas d'écho), puis reviennent.
+  function listenMute(on) {
+    if (!call) return;
+    if (on && !S.autoMuted) { S.prevMuted = call.muted; S.autoMuted = true; call.setMuted(true); }
+    else if (!on && S.autoMuted) { S.autoMuted = false; call.setMuted(S.micLocked ? true : !!S.prevMuted); }
+    const n = $('#listennote', el); if (n) n.hidden = !S.autoMuted;
+  }
+  // Son demandé par l'enseignant : joué en même temps chez l'enseignant et chez l'élève
   function remote(cmd) {
-    if (cmd.surah && cmd.surah !== S.surah) return;
+    if (cmd.surah && cmd.surah !== S.surah) { if (!isTeacher) toast('L\'enseignant fait écouter une autre sourate : touchez « Suivre l\'enseignant ».'); return; }
     stop(); stopFull();
     if (cmd.kind === 'stop') return;
+    if (cmd.rec && RECITERS.some(r => r.id === cmd.rec)) { S.reciter = cmd.rec; const rs = $('#rec', el); if (rs) rs.value = cmd.rec; }
+    listenMute(true);
     S.playing = true; playIdx = cmd.from ?? S.cur; playRep = 0; S.remoteRep = cmd.rep || 1; S.until = cmd.only ? playIdx : null;
     $('#play', el) && ($('#play', el).firstChild.textContent = 'Arrêter · verset ');
     playOne();
@@ -283,9 +340,10 @@ export default async function classroom(el, ctx, params) {
   // Lecture audio verset par verset avec répétitions
   const audio = new Audio();
   let playIdx = 0, playRep = 0;
-  function stop() { S.playing = false; S.remoteRep = 0; audio.pause(); $('#play', el) && ($('#play', el).firstChild.textContent = 'Écouter à partir du verset '); el.querySelectorAll('.ay.playing').forEach(x => x.classList.remove('playing')); }
+  function stop() { S.playing = false; S.remoteRep = 0; audio.pause(); listenMute(false); $('#play', el) && ($('#play', el).firstChild.textContent = 'Écouter à partir du verset '); el.querySelectorAll('.ay.playing').forEach(x => x.classList.remove('playing')); }
   function playOne() {
     if (!S.playing) return;
+    if (!S.ayahs.length) { stop(); toast('Le texte de la sourate n\'est pas encore chargé.', 'bad'); return; }
     if (S.until != null && playIdx > S.until) { S.until = null; stop(); return; }
     if (playIdx >= S.ayahs.length) { stop(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); toast('Bravo, sourate écoutée !', 'good'); return; }
     el.querySelectorAll('.ay').forEach((x, i) => x.classList.toggle('playing', i === playIdx));
@@ -357,9 +415,10 @@ export default async function classroom(el, ctx, params) {
     $('#lead', el).onchange = e => { S.lead = e.target.checked; share(); toast(S.lead ? 'Vous guidez l\'écran de l\'élève.' : 'L\'élève peut naviguer librement.'); };
     el.querySelectorAll('[data-cmd]').forEach(x => (x.onclick = () => {
       const k = x.dataset.cmd;
-      if (k === 'stop') return command({ kind: 'stop' });
-      command({ kind: 'play', surah: S.surah, from: S.cur, rep: k === 'verse3' ? 3 : 1, only: k !== 'from' });
-      toast(k === 'from' ? 'L\'élève écoute à partir de ce verset.' : 'L\'élève écoute ce verset.');
+      if (k === 'stop') { command({ kind: 'stop' }); remote({ kind: 'stop' }); return; }
+      const cmd = { kind: 'play', surah: S.surah, from: S.cur, rep: k === 'verse3' ? 3 : 1, only: k !== 'from', rec: S.reciter };
+      command(cmd); remote(cmd);
+      toast(k === 'from' ? 'Vous écoutez ensemble à partir de ce verset.' : 'Vous écoutez ce verset ensemble.');
     }));
     $('#next', el).onclick = () => move(1); $('#prev', el).onclick = () => move(-1);
     $('#mood', el).addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (!m) return; el.querySelectorAll('#mood button').forEach(x => x.classList.toggle('on', x === m)); });
@@ -398,6 +457,17 @@ export default async function classroom(el, ctx, params) {
     if (callUI._micError) { await call.startMic(); return; }   // nouvel essai après un refus
     call.setMuted(!call.muted);
   };
+  $('#cpath', el)?.addEventListener('change', e => {
+    const pid = e.target.value;
+    chan.send({ t: Date.now(), state: { path: pid, surah: S.surah, cur: S.cur, lead: S.lead } });
+    if (!applyPath(pid)) share();
+    toast(`Parcours enseigné : ${pathName(pid)}.`, 'good');
+  });
+  $('#pmic', el)?.addEventListener('click', e => {
+    const on = e.currentTarget.dataset.on === '1';            // « rendre la parole »
+    chan.send({ micCtl: { on } }); S.pupilLocked = !on; drawMicCtl();
+    toast(on ? 'Vous avez rendu la parole à l\'élève.' : 'Micro de l\'élève coupé.');
+  });
   $('#tapsound', el).onclick = () => { tapFns.splice(0).forEach(f => f()); $('#tapsound', el).hidden = true; };
   // Le cours démarre automatiquement quand l'enseignant entre dans la salle
   if (isTeacher && b.status !== 'done') setTimeout(() => { if (!tick) $('#tbtn', el)?.click(); }, 0);

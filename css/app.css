@@ -732,3 +732,10 @@ html:has(.lx-page), body:has(.lx-page) { overflow-x: hidden; overflow-x: clip }
 .rc-play { display: grid; gap: 8px; position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); background: var(--bg, #fbf7ee); padding: 8px 0 }
 .rc-big { min-height: 58px; font-size: 18px }
 body.lx-live .lx-cover.live { cursor: pointer }
+.listen-note { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--acc) 14%, var(--card)); color: var(--ink) }
+.listen-note[hidden] { display: none }
+#pmic { margin-top: 0 }
+/* Parcours enseigné en classe */
+.path-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px }
+.path-pick label { font-size: 13px; font-weight: 600; color: var(--mut) }
+.path-pick select { width: auto; min-height: 38px; font-weight: 600; border-color: var(--pc, var(--acc)) }

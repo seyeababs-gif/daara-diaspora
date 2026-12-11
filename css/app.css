@@ -757,3 +757,14 @@ body.lx-live .lx-cover.live { cursor: pointer }
 .note-box textarea { width: 100%; min-height: 70px; font: inherit; font-size: 15px; resize: vertical }
 .note-chip { margin: 2px 4px 0 0; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 12px }
 .note-hint { margin: 8px 0 0; text-align: center; direction: ltr }
+/* Leçon ouverte en classe : le texte du Coran se range (bouton « Texte du Coran » pour y revenir) */
+.board.les-on .mushaf, .board.les-on .basmala, .board.les-on .note-hint, .board.les-on .loupe, .board.les-on .note-box { display: none !important }
+.toc-unit { text-align: start; margin-top: 10px }
+.toc-unit h4 { margin: 0 0 6px; font-size: 14px; color: var(--mut) }
+.toc-list { display: flex; flex-wrap: wrap; gap: 6px }
+.toc-l { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer }
+div.toc-l { cursor: default }
+.toc-l.ok { background: color-mix(in srgb, var(--g, #1f6b4f) 12%, var(--card)); border-color: color-mix(in srgb, var(--g, #1f6b4f) 45%, transparent) }
+.toc-l.next { border: 2px solid var(--acc); font-weight: 700 }
+.toc-l em { font-style: normal; font-size: 11px; color: var(--acc); margin-inline-start: 4px }
+.board.les-on .board-top, .board.les-on #modes, .board.les-on .who { display: none !important }

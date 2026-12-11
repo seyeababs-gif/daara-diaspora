@@ -4,7 +4,7 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
-import { COURSES, verseAudio } from '../data/lessons.js';
+import { COURSES, verseAudio, nextLesson } from '../data/lessons.js';
 import { wordPlayer } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
@@ -142,7 +142,7 @@ export default async function classroom(el, ctx, params) {
     <span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span></div>
   <div class="room">
     <div class="stack">
-      <div class="board">
+      <div class="board" id="board">
         <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span>
           <span class="chip line who"><i class="dot t"></i>Enseignant <i class="dot p"></i>Élève</span>
           ${isTeacher ? '<div class="seg" id="modes" role="group" aria-label="Soulignage"><button type="button" data-mode="ayah">Verset</button><button type="button" data-mode="word">Mot</button><button type="button" data-mode="letter">Lettre</button></div>' : ''}</div>
@@ -159,7 +159,7 @@ export default async function classroom(el, ctx, params) {
         ${isTeacher ? '' : '<div class="lead-band" id="leadband" hidden>L\'enseignant guide votre écran : il vous montre où lire.</div><div class="sync-wait" id="syncw"><div class="spinner"></div><b>Synchronisation avec l\'enseignant…</b><span class="small">Votre écran va suivre le sien automatiquement.</span></div>'}
         ${isTeacher ? `<div class="les-bar" id="lesbar" hidden><select id="lessel" aria-label="Leçon"></select>
           <button class="btn ghost sm" id="lesprev" aria-label="Carte précédente">‹</button><span class="small mut" id="lespos"></span><button class="btn ghost sm" id="lesnext" aria-label="Carte suivante">›</button>
-          <button class="btn ghost sm" id="lesclose">Revenir au texte du Coran</button></div>` : ''}
+          <button class="btn ghost sm" id="lestoc">☰ Sommaire</button><button class="btn ghost sm" id="lesclose">Texte du Coran</button></div>` : ''}
         <div class="les-card" id="lescard" hidden></div>
         <div class="basmala ar" id="basm"></div>
         <div class="mushaf ar" id="mushaf" aria-live="polite"></div>
@@ -341,8 +341,23 @@ export default async function classroom(el, ctx, params) {
     const sel = $('#lessel', el);
     sel.innerHTML = `<option value="">Choisir une leçon du parcours (${list.length})</option>` + list.map(l => `<option value="${l.id}" ${S.lesson?.id === l.id ? 'selected' : ''}>${esc(l.unit.replace(/^\d+ · /, ''))} · ${esc(l.title)}</option>`).join('');
   }
+  // Leçons déjà réussies par l'élève (pour le sommaire et pour ouvrir directement la bonne leçon)
+  let pupilDone = {};
+  api.lessons(b.child_id).then(d => { pupilDone = d || {}; if (S.lesson?.id === '_toc') drawLesson(); }).catch(() => {});
+  const firstLesson = pid => (nextLesson(pid, pupilDone) || lessonsOf(pid)[0])?.id;
+  function drawToc(box) {
+    const list = lessonsOf(path), units = [...new Set(list.map(l => l.unit))], nx = nextLesson(path, pupilDone);
+    box.innerHTML = `<div class="les-head"><span class="small mut">${esc(pathName(path))}</span><b>Sommaire du parcours</b></div>
+      ${units.map(u => `<div class="toc-unit"><h4>${esc(u)}</h4><div class="toc-list">${list.filter(l => l.unit === u).map(l => {
+        const ok = pupilDone[l.id]?.passed, nxt = nx && nx.id === l.id;
+        return `<${isTeacher ? 'button' : 'div'} class="toc-l ${ok ? 'ok' : ''} ${nxt ? 'next' : ''}" ${isTeacher ? `data-open="${l.id}"` : ''}>${ok ? '✓ ' : ''}${esc(l.title)}${nxt ? ' <em>prochaine</em>' : ''}</${isTeacher ? 'button' : 'div'}>`;
+      }).join('')}</div></div>`).join('')}
+      ${isTeacher ? '<p class="small mut">Touchez une leçon pour l\'ouvrir : l\'élève la voit en même temps. ✓ = déjà réussie par l\'élève.</p>' : ''}`;
+  }
   function drawLesson() {
     const box = $('#lescard', el); if (!box) return;
+    $('#board', el)?.classList.toggle('les-on', !!S.lesson);
+    if (S.lesson?.id === '_toc') { box.hidden = false; const pos = $('#lespos', el); if (pos) pos.textContent = ''; const sel = $('#lessel', el); if (sel) sel.value = ''; drawToc(box); return; }
     const L = S.lesson && lessonsOf(path).find(l => l.id === S.lesson.id) || (S.lesson && COURSES.lecture.lessons.concat(COURSES.tajwid.lessons).find(l => l.id === S.lesson.id));
     const pos = $('#lespos', el), close = $('#lesclose', el);
     if (!L) { box.hidden = true; if (pos) pos.textContent = ''; if (close) close.hidden = true; return; }
@@ -380,8 +395,9 @@ export default async function classroom(el, ctx, params) {
     const wasAkh = path === 'akhdari';
     path = pid; try { localStorage.setItem(PKEY, pid); } catch (e) { /* */ }
     if ((pid === 'akhdari') !== wasAkh) { reload(); return true; }
-    if (!lessonsOf(pid).some(l => l.id === S.lesson?.id)) { S.lesson = null; drawLesson(); }
-    drawLesBar();
+    if (lessonsOf(pid).length) { if (!lessonsOf(pid).some(l => l.id === S.lesson?.id)) S.lesson = isTeacher ? { id: firstLesson(pid), c: 0 } : S.lesson; }
+    else S.lesson = null;
+    drawLesBar(); drawLesson();
     const sel = $('#sur', el); sel.innerHTML = surOptions(pid);
     const pp = $('#ppath', el); if (pp) pp.textContent = pathName(pid);
     if (!listOf(pid).includes(S.surah)) { S.surah = listOf(pid).find(n => !memo[n]) || listOf(pid)[0]; S.cur = 0; S.word = S.letter = null; loadSurah().then(share); }
@@ -557,7 +573,9 @@ export default async function classroom(el, ctx, params) {
     S.lesson = { ...S.lesson, c: Math.min(Math.max(0, n - 1), S.lesson.c + 1) }; drawLesson(); share();
   });
   $('#lesclose', el)?.addEventListener('click', () => { S.lesson = null; drawLesBar(); drawLesson(); share(); });
+  $('#lestoc', el)?.addEventListener('click', () => { S.lesson = { id: '_toc', c: 0 }; drawLesson(); share(); });
   $('#lescard', el).addEventListener('click', e => {
+    const o = e.target.closest('[data-open]'); if (o && isTeacher) { S.lesson = { id: o.dataset.open, c: 0 }; drawLesBar(); drawLesson(); share(); return; }
     const b2 = e.target.closest('[data-lw]'); if (b2) return lessonSound(b2.dataset.lw, isTeacher);
     if (e.target.closest('#lesread')) {
       const L = lessonsOf(path).find(l => l.id === S.lesson?.id); const n = L?.read?.surahs?.[0]; if (!n) return;
@@ -567,6 +585,7 @@ export default async function classroom(el, ctx, params) {
     }
   });
   el.addEventListener('click', e => { const ch = e.target.closest('[data-ni]'); if (ch) { S.pupil = +ch.dataset.ni; S.noteClosed = null; drawMushaf(false); sharePupil(); el.querySelector(`.ay[data-i="${S.pupil}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+  if (isTeacher && lessonsOf(path).length && !S.lesson) S.lesson = { id: '_toc', c: 0 };
   drawLesBar(); drawLesson();
   $('#cpath', el)?.addEventListener('change', e => {
     const pid = e.target.value;

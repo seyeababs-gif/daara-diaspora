@@ -640,3 +640,23 @@ body.lx-zen .lx-stage { max-height: 46vh }
 .lx-f { position: absolute; inset: 0; color: #ffe39a; clip-path: inset(-20% 0 -20% calc(100% - var(--p, 0%))); pointer-events: none; text-shadow: 0 0 14px #e0a52688; transition: clip-path .08s linear }
 .lx-w:not(.cur):not(.past) .lx-f { display: none }
 .lx-v.on .lx-w.past .lx-f { --p: 100%; text-shadow: none; color: #fbe7b5 }
+/* Poussière de lumière */
+.lx > .lx-amb { position: absolute; z-index: 0; inset: -18px -16px 0; width: calc(100% + 32px); height: calc(100% + 18px); pointer-events: none }
+/* Ouverture : basmala */
+.lx-basmala .lx-w .ar { font-size: clamp(32px, 8vw, 52px); color: #ffe39a; text-shadow: 0 0 22px #e0a52677 }
+.lx.lx-open > .lx-rose { animation: lxBloom 2.4s cubic-bezier(.2,.8,.2,1) }
+@keyframes lxBloom { from { scale: .55; opacity: 0; rotate: -40deg } }
+/* Verset terminé : un reflet doré le traverse */
+.lx-v.done::after { content: ''; position: absolute; inset: -6px; pointer-events: none; z-index: 2; border-radius: 16px;
+  background: linear-gradient(105deg, transparent 35%, #fff3c455 50%, transparent 65%) no-repeat; background-size: 250% 100%; animation: lxSweep 1.1s ease-out forwards }
+@keyframes lxSweep { from { background-position: 130% 0 } to { background-position: -40% 0 } }
+/* Final */
+.lx.lx-end > .lx-rose { --br: 1; animation: lxBloom2 3s ease-out both }
+@keyframes lxBloom2 { 0% { scale: 1; opacity: .2 } 40% { scale: 1.12; opacity: .55 } 100% { scale: 1.04; opacity: .32 } }
+.lx-final { text-align: center; padding: 18px 0 8px; animation: lxWord .9s cubic-bezier(.2,.8,.2,1) both }
+.lx-sadaq { font-size: clamp(36px, 9vw, 58px); line-height: 1.6; color: #ffe39a; text-shadow: 0 0 28px #e0a526aa; direction: rtl }
+.lx-final p { color: #cfe6dd; margin: 4px 0 16px }
+.lx-final-b { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center }
+.lx-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #ffffff33; background: #ffffff12; color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; text-decoration: none }
+.lx-pill.gold { background: radial-gradient(circle at 35% 30%, #ffe39a, #e0a526 60%, #b47c12); color: #1d1503; border: 0 }
+@media (prefers-reduced-motion: reduce) { .lx.lx-open > .lx-rose, .lx.lx-end > .lx-rose, .lx-v.done::after, .lx-final { animation: none !important } }

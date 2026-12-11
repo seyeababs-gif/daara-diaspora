@@ -6,7 +6,7 @@
 //   du récitateur (la note sur laquelle il termine ses phrases), fichiers JSON dans le stockage Supabase.
 import { $, esc, toast } from '../lib/dom.js';
 import { surah, SURAHS } from '../data/surahs.js';
-import { arabicDigits, loadToure, toureFullUrl, toureTiming, saveToureTiming, checkTourePin } from '../data/quran.js';
+import { arabicDigits, loadToure, toureFullUrl, toureTiming, saveToureTiming, checkTourePin, BASMALA } from '../data/quran.js';
 import { modal } from '../lib/dom.js';
 import { CONFIG } from '../config.js';
 
@@ -104,6 +104,7 @@ export default async function listen(el, ctx, params) {
 
   el.className = 'lx-page';
   el.innerHTML = `<div class="lx" id="lx">
+    <canvas class="lx-amb" id="lx-amb" aria-hidden="true"></canvas>
     <div class="lx-glow" id="lx-glow"></div>
     ${ROSE}
     <div class="lx-sparks" id="lx-sparks" aria-hidden="true"></div>
@@ -140,7 +141,9 @@ export default async function listen(el, ctx, params) {
   const audio = new Audio(); audio.preload = 'auto';
   const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g = cv.getContext('2d');
   let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true, lastLine = -1, clipEnd = null;
-  let breath = 0, lastSpark = -1;
+  let breath = 0, lastSpark = -1, intro = false, ambRaf = 0;
+  // La basmala est récitée avant le verset 1 (sauf Al-Fatiha, où elle est le verset 1, et At-Tawba).
+  const hasBasmala = () => from === 1 && n !== 1 && n !== 9 && (T(1)?.from ?? 0) > 1500;
   const lx = $('#lx', el), sparks = $('#lx-sparks', el);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* Frise des versets : un segment par verset, le verset en cours se remplit. */
@@ -208,7 +211,7 @@ export default async function listen(el, ctx, params) {
     + `<span class="lx-num" style="--d:${Math.min(v.words.length, 24) * 45}ms">${MEDAL}<b class="ar">${arabicDigits(v.n)}</b></span>`;
   function showVerse(i, instant = false) {
     if (i === cur && !instant) return;
-    cur = i; wordIx = -1; lastSpark = -1;
+    cur = i; wordIx = -1; lastSpark = -1; intro = false; lx.classList.remove('lx-open', 'lx-end');
     const v = V(i); if (!v) return;
     // Seul le verset récité est affiché : la mélodie reste visible sur le même écran.
     const size = v.words.length > 14 ? 'xl' : v.words.length > 8 ? 'l' : '';
@@ -220,6 +223,26 @@ export default async function listen(el, ctx, params) {
     fr.innerHTML = v.fr ? `« ${esc(v.fr)} »<small>Traduction : Muhammad Hamidullah · ${n}:${v.n}</small>` : '';
     fr.classList.add('in');
   }
+  /* Ouverture : la basmala s'affiche pendant que le récitateur la prononce. */
+  function showIntro() {
+    if (intro) return;
+    intro = true; cur = 0;
+    stage.innerHTML = `<div class="lx-v on ar lx-basmala enter" id="lx-cur">${BASMALA.split(' ').map((w, k) => `<span class="lx-w" style="--d:${k * 160}ms"><span class="ar lx-a">${w}</span></span>`).join('')}</div>`;
+    const fr = $('#lx-fr', el); fr.classList.remove('in'); void fr.offsetWidth;
+    fr.innerHTML = '« Au nom d\'Allah, le Tout Miséricordieux, le Très Miséricordieux »'; fr.classList.add('in');
+    lx.classList.add('lx-open');
+  }
+  /* Final : « Ṣadaqa Allāhu al-ʿAẓīm », la rosace s'épanouit. */
+  function finale() {
+    const whole = to === S.ayahs, nx = n < 114 ? surah(n + 1) : null;
+    lx.classList.add('lx-end');
+    stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div>
+      <p>${whole ? `Fin de la sourate ${esc(S.name)}` : `Fin de l'écoute · versets ${from} à ${to}`}</p>
+      <div class="lx-final-b"><button class="lx-pill" id="lx-again">↺ Réécouter</button>
+      ${whole ? (nx ? `<a class="lx-pill gold" href="#/ecoute/${nx.num}">Sourate suivante : ${esc(nx.name)} →</a>` : '') : `<a class="lx-pill gold" href="#/ecoute/${n}/${to + 1}-${Math.min(S.ayahs, to + 10)}">Continuer : versets ${to + 1} à ${Math.min(S.ayahs, to + 10)} →</a>`}</div></div>`;
+    $('#lx-fr', el).innerHTML = '';
+    $('#lx-again', el).onclick = () => { lx.classList.remove('lx-end'); audio.currentTime = tStart(); cur = 0; showVerse(from, true); start(); };
+  }
   function moveHighlight(k, frac) {
     const box = $('#lx-cur', el), hl = $('#lx-hl', el); if (!box || !hl) return;
     const ws = box.querySelectorAll('.lx-w');
@@ -229,6 +252,7 @@ export default async function listen(el, ctx, params) {
       if (j === k) a.style.setProperty('--p', `${Math.round(frac * 100)}%`); else a.style.removeProperty('--p');
     });
     if (k !== lastSpark) { if (lastSpark >= 0 && k > lastSpark) spark(ws[lastSpark]); lastSpark = k; }
+    if (k === ws.length - 1 && frac > 0.85 && !box.classList.contains('done')) box.classList.add('done');
     const w = ws[k];
     if (!w) { hl.style.opacity = 0; return; }
     // verset long : la zone de texte défile toute seule pour garder la ligne récitée au centre
@@ -244,7 +268,7 @@ export default async function listen(el, ctx, params) {
   }
 
   /* ---------- Lecture continue : un seul fichier, le texte suit le temps ---------- */
-  const tStart = () => (T(from)?.from ?? 0) / 1000;
+  const tStart = () => (hasBasmala() ? 0 : (T(from)?.from ?? 0)) / 1000;
   const tEnd = () => (T(to)?.to ?? audio.duration * 1000) / 1000;
   function stop(silent = false) {
     clipEnd = null; playing = false; audio.pause(); cancelAnimationFrame(raf);
@@ -254,7 +278,9 @@ export default async function listen(el, ctx, params) {
   async function start() {
     if (!tim) return;
     const t = audio.currentTime;
-    if (!(t >= tStart() && t < tEnd() - 0.05)) audio.currentTime = T(cur)?.from / 1000 || tStart();
+    lx.classList.remove('lx-end');
+    if (!cur) cur = from;
+    if (!(t >= tStart() && t < tEnd() - 0.05)) audio.currentTime = cur === from ? tStart() : T(cur)?.from / 1000 || tStart();
     playing = true; $('#lx-play', el).textContent = '⏸'; $('#lx-play', el).classList.add('on');
     try { await audio.play(); } catch (e) { stop(); toast('Touchez ▶ pour lancer la récitation.'); return; }
     tick();
@@ -267,8 +293,10 @@ export default async function listen(el, ctx, params) {
       if (clipEnd != null && ms / 1000 >= clipEnd) { clipEnd = null; stop(); return; }
       if (ms / 1000 >= tEnd()) {
         if (repeat) { audio.currentTime = tStart(); showVerse(from); }
-        else { stop(); progress(tEnd() * 1000 + 1); return; }
+        else { stop(); progress(tEnd() * 1000 + 1); finale(); return; }
       }
+      if (hasBasmala() && ms < T(1).from - 120) { showIntro(); progress(T(1).from); paint(); raf = requestAnimationFrame(step); return; }
+      if (intro) { intro = false; cur = 0; showVerse(1); }
       let vi = cur;
       for (let i = from; i <= to; i++) { const t = T(i); if (t && ms >= t.from && ms < t.to) { vi = i; break; } }
       if (vi !== cur) showVerse(vi);
@@ -284,7 +312,7 @@ export default async function listen(el, ctx, params) {
     };
     raf = requestAnimationFrame(step);
   }
-  audio.addEventListener('ended', () => { if (playing && repeat) { audio.currentTime = tStart(); audio.play(); } else stop(); });
+  audio.addEventListener('ended', () => { if (playing && repeat) { audio.currentTime = tStart(); audio.play(); } else if (playing) { stop(); finale(); } else stop(); });
 
   /* ---------- Mélodie : fenêtre qui défile, passé en doré, à venir en gris, curseur au centre ---------- */
   function paint() {
@@ -366,6 +394,26 @@ export default async function listen(el, ctx, params) {
     } else if (glow) glow.style.opacity = '0.2';
   }
 
+  /* ---------- Poussière de lumière : monte doucement, s'anime quand la voix s'élève ---------- */
+  const amb = $('#lx-amb', el), ag = amb.getContext('2d');
+  const motes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, v: 0.2 + Math.random() * 0.8, p: Math.random() * 6.28 }));
+  function ambient() {
+    if (!alive) return;
+    ambRaf = requestAnimationFrame(ambient);
+    if (document.hidden) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = amb.clientWidth, H = amb.clientHeight; if (!W || !H) return;
+    if (amb.width !== Math.round(W * dpr) || amb.height !== Math.round(H * dpr)) { amb.width = Math.round(W * dpr); amb.height = Math.round(H * dpr); }
+    ag.setTransform(dpr, 0, 0, dpr, 0, 0); ag.clearRect(0, 0, W, H);
+    const speed = 0.00035 + breath * 0.0016;
+    for (const m of motes) {
+      m.y -= speed * m.v; m.p += 0.02; if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+      const a = (0.18 + breath * 0.55) * (0.5 + 0.5 * Math.sin(m.p));
+      ag.fillStyle = `rgba(255, 220, 140, ${a.toFixed(3)})`;
+      ag.beginPath(); ag.arc(m.x * W + Math.sin(m.p) * 6, m.y * H, m.r * (1 + breath * 0.6), 0, 6.283); ag.fill();
+    }
+  }
+  if (!calm) ambient();
+
   /* ---------- Correction du minutage (Cheikh Touré) : début et fin de chaque verset, à l'oreille ---------- */
   const fmt = x => (x / 1000).toFixed(2).replace('.', ',') + ' s';
   function drawFix() {
@@ -445,5 +493,5 @@ export default async function listen(el, ctx, params) {
   window.addEventListener('keydown', onKey);
 
   await load();
-  return () => { alive = false; stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
+  return () => { alive = false; cancelAnimationFrame(ambRaf); stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
 }

@@ -4,7 +4,7 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
-import { COURSES, verseAudio, nextLesson, speak } from '../data/lessons.js';
+import { COURSES, verseAudio, nextLesson, gridHTML } from '../data/lessons.js';
 import { wordPlayer } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
@@ -367,7 +367,7 @@ export default async function classroom(el, ctx, params) {
     if (pos) pos.textContent = k ? `Carte ${c + 1} / ${cards.length}` : 'Lecture';
     box.hidden = false;
     box.innerHTML = `<div class="les-head"><span class="small mut">${esc(L.unit)}</span><b>${esc(L.title)}</b></div>` + (k
-      ? `<div class="les-glyph ar">${k.big}</div><h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>
+      ? `${k.big ? `<div class="les-glyph ar">${k.big}</div>` : ''}<h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>${k.grid ? gridHTML(k.grid) : ''}
         <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
           ${k.nameW ? `<button class="btn soft sm" data-lw="nw">🔊 ${k.steps ? '1. ' : ''}${esc(k.sayLabel)} · ${k.nameW.ar}</button>` : k.sayLabel ? `<span class="chip line">${k.steps ? '1. ' : ''}${esc(k.sayLabel)}</span>` : ''}
           ${k.speakLabel ? `<span class="chip line">${k.steps ? '2. ' : ''}${esc(k.speakLabel.replace(/^Écouter /, 'Se lit '))}</span>` : ''}

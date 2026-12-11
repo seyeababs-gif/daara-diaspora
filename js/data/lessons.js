@@ -119,6 +119,64 @@ const letterLesson = (id, title, chars, extra = '') => ({
 
 // Dans les paires, l'alif d'« aḥad » porte une hamza : c'est elle que l'on oppose au ʿayn.
 const pname = c => c === 'ا' ? 'Hamza' : L[c].name;
+/* ---------- Tableaux complets : chaque règle sur toutes les lettres, comme dans une qaïda ---------- */
+const ALL = LETTERS.map(l => l[0]);
+const NOALIF = ALL.filter(c => c !== 'ا');
+const HAMZA_V = { [FATHA]: 'أَ', [KASRA]: 'إِ', [DAMMA]: 'أُ' };
+const trOf = c => (c === 'ا' ? '' : L[c].tr);
+const chunk = (a, n) => a.reduce((o, x, i) => (i % n ? o[o.length - 1].push(x) : o.push([x]), o), []);
+const HEAVY_NOTE = 'Les lettres lourdes (خ ص ض غ ط ق ظ) se disent avec la bouche arrondie : leur « a » sonne plus grave.';
+/**
+ * Cartes « tableau » : pour chaque groupe de lettres, une ligne par lettre et une colonne par forme.
+ * cols : [{ head, ar: c => texte arabe, tr: c => lecture }]
+ */
+function tables(title, letters, cols, text, per = 4) {
+  const groups = chunk(letters, per);
+  return groups.map((g, i) => ({
+    title: `${title} · tableau ${i + 1} sur ${groups.length}`,
+    text: i === 0 ? text : 'Lisez chaque ligne de droite à gauche, à voix haute, sans vous presser.',
+    grid: { head: cols.map(c => c.head), rows: g.map(ch => cols.map(c => [c.ar(ch), c.tr(ch)])) }
+  }));
+}
+const V3 = [
+  { head: 'fatḥa', ar: c => (c === 'ا' ? HAMZA_V[FATHA] : c + FATHA), tr: c => trOf(c) + 'a' },
+  { head: 'kasra', ar: c => (c === 'ا' ? HAMZA_V[KASRA] : c + KASRA), tr: c => trOf(c) + 'i' },
+  { head: 'ḍamma', ar: c => (c === 'ا' ? HAMZA_V[DAMMA] : c + DAMMA), tr: c => trOf(c) + 'ou' }
+];
+const LONG3 = [
+  { head: '« â »', ar: c => (c === 'ا' ? 'آ' : c + FATHA + 'ا'), tr: c => trOf(c) + 'â' },
+  { head: '« î »', ar: c => (c === 'ا' ? 'إِي' : c + KASRA + 'ي'), tr: c => trOf(c) + 'î' },
+  { head: '« oû »', ar: c => (c === 'ا' ? 'أُو' : c + DAMMA + 'و'), tr: c => trOf(c) + 'oû' }
+];
+const TAN3 = [
+  { head: '« an »', ar: c => c + TANWIN_F + (c === 'ة' ? '' : 'ا'), tr: c => trOf(c) + 'an' },
+  { head: '« in »', ar: c => c + TANWIN_K, tr: c => trOf(c) + 'in' },
+  { head: '« oun »', ar: c => c + TANWIN_D, tr: c => trOf(c) + 'oun' }
+];
+const SUK3 = [
+  { head: 'a + lettre', ar: c => 'أَ' + c + SUKUN, tr: c => 'a' + trOf(c) },
+  { head: 'i + lettre', ar: c => 'إِ' + c + SUKUN, tr: c => 'i' + trOf(c) },
+  { head: 'ou + lettre', ar: c => 'أُ' + c + SUKUN, tr: c => 'ou' + trOf(c) }
+];
+const SHAD3 = [
+  { head: 'chadda + a', ar: c => 'أَ' + c + SHADDA + FATHA, tr: c => `a${trOf(c)}-${trOf(c)}a` },
+  { head: 'chadda + i', ar: c => 'أَ' + c + SHADDA + KASRA, tr: c => `a${trOf(c)}-${trOf(c)}i` },
+  { head: 'chadda + ou', ar: c => 'أَ' + c + SHADDA + DAMMA, tr: c => `a${trOf(c)}-${trOf(c)}ou` }
+];
+const SOFT2 = [
+  { head: '« aw »', ar: c => c + FATHA + 'وْ', tr: c => trOf(c) + 'aw' },
+  { head: '« ay »', ar: c => c + FATHA + 'يْ', tr: c => trOf(c) + 'ay' }
+];
+const FORMS4 = [
+  { head: 'seule', ar: c => c, tr: () => '' },
+  { head: 'début', ar: c => (NON_JOINING.has(c) ? c : c + TAT), tr: () => '' },
+  { head: 'milieu', ar: c => TAT + c + (NON_JOINING.has(c) ? '' : TAT), tr: () => '' },
+  { head: 'fin', ar: c => TAT + c, tr: () => '' }
+];
+const vowelQuiz = (cols, n = 8) => () => shuffle(NOALIF.flatMap(c => cols.map((col, j) => ({ c, j })))).slice(0, n).map(({ c, j }) =>
+  mcq(`<span class="glyph">${cols[j].ar(c)}</span><span class="q">Comment se lit cette syllabe ?</span>`, cols[j].tr(c),
+    cols.filter((_, k) => k !== j).map(x => x.tr(c)).concat([cols[j].tr(pick(NOALIF.filter(x => x !== c && L[x].tr !== L[c].tr), 1)[0])])));
+
 /** Paire de sons à ne pas confondre : une carte avec deux mots à écouter. */
 const pair = (a, b, text) => ({
   big: `${a === 'ا' ? 'ء' : a}  ·  ${b}`, title: `${pname(a)} ou ${pname(b)}`, text,
@@ -172,10 +230,11 @@ const READING_ALL = [
   {
     id: 'lec-8', course: 'lecture', unit: '1 · Les lettres', title: 'Les formes attachées',
     intro: 'Dans un mot, les lettres s\'attachent entre elles et changent un peu de forme : au début, au milieu et à la fin du mot. Six lettres (ا د ذ ر ز و) ne s\'attachent jamais à la suivante.',
-    cards: ['ب', 'ج', 'س', 'ع', 'ه', 'م', 'ي', 'ر'].map(c => ({
-      big: NON_JOINING.has(c) ? `${c}  ${TAT}${c}` : `${c}${TAT}  ${TAT}${c}${TAT}  ${TAT}${c}`,
-      title: L[c].name, text: NON_JOINING.has(c) ? 'Seule, puis attachée à la lettre d\'avant. Elle ne s\'attache pas à la suivante.' : 'Au début, au milieu, puis à la fin d\'un mot (de droite à gauche).'
-    })),
+    cards: [
+      { big: 'بـ  ـبـ  ـب', title: '1. Une lettre change de forme', text: 'Seule, au début, au milieu ou à la fin d\'un mot, la lettre garde son « cœur » (ici le point du bā) mais s\'attache à ses voisines par un trait.' },
+      { big: 'ا  د  ذ  ر  ز  و', title: '2. Les six lettres qui ne s\'attachent pas à gauche', text: 'Elles s\'attachent à la lettre d\'avant, jamais à celle d\'après : après elles, le mot se coupe.' },
+      ...tables('Les 28 lettres', ALL, FORMS4, 'Chaque ligne : la lettre seule, au début, au milieu et à la fin d\'un mot (de droite à gauche).')
+    ],
     quiz: () => shuffle(['ب', 'ج', 'س', 'ع', 'ه', 'م', 'ي', 'ف', 'ق', 'ك', 'ل', 'ن'].map(c =>
       mcq(`<span class="glyph">${TAT}${c}${TAT}</span><span class="q">Quelle lettre est au milieu de ce mot ?</span>`, c, pick(['ب', 'ج', 'س', 'ع', 'ه', 'م', 'ي', 'ف', 'ق', 'ك', 'ل', 'ن'], 3, [c]), { arabic: true }))).slice(0, 8)
   },
@@ -193,10 +252,11 @@ const READING_ALL = [
       { big: 'بُ', title: '8. ب + ḍamma = « bou »', text: '« b » + « ou » : on lit « bou ».', speakLabel: 'Écouter « bou »' },
       { big: 'تُ  ثُ  نُ', title: '9. Avec d\'autres lettres', text: '« tou », « thou », « nou ».', speakLabel: 'Écouter « tou · thou · nou »' },
       { big: 'بَ  بِ  بُ', title: '10. Les trois ensemble', text: 'Même lettre, trois voyelles : « ba », « bi », « bou ». C\'est le signe qui change le son.', speakLabel: 'Écouter « ba · bi · bou »' },
+      ...tables('Les trois voyelles sur toutes les lettres', ALL, V3, 'Chaque lettre avec fatḥa, kasra et ḍamma. L\'alif porte la voyelle grâce à la hamza (أَ إِ أُ). ' + HEAVY_NOTE),
       { big: 'خَ + لَ + قَ', title: '11. Lire un mot, syllabe par syllabe', text: '« kha » + « la » + « qa » = « khalaqa » : « il a créé ».', w: W(113, 2, 'خَلَقَ', 'khalaqa', 'il a créé') },
       { big: 'هُ + وَ', title: '12. Encore un mot', text: '« hou » + « wa » = « houwa » : « Lui ».', w: W(112, 1, 'هُوَ', 'houwa', 'Lui') }
     ],
-    quiz: () => shuffle(SIMPLE.flatMap(([c, tr]) => [[FATHA, 'a'], [KASRA, 'i'], [DAMMA, 'ou']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
+    quiz: vowelQuiz(V3), _oldQuiz: () => shuffle(SIMPLE.flatMap(([c, tr]) => [[FATHA, 'a'], [KASRA, 'i'], [DAMMA, 'ou']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
       .map(({ c, tr, m, v }) => mcq(`<span class="glyph">${c}${m}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, ['a', 'i', 'ou'].filter(x => x !== v).map(x => tr + x).concat([pick(SIMPLE.filter(x => x[0] !== c), 1)[0][1] + v])))
   },
   {
@@ -207,11 +267,12 @@ const READING_ALL = [
       { big: 'بِ ← بٍ', title: '2. Deux kasra : « bin »', text: '« bi » devient « bin ».', speakLabel: 'Écouter « bin »' },
       { big: 'بُ ← بٌ', title: '3. Deux ḍamma : « boun »', text: '« bou » devient « boun ».', speakLabel: 'Écouter « boun »' },
       { big: 'بً  بٍ  بٌ', title: '4. Les trois ensemble', text: '« ban », « bin », « boun ». Le tanwīn n\'existe qu\'en fin de mot.', speakLabel: 'Écouter « ban · bin · boun »' },
+      ...tables('Le tanwīn sur toutes les lettres', NOALIF, TAN3, 'Chaque lettre avec « an », « in », « oun ». Le tanwīn « an » s\'écrit avec un alif muet.'),
       { big: 'أَ + حَ + دٌ', title: '5. Dans un mot : « a-ḥa-doun »', text: 'Deux ḍamma sur le dāl. (Al-Ikhlas, verset 1)', w: W(112, 1, 'أَحَدٌ', 'aḥadoun', 'Unique') },
       { big: 'أَ + بَ + دًا', title: '6. « a-ba-dan »', text: 'Deux fatḥa : le tanwīn « an » s\'écrit avec un alif qui ne se prononce pas.', w: W(98, 8, 'أَبَدًا', 'abadan', 'pour toujours') },
       { big: 'حَا + سِ + دٍ', title: '7. « ḥâ-si-din »', text: 'Deux kasra sous la dernière lettre. (Al-Falaq, verset 5)', w: W(113, 5, 'حَاسِدٍ', 'ḥâsidin', 'un envieux') }
     ],
-    quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [[TANWIN_F, 'an'], [TANWIN_K, 'in'], [TANWIN_D, 'oun']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
+    quiz: vowelQuiz(TAN3), _oldQuiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [[TANWIN_F, 'an'], [TANWIN_K, 'in'], [TANWIN_D, 'oun']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
       .map(({ c, tr, m, v }) => mcq(`<span class="glyph">${c}${m}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, ['an', 'in', 'oun'].filter(x => x !== v).map(x => tr + x).concat([tr + v.slice(0, -1)])))
   },
   {
@@ -223,11 +284,12 @@ const READING_ALL = [
       { big: 'بُ ← بُو', title: '3. « bou » devient « boû »', text: 'Après une ḍamma, un wāw sans signe allonge le « ou ».', speakLabel: 'Écouter « boû »' },
       { big: 'بَا  بِي  بُو', title: '4. Les trois ensemble', text: '« bâ », « bî », « boû » : deux temps chacun, le temps de plier deux doigts.', speakLabel: 'Écouter « bâ · bî · boû »' },
       { big: 'تَا  نِي  مُو', title: '5. Avec d\'autres lettres', text: '« tâ », « nî », « moû ».', speakLabel: 'Écouter « tâ · nî · moû »' },
+      ...tables('Les voyelles longues sur toutes les lettres', ALL, LONG3, 'Chaque lettre allongée en « â », « î », « oû » : deux temps chacune.'),
       { big: 'إِ + ذَا', title: '6. Dans un mot : « i-dhâ »', text: 'Le « â » est long : fatḥa + alif. (An-Nasr, verset 1)', w: W(110, 1, 'إِذَا', 'idhâ', 'quand') },
       { big: 'دِي + نِ', title: '7. « dî-ni »', text: 'Le « î » est long : kasra + yā. (Al-Kafirun, verset 6)', w: W(109, 6, 'دِينِ', 'dîni', 'ma religion') },
       { big: 'يَ + قُو + لُ', title: '8. « ya-qoû-lou »', text: 'Le « oû » est long : ḍamma + wāw. (Al-Qiyama, verset 10)', w: W(75, 10, 'يَقُولُ', 'yaqoûlou', 'il dira') }
     ],
-    quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [['ا', FATHA, 'â', 'a'], ['ي', KASRA, 'î', 'i'], ['و', DAMMA, 'oû', 'ou']].map(([ln, m, v, s]) => ({ c, tr, ln, m, v, s })))).slice(0, 8)
+    quiz: vowelQuiz(LONG3), _oldQuiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [['ا', FATHA, 'â', 'a'], ['ي', KASRA, 'î', 'i'], ['و', DAMMA, 'oû', 'ou']].map(([ln, m, v, s]) => ({ c, tr, ln, m, v, s })))).slice(0, 8)
       .map(({ c, tr, ln, m, v, s }) => mcq(`<span class="glyph">${c}${m}${ln}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, [tr + s, ...['â', 'î', 'oû'].filter(x => x !== v).map(x => tr + x)]))
   },
   {
@@ -236,6 +298,7 @@ const READING_ALL = [
     cards: [
       { big: 'بَ + وْ', title: '1. « ba » + wāw sans voyelle = « baw »', text: 'Le wāw avec soukoun après une fatḥa ne s\'allonge pas : il glisse, comme dans « ciao ».', speakLabel: 'Écouter « baw »' },
       { big: 'بَ + يْ', title: '2. « ba » + yā sans voyelle = « bay »', text: 'Le yā avec soukoun après une fatḥa glisse en « ay », comme dans « ail ».', speakLabel: 'Écouter « bay »' },
+      ...tables('Les lettres douces sur toutes les lettres', NOALIF.filter(c => c !== 'و' && c !== 'ي'), SOFT2, 'Chaque lettre suivie de « aw » puis de « ay ».', 6),
       { big: 'يَوْ + مِ', title: '3. « yaw-mi »', text: 'Fatḥa + wāw sans voyelle : « aw ». (Al-Fatiha)', w: W(1, 4, 'يَوْمِ', 'yawmi', 'du Jour') },
       { big: 'سَوْ + فَ', title: '4. « saw-fa »', text: '« Bientôt ».', w: W(102, 3, 'سَوْفَ', 'sawfa', 'bientôt') },
       { big: 'عَ + لَيْ + هِمْ', title: '5. « ʿa-lay-him »', text: 'Fatḥa + yā sans voyelle : « ay ».', w: W(1, 7, 'عَلَيْهِمْ', 'ʿalayhim', 'sur eux') },
@@ -251,6 +314,7 @@ const READING_ALL = [
       { big: 'ـْ', title: '1. Le soukoun', text: 'Un petit rond au-dessus de la lettre : elle n\'a pas de voyelle. Elle ne se lit jamais seule, elle ferme la syllabe d\'avant.' },
       { big: 'أَ + بْ', title: '2. « a » + « b » = « ab »', text: 'Le bā sans voyelle s\'accroche au « a » d\'avant : « ab ».', speakLabel: 'Écouter « ab »' },
       { big: 'أَبْ  أَتْ  أَنْ', title: '3. Avec d\'autres lettres', text: '« ab », « at », « an ».', speakLabel: 'Écouter « ab · at · an »' },
+      ...tables('Le soukoun sur toutes les lettres', NOALIF, SUK3, 'La lettre au soukoun ferme la syllabe : « ab », « ib », « oub ». Avec و et ي après « a », on obtient « aw » et « ay ».'),
       { big: 'مِنْ', title: '4. « mi » + « n » = « min »', text: 'Un mot très fréquent : « de ».', speakLabel: 'Écouter « min »' },
       { big: 'قُلْ', title: '5. « qoul »', text: '« Dis ! », premier mot de plusieurs sourates courtes.', w: W(112, 1, 'قُلْ', 'qoul', 'dis') },
       { big: 'لَمْ', title: '6. « lam »', text: 'Comme dans « lam yalid » (Al-Ikhlas).', w: W(112, 3, 'لَمْ', 'lam', 'ne… pas') },
@@ -267,6 +331,7 @@ const READING_ALL = [
       { big: 'ـّ', title: '1. La chadda', text: 'Un petit « w » au-dessus de la lettre : elle est doublée. On la dit deux fois : une fois sans voyelle, une fois avec.' },
       { big: 'بّ = بْ + بَ', title: '2. Une lettre doublée', text: 'بَّ = un bā avec soukoun + un bā avec fatḥa.', speakLabel: 'Écouter « ab-ba »' },
       { big: 'أَبَّ  أَتَّ  أَنَّ', title: '3. Avec d\'autres lettres', text: '« ab-ba », « at-ta », « an-na ». Sur le nūn et le mīm, on garde en plus une résonance dans le nez.', speakLabel: 'Écouter « ab-ba · at-ta · an-na »' },
+      ...tables('La chadda sur toutes les lettres', NOALIF, SHAD3, 'Chaque lettre doublée, avec « a », « i » puis « ou » : on la dit deux fois.'),
       { big: 'رَبْ + بِ', title: '4. « rab-bi »', text: 'Le bā est doublé : « rab » puis « bi ». (Al-Fatiha, verset 2)', w: W(1, 2, 'رَبِّ', 'rabbi', 'Seigneur') },
       { big: 'ثُمْ + مَ', title: '5. « thoum-ma »', text: '« Ensuite ». Le mīm est doublé, avec la résonance du nez.', w: W(102, 4, 'ثُمَّ', 'thoumma', 'ensuite') },
       { big: 'شَرْ + رِ', title: '6. « char-ri »', text: 'Le rā est doublé.', w: W(113, 2, 'شَرِّ', 'charri', 'le mal') },
@@ -282,7 +347,9 @@ const READING_ALL = [
       { big: 'ٱلْحَمْدُ', title: 'Au début : « al-ḥamdou »', text: 'On commence par ce mot : l\'alif se lit « a ».', w: W(1, 2, 'ٱلْحَمْدُ', 'al-ḥamdou', 'la louange') },
       { big: 'بِسْمِ ٱللَّهِ', title: 'En liaison : « bismi-llâhi »', text: 'L\'alif de liaison disparaît : on passe directement du « mi » au « llâh ».', ex: [1, 1] },
       { big: 'ٱلنَّاسِ', title: 'Lettre solaire : « an-nâs »', text: 'Le lām ne se prononce pas, le nūn est doublé.', w: W(114, 1, 'ٱلنَّاسِ', 'an-nâs', 'les hommes') },
-      { big: 'ٱلْفَلَقِ', title: 'Lettre lunaire : « al-falaq »', text: 'Le lām porte un soukoun et se prononce.', w: W(113, 1, 'ٱلْفَلَقِ', 'al-falaq', 'l\'aube') }
+      { big: 'ٱلْفَلَقِ', title: 'Lettre lunaire : « al-falaq »', text: 'Le lām porte un soukoun et se prononce.', w: W(113, 1, 'ٱلْفَلَقِ', 'al-falaq', 'l\'aube') },
+      { title: 'Les 14 lettres solaires', text: 'Après « al », ces lettres prennent une chadda et le lām se tait : « ash-shams », « an-nâs ».', grid: { head: [], rows: chunk(['ت', 'ث', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ل', 'ن'].map(c => ['ٱل' + c + SHADDA, L[c].name]), 7) } },
+      { title: 'Les 14 lettres lunaires', text: 'Après « al », ces lettres laissent le lām se prononcer, avec un soukoun : « al-qamar », « al-falaq ».', grid: { head: [], rows: chunk(['أ', 'ب', 'ج', 'ح', 'خ', 'ع', 'غ', 'ف', 'ق', 'ك', 'م', 'ه', 'و', 'ي'].map(c => ['ٱلْ' + c, c === 'أ' ? 'Hamza' : L[c].name]), 7) } }
     ],
     oral: true,
     quiz: () => shuffle([['ٱلنَّاسِ', 'an-nâs', ['al-nâs', 'in-nâs', 'an-nas']], ['ٱلْفَلَقِ', 'al-falaq', ['af-falaq', 'il-falaq', 'al-falâq']], ['ٱلرَّحِيمِ', 'ar-raḥîm', ['al-raḥîm', 'ar-raḥim', 'ir-raḥîm']], ['ٱلْحَمْدُ', 'al-ḥamdou', ['aḥ-ḥamdou', 'il-ḥamdou', 'al-hamdî']], ['ٱلصَّمَدُ', 'aṣ-ṣamadou', ['al-ṣamadou', 'as-samadou', 'aṣ-ṣâmadou']]]
@@ -495,4 +562,11 @@ export async function wordAudio(w) {
     if (hit) return { url: hit.u ? WBW + hit.u : `${WBW}wbw/${pad(w.s)}_${pad(w.a)}_${pad(hit.p)}.mp3`, word: true };
   } catch (e) { /* réseau absent : verset entier */ }
   return { url: verseAudio(w.s, w.a), word: false };
+}
+
+/** Tableau d'une carte (lettres × voyelles) : lu de droite à gauche, la lecture en lettres latines sous chaque case. */
+export function gridHTML(g) {
+  const e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const cols = Math.max(...g.rows.map(r => r.length));
+  return `<div class="lgrid" style="--cols:${cols}">${g.head?.length ? g.head.map(h => `<div class="lg-h">${e(h)}</div>`).join('') : ''}${g.rows.map(r => r.map(([ar, tr]) => `<div class="lg-c"><span class="ar">${ar}</span>${tr ? `<small>${e(tr)}</small>` : ''}</div>`).join('')).join('')}</div>`;
 }

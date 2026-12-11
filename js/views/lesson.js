@@ -1,6 +1,6 @@
 // Lecteur de leçon : découvrir (cartes), s'exercer (quiz), résultat.
 import { $, esc, toast, confetti } from '../lib/dom.js';
-import { lessonById, COURSES, nextLesson, canSpeak, speak } from '../data/lessons.js';
+import { lessonById, COURSES, nextLesson, gridHTML } from '../data/lessons.js';
 import { wordPlayer, lessonQs, showQuestion } from '../lib/drill.js';
 import { getSurahText, audioUrl, arabicDigits, BASMALA } from '../data/quran.js';
 import { surah } from '../data/surahs.js';
@@ -72,7 +72,7 @@ export default async function lesson(el, ctx, params) {
     const k = L.cards[c];
     // Étapes sonores de la carte : le nom de la lettre, puis son son, puis un mot du Coran (récitateur).
     const n = k.steps ? [1, 2, 3] : [];
-    stage.innerHTML = `<div class="glyph">${k.big}</div><h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>
+    stage.innerHTML = `${k.big ? `<div class="glyph">${k.big}</div>` : ''}<h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>${k.grid ? gridHTML(k.grid) : ''}
       ${k.sayLabel || k.speakLabel ? `<div class="lw-steps">${k.nameW
         ? `<button class="lw-step" id="nw"><span class="lw-play"><span>🔊</span></span><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}<small class="mut" style="display:block">${k.nameW.alone ? `Récité dans le Coran (${esc(surah(k.nameW.s).name)}, 1)` : `Récité dans le Coran : « ${esc(k.nameW.tr)} » (${esc(surah(k.nameW.s).name)}, ${k.nameW.a})`}</small></span></button>`
         : k.sayLabel ? `<div class="lw-step"><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}</span></div>` : ''}

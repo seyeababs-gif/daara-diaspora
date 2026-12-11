@@ -774,3 +774,9 @@ div.toc-l { cursor: default }
 .lw-step .lw-play { width: 40px; height: 40px; font-size: 16px }
 .lw-word small b { color: var(--ink) }
 div.lw-step { cursor: default; padding: 10px 14px }
+/* Tableaux de lecture (qaïda) : lettres × voyelles, de droite à gauche */
+.lgrid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; direction: rtl; max-width: 520px; margin: 4px auto 12px }
+.lg-h { text-align: center; font-size: 12px; font-weight: 700; color: var(--mut); direction: ltr; padding-bottom: 2px }
+.lg-c { display: grid; justify-items: center; padding: 6px 2px 4px; border-radius: 12px; background: color-mix(in srgb, var(--pc, var(--acc)) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--pc, var(--acc)) 22%, transparent) }
+.lg-c .ar { font-family: Amiri, serif; font-size: clamp(24px, 6.5vw, 36px); line-height: 1.5; color: var(--gd) }
+.lg-c small { direction: ltr; font-size: 12px; color: var(--mut); line-height: 1.1 }

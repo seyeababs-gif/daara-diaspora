@@ -4,7 +4,7 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
-import { COURSES, verseAudio, nextLesson } from '../data/lessons.js';
+import { COURSES, verseAudio, nextLesson, speak } from '../data/lessons.js';
 import { wordPlayer } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
@@ -369,7 +369,9 @@ export default async function classroom(el, ctx, params) {
     box.innerHTML = `<div class="les-head"><span class="small mut">${esc(L.unit)}</span><b>${esc(L.title)}</b></div>` + (k
       ? `<div class="les-glyph ar">${k.big}</div><h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>
         <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
-          ${k.w ? `<button class="btn soft sm" data-lw="w">🔊 ${k.w.ar} · « ${esc(k.w.tr)} »</button>` : ''}
+          ${k.say ? `<button class="btn soft sm" data-lw="say">🔊 ${k.steps ? '1. ' : ''}${esc(k.sayLabel || 'Le nom')}</button>` : ''}
+          ${k.speak ? `<button class="btn soft sm" data-lw="speak">🔊 ${k.steps ? '2. ' : ''}${esc(k.speakLabel || 'Écouter')}</button>` : ''}
+          ${k.w ? `<button class="btn soft sm" data-lw="w">🔊 ${k.steps ? '3. ' : ''}${k.w.ar} · « ${esc(k.w.tr)} »</button>` : ''}
           ${(k.pair || []).map((p2, j) => `<button class="btn soft sm" data-lw="p${j}">🔊 ${p2.la} · ${p2.ar}</button>`).join('')}
           ${k.ex ? `<button class="btn soft sm" data-lw="ex">🔊 Écouter le verset</button>` : ''}</div>`
       : c === 0 && L.read ? `<p>Leçon de lecture : ${L.read.surahs.map(n => esc(surah(n).name)).join(', ')}.</p>${isTeacher ? `<button class="btn sm" id="lesread">Ouvrir ${esc(surah(L.read.surahs[0]).name)} dans la classe</button>` : ''}`
@@ -381,6 +383,8 @@ export default async function classroom(el, ctx, params) {
     const L = COURSES.lecture.lessons.concat(COURSES.tajwid.lessons).find(l => l.id === S.lesson?.id); if (!L) return;
     const k = (L.cards || [])[S.lesson.c || 0]; if (!k) return;
     if (fromTeacher) command({ kind: 'lw', key });
+    // nom et son des lettres : voix arabe de l'appareil, chez l'enseignant et chez l'élève
+    if (key === 'say' || key === 'speak') { lesAudio.pause(); speak(k[key]); return; }
     listenMute(true);
     const done = () => listenMute(false);
     lesAudio.onended = done; lesAudio.onpause = done;

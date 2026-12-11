@@ -768,3 +768,8 @@ div.toc-l { cursor: default }
 .toc-l.next { border: 2px solid var(--acc); font-weight: 700 }
 .toc-l em { font-style: normal; font-size: 11px; color: var(--acc); margin-inline-start: 4px }
 .board.les-on .board-top, .board.les-on #modes, .board.les-on .who { display: none !important }
+/* Étapes sonores d'une carte : 1. le nom, 2. le son, 3. le mot */
+.lw-steps { display: grid; gap: 8px; max-width: 420px; margin: 0 auto 10px }
+.lw-step { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--pc) 30%, transparent); background: color-mix(in srgb, var(--pc) 7%, var(--card)); font: inherit; font-size: 16px; color: var(--ink); cursor: pointer; text-align: start }
+.lw-step .lw-play { width: 40px; height: 40px; font-size: 16px }
+.lw-word small b { color: var(--ink) }

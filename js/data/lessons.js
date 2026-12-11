@@ -84,16 +84,25 @@ const ZONE = {
 // Lettres « lourdes » (isti'lā') : prononcées avec l'arrière de la langue relevé, son grave.
 const HEAVY = new Set(['خ', 'ص', 'ض', 'غ', 'ط', 'ق', 'ظ']);
 
+// Nom de chaque lettre, écrit en arabe pour être prononcé par la voix arabe du téléphone.
+const NAME_AR = { 'ا': 'أَلِف', 'ب': 'بَاء', 'ت': 'تَاء', 'ث': 'ثَاء', 'ج': 'جِيم', 'ح': 'حَاء', 'خ': 'خَاء', 'د': 'دَال', 'ذ': 'ذَال', 'ر': 'رَاء',
+  'ز': 'زَاي', 'س': 'سِين', 'ش': 'شِين', 'ص': 'صَاد', 'ض': 'ضَاد', 'ط': 'طَاء', 'ظ': 'ظَاء', 'ع': 'عَيْن', 'غ': 'غَيْن', 'ف': 'فَاء',
+  'ق': 'قَاف', 'ك': 'كَاف', 'ل': 'لَام', 'م': 'مِيم', 'ن': 'نُون', 'ه': 'هَاء', 'و': 'وَاو', 'ي': 'يَاء' };
+// Son de la lettre avec une fatḥa (l'alif porte la hamza pour être prononcé « a »).
+const SOUND = c => (c === 'ا' ? 'أَ' : c + FATHA);
 /** Mot du Coran utilisé comme exemple : [sourate, verset, texte, translittération]. */
 const W = (s, a, ar, tr, fr) => ({ s, a, ar, tr, fr });
 
 const letterLesson = (id, title, chars, extra = '') => ({
   id, course: 'lecture', unit: '1 · Les lettres', title,
-  intro: `${chars.length} lettres : leur nom, leur son, et un mot du Coran pour l'entendre. ${extra}`.trim(),
+  intro: `${chars.length} lettres. Pour chacune, trois étapes : 1. son nom, 2. son son (avec « a »), 3. un mot du Coran qui commence par elle. Touchez chaque 🔊 et répétez à voix haute. ${extra}`.trim(),
   cards: chars.map(c => {
     const [s, a, ar, tr] = LETTER_WORD[c];
     const tips = [L[c].how, ZONE[c] ? `Le son naît : ${ZONE[c]}.` : '', HEAVY.has(c) ? 'Lettre lourde : son grave, bouche arrondie.' : ''].filter(Boolean).join(' ');
-    return { big: c, title: `${L[c].name} · « ${L[c].tr} »`, text: tips, w: W(s, a, ar, tr), example: true, la: c, speak: c + FATHA };
+    return { big: c, title: L[c].name, text: tips, steps: true,
+      say: NAME_AR[c], sayLabel: `Nom : ${L[c].name}`,
+      speak: SOUND(c), speakLabel: `Son : « ${c === 'ا' ? 'a' : L[c].tr + 'a'} »`,
+      w: W(s, a, ar, tr), example: true, la: c };
   }),
   quiz: letterQuiz(chars)
 });
@@ -162,13 +171,20 @@ const READING_ALL = [
   },
   {
     id: 'lec-9', course: 'lecture', unit: '2 · Les voyelles', title: 'Fatḥa, kasra, ḍamma',
-    intro: 'Les voyelles courtes sont de petits signes. La fatḥa (trait au-dessus) donne « a », la kasra (trait en dessous) donne « i », la ḍamma (petit wāw au-dessus) donne « ou ». On lit syllabe par syllabe, de droite à gauche.',
+    intro: 'Les voyelles sont de petits signes posés sur les lettres. On les apprend une par une : d\'abord le signe seul, puis avec la lettre bā, puis avec d\'autres lettres, et enfin dans de vrais mots du Coran. Touchez chaque 🔊 et répétez.',
     cards: [
-      { big: 'بَ', title: 'Fatḥa : « ba »', text: 'Petit trait au-dessus de la lettre.', speak: 'بَ' },
-      { big: 'بِ', title: 'Kasra : « bi »', text: 'Petit trait sous la lettre.', speak: 'بِ' },
-      { big: 'بُ', title: 'Ḍamma : « bou »', text: 'Petit wāw au-dessus de la lettre.', speak: 'بُ' },
-      { big: 'خَلَقَ', title: '« kha-la-qa »', text: 'Trois lettres, trois fatḥa : « il a créé ».', w: W(113, 2, 'خَلَقَ', 'khalaqa', 'il a créé') },
-      { big: 'هُوَ', title: '« hou-wa »', text: 'Une ḍamma puis une fatḥa : « Lui ».', w: W(112, 1, 'هُوَ', 'houwa', 'Lui') }
+      { big: 'ـَ', title: '1. La fatḥa', text: 'Un petit trait posé au-dessus d\'une lettre. Elle ajoute le son « a ». Seule, elle ne se lit pas : il lui faut une lettre.' },
+      { big: 'بَ', title: '2. ب + fatḥa = « ba »', text: 'La lettre bā (« b ») + le son « a ». On lit les deux d\'un seul coup : « ba ».', speak: 'بَ', speakLabel: 'Écouter « ba »' },
+      { big: 'تَ  ثَ  نَ', title: '3. Avec d\'autres lettres', text: 'Même trait, même son « a » : « ta », « tha », « na ». De droite à gauche.', speak: 'تَ ، ثَ ، نَ', speakLabel: 'Écouter « ta · tha · na »' },
+      { big: 'ـِ', title: '4. La kasra', text: 'Un petit trait posé sous la lettre. Elle ajoute le son « i ».' },
+      { big: 'بِ', title: '5. ب + kasra = « bi »', text: '« b » + « i » : on lit « bi ».', speak: 'بِ', speakLabel: 'Écouter « bi »' },
+      { big: 'تِ  ثِ  نِ', title: '6. Avec d\'autres lettres', text: '« ti », « thi », « ni ».', speak: 'تِ ، ثِ ، نِ', speakLabel: 'Écouter « ti · thi · ni »' },
+      { big: 'ـُ', title: '7. La ḍamma', text: 'Un petit wāw posé au-dessus de la lettre. Elle ajoute le son « ou ».' },
+      { big: 'بُ', title: '8. ب + ḍamma = « bou »', text: '« b » + « ou » : on lit « bou ».', speak: 'بُ', speakLabel: 'Écouter « bou »' },
+      { big: 'تُ  ثُ  نُ', title: '9. Avec d\'autres lettres', text: '« tou », « thou », « nou ».', speak: 'تُ ، ثُ ، نُ', speakLabel: 'Écouter « tou · thou · nou »' },
+      { big: 'بَ  بِ  بُ', title: '10. Les trois ensemble', text: 'Même lettre, trois voyelles : « ba », « bi », « bou ». C\'est le signe qui change le son.', speak: 'بَ ، بِ ، بُ', speakLabel: 'Écouter « ba · bi · bou »' },
+      { big: 'خَ + لَ + قَ', title: '11. Lire un mot, syllabe par syllabe', text: '« kha » + « la » + « qa » = « khalaqa » : « il a créé ».', w: W(113, 2, 'خَلَقَ', 'khalaqa', 'il a créé') },
+      { big: 'هُ + وَ', title: '12. Encore un mot', text: '« hou » + « wa » = « houwa » : « Lui ».', w: W(112, 1, 'هُوَ', 'houwa', 'Lui') }
     ],
     quiz: () => shuffle(SIMPLE.flatMap(([c, tr]) => [[FATHA, 'a'], [KASRA, 'i'], [DAMMA, 'ou']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
       .map(({ c, tr, m, v }) => mcq(`<span class="glyph">${c}${m}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, ['a', 'i', 'ou'].filter(x => x !== v).map(x => tr + x).concat([pick(SIMPLE.filter(x => x[0] !== c), 1)[0][1] + v])))
@@ -177,9 +193,13 @@ const READING_ALL = [
     id: 'lec-12', course: 'lecture', unit: '2 · Les voyelles', title: 'Le tanwīn',
     intro: 'Le tanwīn est une voyelle doublée en fin de mot : elle ajoute un son « n ». Deux fatḥa donnent « an », deux kasra « in », deux ḍamma « oun ».',
     cards: [
-      { big: 'أَحَدٌ', title: '« a-ḥa-doun »', text: 'Deux ḍamma sur le dāl. (Al-Ikhlas, verset 1)', w: W(112, 1, 'أَحَدٌ', 'aḥadoun', 'Unique') },
-      { big: 'أَبَدًا', title: '« a-ba-dan »', text: 'Deux fatḥa : le tanwīn « an » s\'écrit avec un alif qui ne se prononce pas.', w: W(98, 8, 'أَبَدًا', 'abadan', 'pour toujours') },
-      { big: 'حَاسِدٍ', title: '« ḥâ-si-din »', text: 'Deux kasra sous la dernière lettre. (Al-Falaq, verset 5)', w: W(113, 5, 'حَاسِدٍ', 'ḥâsidin', 'un envieux') }
+      { big: 'بَ ← بً', title: '1. Deux fatḥa : « ban »', text: 'Le signe est doublé : on ajoute un « n » à la fin. « ba » devient « ban ».', speak: 'بً', speakLabel: 'Écouter « ban »' },
+      { big: 'بِ ← بٍ', title: '2. Deux kasra : « bin »', text: '« bi » devient « bin ».', speak: 'بٍ', speakLabel: 'Écouter « bin »' },
+      { big: 'بُ ← بٌ', title: '3. Deux ḍamma : « boun »', text: '« bou » devient « boun ».', speak: 'بٌ', speakLabel: 'Écouter « boun »' },
+      { big: 'بً  بٍ  بٌ', title: '4. Les trois ensemble', text: '« ban », « bin », « boun ». Le tanwīn n\'existe qu\'en fin de mot.', speak: 'بً ، بٍ ، بٌ', speakLabel: 'Écouter « ban · bin · boun »' },
+      { big: 'أَ + حَ + دٌ', title: '5. Dans un mot : « a-ḥa-doun »', text: 'Deux ḍamma sur le dāl. (Al-Ikhlas, verset 1)', w: W(112, 1, 'أَحَدٌ', 'aḥadoun', 'Unique') },
+      { big: 'أَ + بَ + دًا', title: '6. « a-ba-dan »', text: 'Deux fatḥa : le tanwīn « an » s\'écrit avec un alif qui ne se prononce pas.', w: W(98, 8, 'أَبَدًا', 'abadan', 'pour toujours') },
+      { big: 'حَا + سِ + دٍ', title: '7. « ḥâ-si-din »', text: 'Deux kasra sous la dernière lettre. (Al-Falaq, verset 5)', w: W(113, 5, 'حَاسِدٍ', 'ḥâsidin', 'un envieux') }
     ],
     quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [[TANWIN_F, 'an'], [TANWIN_K, 'in'], [TANWIN_D, 'oun']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
       .map(({ c, tr, m, v }) => mcq(`<span class="glyph">${c}${m}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, ['an', 'in', 'oun'].filter(x => x !== v).map(x => tr + x).concat([tr + v.slice(0, -1)])))
@@ -188,12 +208,14 @@ const READING_ALL = [
     id: 'lec-13', course: 'lecture', unit: '2 · Les voyelles', title: 'Les voyelles longues',
     intro: 'Une voyelle suivie de sa lettre longue s\'allonge sur deux temps : fatḥa + alif = « â », kasra + yā = « î », ḍamma + wāw = « oû ». La lettre longue ne porte aucun signe. Deux temps, c\'est le temps de plier deux doigts.',
     cards: [
-      { big: 'بَا', title: '« bâ »', text: 'Fatḥa suivie d\'un alif.', speak: 'بَا' },
-      { big: 'بِي', title: '« bî »', text: 'Kasra suivie d\'un yā sans signe.', speak: 'بِي' },
-      { big: 'بُو', title: '« boû »', text: 'Ḍamma suivie d\'un wāw sans signe.', speak: 'بُو' },
-      { big: 'إِذَا', title: '« i-dhâ »', text: 'Le « â » est long : fatḥa + alif. (An-Nasr, verset 1)', w: W(110, 1, 'إِذَا', 'idhâ', 'quand') },
-      { big: 'دِينِ', title: '« dî-ni »', text: 'Le « î » est long : kasra + yā. (Al-Kafirun, verset 6)', w: W(109, 6, 'دِينِ', 'dîni', 'ma religion') },
-      { big: 'يَقُولُ', title: '« ya-qoû-lou »', text: 'Le « oû » est long : ḍamma + wāw. (Al-Qiyama, verset 10)', w: W(75, 10, 'يَقُولُ', 'yaqoûlou', 'il dira') }
+      { big: 'بَ ← بَا', title: '1. « ba » devient « bâ »', text: 'Après une fatḥa, un alif sans signe allonge le son : on tient le « a » deux temps.', speak: 'بَا', speakLabel: 'Écouter « bâ »' },
+      { big: 'بِ ← بِي', title: '2. « bi » devient « bî »', text: 'Après une kasra, un yā sans signe allonge le « i ».', speak: 'بِي', speakLabel: 'Écouter « bî »' },
+      { big: 'بُ ← بُو', title: '3. « bou » devient « boû »', text: 'Après une ḍamma, un wāw sans signe allonge le « ou ».', speak: 'بُو', speakLabel: 'Écouter « boû »' },
+      { big: 'بَا  بِي  بُو', title: '4. Les trois ensemble', text: '« bâ », « bî », « boû » : deux temps chacun, le temps de plier deux doigts.', speak: 'بَا ، بِي ، بُو', speakLabel: 'Écouter « bâ · bî · boû »' },
+      { big: 'تَا  نِي  مُو', title: '5. Avec d\'autres lettres', text: '« tâ », « nî », « moû ».', speak: 'تَا ، نِي ، مُو', speakLabel: 'Écouter « tâ · nî · moû »' },
+      { big: 'إِ + ذَا', title: '6. Dans un mot : « i-dhâ »', text: 'Le « â » est long : fatḥa + alif. (An-Nasr, verset 1)', w: W(110, 1, 'إِذَا', 'idhâ', 'quand') },
+      { big: 'دِي + نِ', title: '7. « dî-ni »', text: 'Le « î » est long : kasra + yā. (Al-Kafirun, verset 6)', w: W(109, 6, 'دِينِ', 'dîni', 'ma religion') },
+      { big: 'يَ + قُو + لُ', title: '8. « ya-qoû-lou »', text: 'Le « oû » est long : ḍamma + wāw. (Al-Qiyama, verset 10)', w: W(75, 10, 'يَقُولُ', 'yaqoûlou', 'il dira') }
     ],
     quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [['ا', FATHA, 'â', 'a'], ['ي', KASRA, 'î', 'i'], ['و', DAMMA, 'oû', 'ou']].map(([ln, m, v, s]) => ({ c, tr, ln, m, v, s })))).slice(0, 8)
       .map(({ c, tr, ln, m, v, s }) => mcq(`<span class="glyph">${c}${m}${ln}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, [tr + s, ...['â', 'î', 'oû'].filter(x => x !== v).map(x => tr + x)]))
@@ -202,10 +224,12 @@ const READING_ALL = [
     id: 'lec-18', course: 'lecture', unit: '2 · Les voyelles', title: 'Les lettres douces : « aw » et « ay »',
     intro: 'Un wāw ou un yā qui porte un soukoun, après une fatḥa, ne s\'allonge pas : il glisse. Fatḥa + wāw donne « aw » (comme « ciao »), fatḥa + yā donne « ay » (comme « ail »).',
     cards: [
-      { big: 'يَوْمِ', title: '« yaw-mi »', text: 'Fatḥa + wāw sans voyelle : « aw ». (Al-Fatiha)', w: W(1, 4, 'يَوْمِ', 'yawmi', 'du Jour') },
-      { big: 'سَوْفَ', title: '« saw-fa »', text: '« Bientôt ».', w: W(102, 3, 'سَوْفَ', 'sawfa', 'bientôt') },
-      { big: 'عَلَيْهِمْ', title: '« ʿa-lay-him »', text: 'Fatḥa + yā sans voyelle : « ay ».', w: W(1, 7, 'عَلَيْهِمْ', 'ʿalayhim', 'sur eux') },
-      { big: 'قُرَيْشٍ', title: '« qou-ray-chin »', text: 'La tribu de Quraych.', w: W(106, 1, 'قُرَيْشٍ', 'qourayshin', 'Quraych') }
+      { big: 'بَ + وْ', title: '1. « ba » + wāw sans voyelle = « baw »', text: 'Le wāw avec soukoun après une fatḥa ne s\'allonge pas : il glisse, comme dans « ciao ».', speak: 'بَوْ', speakLabel: 'Écouter « baw »' },
+      { big: 'بَ + يْ', title: '2. « ba » + yā sans voyelle = « bay »', text: 'Le yā avec soukoun après une fatḥa glisse en « ay », comme dans « ail ».', speak: 'بَيْ', speakLabel: 'Écouter « bay »' },
+      { big: 'يَوْ + مِ', title: '3. « yaw-mi »', text: 'Fatḥa + wāw sans voyelle : « aw ». (Al-Fatiha)', w: W(1, 4, 'يَوْمِ', 'yawmi', 'du Jour') },
+      { big: 'سَوْ + فَ', title: '4. « saw-fa »', text: '« Bientôt ».', w: W(102, 3, 'سَوْفَ', 'sawfa', 'bientôt') },
+      { big: 'عَ + لَيْ + هِمْ', title: '5. « ʿa-lay-him »', text: 'Fatḥa + yā sans voyelle : « ay ».', w: W(1, 7, 'عَلَيْهِمْ', 'ʿalayhim', 'sur eux') },
+      { big: 'قُ + رَيْ + شٍ', title: '6. « qou-ray-chin »', text: 'La tribu de Quraych.', w: W(106, 1, 'قُرَيْشٍ', 'qourayshin', 'Quraych') }
     ],
     quiz: () => shuffle([['يَوْمِ', 'yawmi', ['yoûmi', 'yâmi', 'yamî']], ['سَوْفَ', 'sawfa', ['soûfa', 'sâfa', 'safa']], ['عَلَيْهِمْ', 'ʿalayhim', ['ʿalîhim', 'ʿalâhim', 'ʿalihim']], ['خَيْرٌ', 'khayroun', ['khîroun', 'khâroun', 'kharoun']], ['بَيْتِ', 'bayti', ['bîti', 'bâti', 'bouti']]]
       .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
@@ -214,10 +238,14 @@ const READING_ALL = [
     id: 'lec-10', course: 'lecture', unit: '2 · Les voyelles', title: 'Le soukoun',
     intro: 'Le soukoun est un petit rond au-dessus de la lettre : la lettre se prononce sans voyelle et ferme la syllabe d\'avant.',
     cards: [
-      { big: 'قُلْ', title: '« qoul »', text: '« Dis ! », premier mot de plusieurs sourates courtes.', w: W(112, 1, 'قُلْ', 'qoul', 'dis') },
-      { big: 'لَمْ', title: '« lam »', text: 'Comme dans « lam yalid » (Al-Ikhlas).', w: W(112, 3, 'لَمْ', 'lam', 'ne… pas') },
-      { big: 'يَلِدْ', title: '« ya-lid »', text: 'Le dāl porte le soukoun.', w: W(112, 3, 'يَلِدْ', 'yalid', 'il n\'a pas engendré') },
-      { big: 'أَنْعَمْتَ', title: '« an-ʿam-ta »', text: 'Deux soukoun : sur le nūn et sur le mīm. (Al-Fatiha, verset 7)', w: W(1, 7, 'أَنْعَمْتَ', 'anʿamta', 'Tu as comblé') }
+      { big: 'ـْ', title: '1. Le soukoun', text: 'Un petit rond au-dessus de la lettre : elle n\'a pas de voyelle. Elle ne se lit jamais seule, elle ferme la syllabe d\'avant.' },
+      { big: 'أَ + بْ', title: '2. « a » + « b » = « ab »', text: 'Le bā sans voyelle s\'accroche au « a » d\'avant : « ab ».', speak: 'أَبْ', speakLabel: 'Écouter « ab »' },
+      { big: 'أَبْ  أَتْ  أَنْ', title: '3. Avec d\'autres lettres', text: '« ab », « at », « an ».', speak: 'أَبْ ، أَتْ ، أَنْ', speakLabel: 'Écouter « ab · at · an »' },
+      { big: 'مِنْ', title: '4. « mi » + « n » = « min »', text: 'Un mot très fréquent : « de ».', speak: 'مِنْ', speakLabel: 'Écouter « min »' },
+      { big: 'قُلْ', title: '5. « qoul »', text: '« Dis ! », premier mot de plusieurs sourates courtes.', w: W(112, 1, 'قُلْ', 'qoul', 'dis') },
+      { big: 'لَمْ', title: '6. « lam »', text: 'Comme dans « lam yalid » (Al-Ikhlas).', w: W(112, 3, 'لَمْ', 'lam', 'ne… pas') },
+      { big: 'يَ + لِدْ', title: '7. « ya-lid »', text: 'Le dāl porte le soukoun.', w: W(112, 3, 'يَلِدْ', 'yalid', 'il n\'a pas engendré') },
+      { big: 'أَنْ + عَمْ + تَ', title: '8. « an-ʿam-ta »', text: 'Deux soukoun : sur le nūn et sur le mīm. (Al-Fatiha, verset 7)', w: W(1, 7, 'أَنْعَمْتَ', 'anʿamta', 'Tu as comblé') }
     ],
     quiz: () => shuffle([['مِنْ', 'min', ['mina', 'man', 'moun']], ['قُلْ', 'qoul', ['qala', 'qil', 'qoula']], ['لَمْ', 'lam', ['lama', 'loum', 'lim']], ['عَنْ', "ʿan", ["ʿana", "ʿin", "ʿoun"]], ['هُمْ', 'houm', ['houma', 'him', 'ham']], ['قَدْ', 'qad', ['qada', 'qid', 'qoud']]]
       .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
@@ -226,10 +254,13 @@ const READING_ALL = [
     id: 'lec-11', course: 'lecture', unit: '2 · Les voyelles', title: 'La chadda',
     intro: 'La chadda (petit « w » au-dessus) double la lettre : on la prononce deux fois, la première sans voyelle, la seconde avec. Sur le nūn et le mīm, on tient en plus une résonance du nez (ghunna).',
     cards: [
-      { big: 'رَبِّ', title: '« rab-bi »', text: 'Le bā est doublé : « rab » puis « bi ». (Al-Fatiha, verset 2)', w: W(1, 2, 'رَبِّ', 'rabbi', 'Seigneur') },
-      { big: 'ثُمَّ', title: '« thoum-ma »', text: '« Ensuite ». Le mīm est doublé, avec la résonance du nez.', w: W(102, 4, 'ثُمَّ', 'thoumma', 'ensuite') },
-      { big: 'شَرِّ', title: '« char-ri »', text: 'Le rā est doublé.', w: W(113, 2, 'شَرِّ', 'charri', 'le mal') },
-      { big: 'فَصَلِّ', title: '« fa-ṣal-li »', text: 'Le lām est doublé : « prie ».', w: W(108, 2, 'فَصَلِّ', 'faṣalli', 'prie donc') }
+      { big: 'ـّ', title: '1. La chadda', text: 'Un petit « w » au-dessus de la lettre : elle est doublée. On la dit deux fois : une fois sans voyelle, une fois avec.' },
+      { big: 'بّ = بْ + بَ', title: '2. Une lettre doublée', text: 'بَّ = un bā avec soukoun + un bā avec fatḥa.', speak: 'أَبَّ', speakLabel: 'Écouter « ab-ba »' },
+      { big: 'أَبَّ  أَتَّ  أَنَّ', title: '3. Avec d\'autres lettres', text: '« ab-ba », « at-ta », « an-na ». Sur le nūn et le mīm, on garde en plus une résonance dans le nez.', speak: 'أَبَّ ، أَتَّ ، أَنَّ', speakLabel: 'Écouter « ab-ba · at-ta · an-na »' },
+      { big: 'رَبْ + بِ', title: '4. « rab-bi »', text: 'Le bā est doublé : « rab » puis « bi ». (Al-Fatiha, verset 2)', w: W(1, 2, 'رَبِّ', 'rabbi', 'Seigneur') },
+      { big: 'ثُمْ + مَ', title: '5. « thoum-ma »', text: '« Ensuite ». Le mīm est doublé, avec la résonance du nez.', w: W(102, 4, 'ثُمَّ', 'thoumma', 'ensuite') },
+      { big: 'شَرْ + رِ', title: '6. « char-ri »', text: 'Le rā est doublé.', w: W(113, 2, 'شَرِّ', 'charri', 'le mal') },
+      { big: 'فَ + صَلْ + لِ', title: '7. « fa-ṣal-li »', text: 'Le lām est doublé : « prie ».', w: W(108, 2, 'فَصَلِّ', 'faṣalli', 'prie donc') }
     ],
     quiz: () => shuffle([['رَبِّ', 'rabbi', ['rabi', 'raba', 'roubbi']], ['إِنَّ', 'inna', ['ina', 'anna', 'inni']], ['ثُمَّ', 'thoumma', ['thouma', 'thamma', 'thoummi']], ['كُلُّ', 'koullou', ['koulou', 'kalla', 'killi']], ['شَرِّ', 'charri', ['chari', 'charra', 'chourri']]]
       .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
@@ -406,10 +437,18 @@ export const nextLesson = (course, done) => (COURSES[course]?.lessons || []).fin
 let arVoice = null;
 const findVoice = () => { try { arVoice = speechSynthesis.getVoices().find(v => v.lang?.toLowerCase().startsWith('ar')) || null; } catch (e) { arVoice = null; } };
 if (typeof speechSynthesis !== 'undefined') { findVoice(); speechSynthesis.addEventListener?.('voiceschanged', findVoice); }
-export const canSpeak = () => !!arVoice;
-export function speak(text) {
-  if (!arVoice) return false;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = arVoice; u.lang = arVoice.lang; u.rate = 0.7; speechSynthesis.speak(u); return true; } catch (e) { return false; }
+export const canSpeak = () => typeof speechSynthesis !== 'undefined';
+/** Dit un texte arabe avec la voix arabe de l'appareil (lente, pour l'apprentissage). */
+export function speak(text, rate = 0.6) {
+  if (typeof speechSynthesis === 'undefined') return false;
+  if (!arVoice) findVoice();
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (arVoice) u.voice = arVoice;
+    u.lang = arVoice?.lang || 'ar-SA'; u.rate = rate;
+    speechSynthesis.speak(u); return true;
+  } catch (e) { return false; }
 }
 
 /* ---------- Voix réelle, mot à mot ---------- */

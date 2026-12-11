@@ -31,7 +31,7 @@ const ROUTES = {
 const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], lecon: ['parent', 'student'], entrainement: ['parent', 'student'], akhdari: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
 const NAV = {
   parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
-  student: [['eleve', 'Accueil'], ['parcours', 'Apprendre seul'], ['ecoute', 'Écouter'], ['enseignants', 'Avec un enseignant'], ['compte', 'Compte']],
+  student: [['eleve', 'Accueil'], ['enseignants', 'Avec un enseignant'], ['ecoute', 'Écouter'], ['parcours', 'Apprendre seul'], ['compte', 'Compte']],
   teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['ecoute', 'Écoute animée'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
   admin: [['admin', 'Administration'], ['enseignants', 'Enseignants'], ['compte', 'Compte']]
 };
@@ -50,10 +50,10 @@ const IC = {
 };
 const TABS = {
   parent: [['parent', 'Accueil', 'home'], ['parcours', 'Leçons', 'book'], ['ecoute', 'Écouter', 'listen'], ['enfant', 'Enfant', 'star'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
-  student: [['eleve', 'Accueil', 'home'], ['parcours', 'Apprendre', 'book'], ['ecoute', 'Écouter', 'listen'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
+  student: [['eleve', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['ecoute', 'Écouter', 'listen'], ['parcours', 'Apprendre', 'book'], ['compte', 'Compte', 'user']],
   teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['ecoute', 'Écouter', 'listen'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
   admin: [['admin', 'Admin', 'shield'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
-  guest: [['', 'Accueil', 'home'], ['parcours', 'Apprendre', 'book'], ['ecoute', 'Écouter', 'listen'], ['enseignants', 'Enseignants', 'people'], ['connexion', 'Entrer', 'key']]
+  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['ecoute', 'Écouter', 'listen'], ['parcours', 'Apprendre', 'book'], ['connexion', 'Entrer', 'key']]
 };
 
 export const HOME = { parent: 'parent', student: 'eleve', teacher: 'enseignant', admin: 'admin' };

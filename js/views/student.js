@@ -67,6 +67,18 @@ export default async function student(el, ctx) {
   <div class="page-head"><div><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2><p class="mut">Comment voulez-vous apprendre aujourd'hui ?</p></div></div>
   ${pathStrip(goal.id)}
   <div class="choose">
+    <section class="card choice main">
+      <span class="choice-k">Recommandé · avec un enseignant du Sénégal</span>
+      <h3>Apprendre avec un enseignant</h3>
+      ${next ? `<div class="notice" style="margin:4px 0 0"><b>Prochain cours : ${esc(fDay(next.starts_at, tz))} à ${esc(fTime(next.starts_at, tz))}</b><br>Avec ${esc(next.teacher_name)} · ${esc(relative(next.starts_at))}</div>
+        <a class="btn block" href="#/classe/${next.id}" style="margin-top:14px">Entrer en classe</a>`
+      : `<p class="mut">Choisissez un enseignant, puis un créneau : le cours se fait ici, en direct, avec l'appel audio intégré.</p>
+        <a class="btn block" href="#/enseignants" style="margin-top:14px">Choisir un enseignant</a>`}
+      ${upcoming.length ? `<div class="list" style="margin-top:12px">${upcoming.map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.subject === 'akhdari' ? ' · Al-Akhdari' : ''}${b.is_free ? ' · gratuit' : ''}</div></div>
+        <button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div>`).join('')}</div>
+        <a class="small" href="#/enseignants" style="display:inline-block;margin-top:8px">Réserver un autre cours →</a>` : ''}
+      ${report ? `<div class="report" style="margin-top:14px">${avatar(report.teacher_name, '#0e4d3c', 34)}<div><b class="small">Dernier retour de ${esc(report.teacher_name)}</b><p class="small" style="margin:2px 0 0">${esc(report.body)}</p>${report.homework ? `<div class="hw small"><b>À préparer :</b> ${esc(report.homework)}</div>` : ''}</div></div>` : ''}
+    </section>
     <section class="card choice">
       <span class="choice-k">Seul, à mon rythme</span>
       <h3>Apprendre en autonomie</h3>
@@ -80,18 +92,6 @@ export default async function student(el, ctx) {
         <a class="btn ghost sm" href="#/parcours">Tout mon parcours</a>
         ${due.length ? `<button class="btn ghost sm" id="rev">Réviser (${due.length})</button>` : ''}
       </div>
-    </section>
-    <section class="card choice">
-      <span class="choice-k">Avec un enseignant du Sénégal</span>
-      <h3>Apprendre avec un enseignant</h3>
-      ${next ? `<div class="notice" style="margin:4px 0 0"><b>Prochain cours : ${esc(fDay(next.starts_at, tz))} à ${esc(fTime(next.starts_at, tz))}</b><br>Avec ${esc(next.teacher_name)} · ${esc(relative(next.starts_at))}</div>
-        <a class="btn block" href="#/classe/${next.id}" style="margin-top:14px">Entrer en classe</a>`
-      : `<p class="mut">Choisissez un enseignant, puis un créneau : le cours se fait ici, en direct, avec l'appel audio intégré.</p>
-        <a class="btn block" href="#/enseignants" style="margin-top:14px">Choisir un enseignant</a>`}
-      ${upcoming.length ? `<div class="list" style="margin-top:12px">${upcoming.map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.subject === 'akhdari' ? ' · Al-Akhdari' : ''}${b.is_free ? ' · gratuit' : ''}</div></div>
-        <button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div>`).join('')}</div>
-        <a class="small" href="#/enseignants" style="display:inline-block;margin-top:8px">Réserver un autre cours →</a>` : ''}
-      ${report ? `<div class="report" style="margin-top:14px">${avatar(report.teacher_name, '#0e4d3c', 34)}<div><b class="small">Dernier retour de ${esc(report.teacher_name)}</b><p class="small" style="margin:2px 0 0">${esc(report.body)}</p>${report.homework ? `<div class="hw small"><b>À préparer :</b> ${esc(report.homework)}</div>` : ''}</div></div>` : ''}
     </section>
   </div>
   <div id="revbox"></div>`;

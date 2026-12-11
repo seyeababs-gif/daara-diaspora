@@ -93,12 +93,13 @@ export default async function home(el, ctx) {
     <div>
       <p class="hero-k">Apprendre. Réciter. Mémoriser.</p>
       <h1>Le Coran, à la portée de tous : seul ou avec un enseignant du Sénégal.</h1>
-      <p class="lead">Deux façons d'apprendre, au même endroit : en autonomie, avec les leçons, la mémorisation guidée et l'écoute animée ; ou en direct avec un enseignant, en réservant un créneau.</p>
+      <p class="lead">Apprenez en direct avec un enseignant du Sénégal : vous choisissez un créneau, il vous guide verset par verset. Entre deux cours, ou si vous préférez, avancez seul avec les leçons, la mémorisation guidée et l'écoute animée.</p>
       <div class="row" style="margin-top:22px">
-        <a class="btn acc" href="#/inscription/adulte">Commencer gratuitement</a>
-        <a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter maintenant</a>
+        <a class="btn acc" href="#/enseignants">Choisir mon enseignant</a>
+        <a class="btn ghost" href="#/inscription/adulte" style="color:#fff;border-color:#ffffff55">Apprendre seul</a>
+        <a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter</a>
       </div>
-      <p class="small" style="color:#bcd9cd;margin-top:16px">Gratuit pour apprendre seul · Premier cours offert · Sans engagement</p>
+      <p class="small" style="color:#bcd9cd;margin-top:16px">Premier cours offert · Cours gratuits avec des bénévoles · Sans engagement</p>
     </div>
     <div class="art">${heroArt()}</div>
   </div></section>
@@ -106,12 +107,12 @@ export default async function home(el, ctx) {
   <section class="band"><div class="wrap">
     <h2>Deux façons d'apprendre</h2>
     <div class="choose" style="margin-top:18px">
+      <div class="card choice main"><span class="choice-k">Recommandé · avec un enseignant du Sénégal</span><h3>Apprendre avec un enseignant</h3>
+        <p class="mut">Choisissez un enseignant, touchez un créneau, confirmez. Le cours se fait ici, en direct : l'appel audio et le texte synchronisé sur la même page.</p>
+        <a class="btn acc block" href="#/enseignants" style="margin-top:auto">Choisir mon enseignant</a></div>
       <div class="card choice"><span class="choice-k">Seul, à mon rythme</span><h3>Apprendre en autonomie</h3>
         <p class="mut">Choisissez un parcours (lire, tajwid, mémoriser, Akhdari…) : chaque jour, le site vous propose l'étape suivante. Leçons, mémorisation guidée, révisions et écoute animée.</p>
-        <a class="btn block" href="#/inscription/adulte" style="margin-top:auto">Commencer seul</a></div>
-      <div class="card choice"><span class="choice-k">Avec un enseignant du Sénégal</span><h3>Apprendre avec un enseignant</h3>
-        <p class="mut">Choisissez un enseignant, touchez un créneau, confirmez. Le cours se fait ici, en direct : l'appel audio et le texte synchronisé sur la même page.</p>
-        <a class="btn block" href="#/enseignants" style="margin-top:auto">Voir les enseignants</a></div>
+        <a class="btn ghost block" href="#/inscription/adulte" style="margin-top:auto">Commencer seul</a></div>
     </div>
     <p class="small mut" style="margin-top:12px">Vous enseignez au Sénégal ? <a href="#/inscription/enseignant">Rejoignez l'équipe</a>.</p>
   </div></section>

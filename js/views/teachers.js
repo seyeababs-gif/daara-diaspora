@@ -9,22 +9,24 @@ export const SPEC = { qaida: 'Qaïda (débutants)', lecture: 'Lecture', tajwid: 
 
 export default async function teachers(el, ctx) {
   const api = ctx.api, me = ctx.me;
-  const [list, bookings] = await Promise.all([api.teachers(), me ? api.bookings() : Promise.resolve([])]);
-  const taken = new Set(bookings.filter(b => b.status !== 'cancelled').map(b => b.teacher_id + '|' + b.starts_at));
+  const [list, bookings, all] = await Promise.all([api.teachers(), me ? api.bookings() : Promise.resolve([]), api.takenSlots().catch(() => [])]);
+  // Créneaux pris par n'importe quel élève (pas seulement les miens) : affichés comme indisponibles.
+  const taken = new Set([...all, ...bookings.filter(b => b.status !== 'cancelled').map(b => b.teacher_id + '|' + b.starts_at)]);
   const langs = [...new Set(list.flatMap(t => t.languages))].sort();
-  const f = { subj: '', spec: '', lang: '', gender: '', ijaza: false, free: false, aud: me?.role === 'student' ? 'adults' : me?.role === 'parent' ? 'children' : '' };
+  const KIDS = ctx.CONFIG.KIDS;
+  const f = { subj: '', spec: '', lang: '', gender: '', ijaza: false, free: false, aud: !KIDS || me?.role === 'student' ? 'adults' : me?.role === 'parent' ? 'children' : '' };
   let tz = ctx.tz;
 
-  el.innerHTML = `<div class="page-head"><div><h2>Nos enseignants</h2><p class="mut">Tous vivent au Sénégal et ont été vérifiés par notre équipe. Certains enseignent bénévolement : leurs cours sont gratuits. Les horaires s'affichent à votre heure.</p></div>
+  el.innerHTML = `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">1. Choisissez un enseignant. 2. Touchez un créneau. 3. Confirmez. Les horaires sont à votre heure ; les cours marqués « gratuits » sont offerts par des bénévoles.</p></div>
     ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
     <div class="filters">
       <select id="f-subj" aria-label="Matière"><option value="">Toutes les matières</option><option value="coran">Coran</option><option value="akhdari">Al-Akhdari (fiqh)</option></select>
-      <select id="f-spec" aria-label="Spécialité"><option value="">Toutes les spécialités</option>${Object.entries(SPEC).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <select id="f-spec" aria-label="Spécialité" ${KIDS ? '' : 'hidden'}><option value="">Toutes les spécialités</option>${Object.entries(SPEC).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="f-lang" aria-label="Langue"><option value="">Toutes les langues</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
       <select id="f-gender" aria-label="Enseignant"><option value="">Homme ou femme</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
       <label class="chip ok" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-free" style="width:auto;min-height:0;margin:0"> Cours gratuits</label>
-      <select id="f-aud" aria-label="Public"><option value="">Enfants et adultes</option><option value="children" ${f.aud === 'children' ? 'selected' : ''}>Cours pour enfants</option><option value="adults" ${f.aud === 'adults' ? 'selected' : ''}>Cours pour adultes</option></select>
-      <label class="chip line" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-ijaza" style="width:auto;min-height:0;margin:0"> Avec ijaza</label><button class="term" data-term="Ijaza" aria-label="Qu'est-ce qu'une ijaza ?" style="align-self:center">?</button>
+      <select id="f-aud" aria-label="Public" ${KIDS ? '' : 'hidden'}><option value="">Enfants et adultes</option><option value="children" ${f.aud === 'children' ? 'selected' : ''}>Cours pour enfants</option><option value="adults" ${f.aud === 'adults' ? 'selected' : ''}>Cours pour adultes</option></select>
+      ${KIDS ? `<label class="chip line" style="min-height:44px;padding:0 14px;cursor:pointer"><input type="checkbox" id="f-ijaza" style="width:auto;min-height:0;margin:0"> Avec ijaza</label><button class="term" data-term="Ijaza" aria-label="Qu'est-ce qu'une ijaza ?" style="align-self:center">?</button>` : ''}
     </div>
     <div class="grid g2" id="list"></div>
     ${api.mode === 'demo' ? '<p class="small mut" style="margin-top:10px">Profils d\'exemple en mode démonstration.</p>' : ''}`;
@@ -36,7 +38,7 @@ export default async function teachers(el, ctx) {
       return `<article class="card tcard">
         <div class="head">${avatar(t.full_name, t.color, 60)}<div><h3 style="margin:0">${esc(t.full_name)}</h3>
           <div class="small mut">${esc(t.city || 'Sénégal')} · ${t.years_experience || 0} ans d'expérience</div>
-          <div class="chips" style="margin-top:6px">${t.volunteer ? '<span class="chip warn">Bénévole · cours gratuits</span>' : ''}<span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}${t.teaches_children !== false ? '<span class="chip line">Enfants</span>' : ''}${t.teaches_adults !== false ? '<span class="chip line">Adultes</span>' : ''}</div></div></div>
+          <div class="chips" style="margin-top:6px">${t.volunteer ? '<span class="chip warn">Bénévole · cours gratuits</span>' : ''}<span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}${KIDS && t.teaches_children !== false ? '<span class="chip line">Enfants</span>' : ''}${KIDS && t.teaches_adults !== false ? '<span class="chip line">Adultes</span>' : ''}</div></div></div>
         <p style="margin:0">${esc(t.bio || '')}</p>
         <div class="chips">${(t.subjects || []).includes('akhdari') ? '<span class="chip ok">Coran + Al-Akhdari</span>' : ''}${t.specialties.map(s => `<span class="chip">${esc(SPEC[s] || s)}</span>`).join('')}${t.languages.map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div>
         <div><div class="small mut" style="margin-bottom:6px">Prochains créneaux (45 min)</div>
@@ -47,13 +49,13 @@ export default async function teachers(el, ctx) {
   draw();
 
   const bind = (id, k, prop = 'value') => $(id, el).addEventListener('change', e => { f[k] = e.target[prop]; draw(); });
-  bind('#f-subj', 'subj'); bind('#f-spec', 'spec'); bind('#f-lang', 'lang'); bind('#f-gender', 'gender'); bind('#f-ijaza', 'ijaza', 'checked'); bind('#f-aud', 'aud'); bind('#f-free', 'free', 'checked');
+  bind('#f-subj', 'subj'); bind('#f-spec', 'spec'); bind('#f-lang', 'lang'); bind('#f-gender', 'gender'); if (KIDS) bind('#f-ijaza', 'ijaza', 'checked'); bind('#f-aud', 'aud'); bind('#f-free', 'free', 'checked');
   $('#tz', el)?.addEventListener('change', e => { tz = e.target.value; draw(); });
 
   el.addEventListener('click', async e => {
     const s = e.target.closest('.slot:not(.taken)'); if (!s) return;
     if (!me) { sessionStorage.setItem('daara.after', '#/enseignants'); toast('Créez un compte pour réserver.'); return ctx.go('inscription'); }
-    if (!['parent', 'student'].includes(me.role)) return toast('La réservation se fait depuis un compte famille ou élève.');
+    if (!['parent', 'student'].includes(me.role)) return toast('La réservation se fait depuis un compte élève.');
     const adult = me.role === 'student';
     let kids = await ctx.children();
     if (!kids.length) { if (adult) return toast('Profil élève introuvable.', 'bad'); const c = await addChildDialog(ctx); if (!c) return; kids = [c]; }
@@ -75,6 +77,6 @@ export default async function teachers(el, ctx) {
       ctx.state.childId = res.child_id;
       confetti(); toast('Cours réservé ! Retrouvez-le dans votre tableau de bord.', 'good');
       ctx.go(adult ? 'eleve' : 'parent');
-    } catch (x) { toast(x.message, 'bad'); }
+    } catch (x) { toast(x.message, 'bad'); if (/réservé/.test(x.message)) { taken.add(t.id + '|' + at); draw(); } }
   });
 }

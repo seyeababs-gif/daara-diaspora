@@ -540,3 +540,8 @@ html.big-text { zoom: 1.15 }
 .vid .ring { display: inline-block; border-radius: 50%; box-shadow: 0 0 0 calc(var(--lv, 0) * 12px) #3fb48f59; transition: box-shadow .08s linear }
 .vid.speaking .ring { outline: 2px solid #3fb48f; outline-offset: 2px }
 .vid .st { position: absolute; top: 8px; right: 10px; left: 10px; text-align: right; font-size: 11px; color: #cfe6dd !important }
+/* Accueil de l'élève : deux façons d'apprendre */
+.choose { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px }
+.choice { display: flex; flex-direction: column; gap: 4px }
+.choice h3 { margin: 2px 0 2px; font-size: 22px }
+.choice-k { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--pc, var(--gd)) }

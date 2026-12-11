@@ -5,7 +5,6 @@ import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
 import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
 import { setPath, goalList, wireGoalList } from '../lib/path.js';
-import { GAMES } from './kids.js';
 import { COURSES, nextLesson } from '../data/lessons.js';
 import { AKH_CHAPTERS, akhId, nextAkh } from '../data/akhdari.js';
 import { today, todayHTML, maybeTour } from '../lib/help.js';
@@ -44,7 +43,7 @@ export default async function student(el, ctx) {
   const [me] = await ctx.children();
   if (!me) { el.innerHTML = `<div class="card">${empty('Profil introuvable', 'Contactez l\'équipe pour finaliser votre compte.')}</div>`; return; }
   ctx.state.childId = me.id;
-  const [bookings, reports, memo, rw, sub, evals, lessons] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.rewards(me.id), api.subscription(), api.evaluations(me.id), api.lessons(me.id)]);
+  const [bookings, reports, memo, evals, lessons] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.evaluations(me.id), api.lessons(me.id)]);
   const mine = bookings.filter(b => b.child_id === me.id);
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
   const next = upcoming[0];
@@ -55,75 +54,55 @@ export default async function student(el, ctx) {
   const goal = GOALS.find(g => g.id === me.goal) || GOALS[0];
   setPath(goal.id);
   const path = pathProgress(goal.id, memo, evals, done.length, lessons);
-  const plan = PLANS_ADULT.find(p => p.id === sub?.plan) || PLANS_ADULT[1];
-  const week = upcoming.filter(b => b.starts_at < now + 7 * DAY).length;
   const current = learning || path.next[0] || 1;
+  // L'étape suivante, une seule : c'est le bouton principal de l'apprentissage en autonomie.
+  const step = path.lesson ? { href: `#/lecon/${path.lesson.id}`, label: `Leçon : ${path.lesson.title}` }
+    : path.akh ? { href: `#/akhdari/${path.akh.n}`, label: `Chapitre : ${path.akh.title}` }
+    : { href: `#/jeu/memoriser/${current}`, label: `Mémoriser ${surah(current).name}` };
+  const report = reports[0];
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2><p class="mut">${esc(fLong(now, tz))}</p></div>
-    <a class="btn" href="#/enseignants">Réserver un cours</a></div>
-  ${todayHTML(today({ learner: me, bookings, memo, lessons, tz, adult: true }))}
-  <div class="dash">
-    <div class="next-card">
-      <svg class="deco" width="260" height="260" viewBox="0 0 38 38" aria-hidden="true"><rect x="7" y="3" width="24" height="32" rx="12" fill="#fff"/></svg>
-      <span style="opacity:.85">Votre prochain cours</span>
-      ${next ? `<div class="big">${esc(fDay(next.starts_at, tz))} · ${esc(fTime(next.starts_at, tz))}</div>
-        <div style="opacity:.92">Avec ${esc(next.teacher_name)} · ${esc(fTime(next.starts_at, DAKAR))} à Dakar · ${esc(relative(next.starts_at))}</div>
-        ${next.focus_surah ? `<div style="opacity:.92">Au programme : ${esc(surah(next.focus_surah).name)}</div>` : ''}
-        <div class="row" style="margin-top:14px"><a class="btn acc" href="#/classe/${next.id}">Ouvrir la salle de classe</a><a class="btn ghost" href="#/ecoute/${next.focus_surah || current}">Préparer le cours</a></div>`
-      : `<div class="big">Aucun cours prévu</div><div style="opacity:.9">Choisissez un créneau en soirée ou le week-end.</div><div class="row" style="margin-top:14px"><a class="btn acc" href="#/enseignants">Choisir un enseignant</a></div>`}
-    </div>
-    <div class="card">
-      <div class="row between"><span class="small mut">Mon parcours</span><button class="btn ghost sm" id="goal">Changer</button></div>
-      <h3 style="margin:6px 0 4px">${esc(goal.name)}</h3>
-      <p class="small mut">${esc(goal.desc)}</p>
-      <div class="bar g" style="margin:10px 0 6px"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
-      <div class="row between small"><span>${esc(path.label)}</span><b>${Math.round(path.pct * 100)} %</b></div>
-      ${path.lesson ? `<a class="btn block" href="#/lecon/${path.lesson.id}" style="margin-top:14px">Leçon suivante : ${esc(path.lesson.title)}</a>` : ''}
-      ${path.akh ? `<a class="btn block" href="#/akhdari/${path.akh.n}" style="margin-top:14px">Chapitre suivant : ${esc(path.akh.title)}</a>` : ''}
-      ${path.next.length ? `<a class="btn block" href="#/jeu/memoriser/${path.next[0]}" style="margin-top:14px">Mémoriser ${esc(surah(path.next[0]).name)} avec le guide</a><div class="small mut" style="margin-top:12px">Ensuite</div><div class="chips" style="margin-top:6px">${path.next.slice(1).map(n => `<a class="chip line" href="#/jeu/memoriser/${n}" style="text-decoration:none;color:inherit">${esc(surah(n).name)}</a>`).join('')}</div>` : ''}
-      <a class="small" href="#/parcours" style="display:inline-block;margin-top:10px">Voir tout mon parcours →</a>
-    </div>
+  <div class="page-head"><div><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2><p class="mut">Comment voulez-vous apprendre aujourd'hui ?</p></div></div>
+  <div class="choose">
+    <section class="card choice">
+      <span class="choice-k">Seul, à mon rythme</span>
+      <h3>Apprendre en autonomie</h3>
+      <p class="mut">Avec les leçons, la mémorisation guidée et l'écoute des récitateurs.</p>
+      <div class="row between small" style="margin-top:6px"><span>Mon parcours : <b>${esc(goal.name)}</b></span><button class="btn ghost sm" id="goal">Changer</button></div>
+      <div class="bar g" style="margin:8px 0 4px"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
+      <div class="small mut">${esc(path.label)}</div>
+      <a class="btn block" href="${step.href}" style="margin-top:14px">Continuer · ${esc(step.label)}</a>
+      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+        <a class="btn soft sm" href="#/ecoute/${current}">🎧 Écouter ${esc(surah(current).name)}</a>
+        <a class="btn ghost sm" href="#/parcours">Tout mon parcours</a>
+        ${due.length ? `<button class="btn ghost sm" id="rev">Réviser (${due.length})</button>` : ''}
+      </div>
+    </section>
+    <section class="card choice">
+      <span class="choice-k">Avec un enseignant du Sénégal</span>
+      <h3>Apprendre avec un enseignant</h3>
+      ${next ? `<div class="notice" style="margin:4px 0 0"><b>Prochain cours : ${esc(fDay(next.starts_at, tz))} à ${esc(fTime(next.starts_at, tz))}</b><br>Avec ${esc(next.teacher_name)} · ${esc(relative(next.starts_at))}</div>
+        <a class="btn block" href="#/classe/${next.id}" style="margin-top:14px">Entrer en classe</a>`
+      : `<p class="mut">Choisissez un enseignant, puis un créneau : le cours se fait ici, en direct, avec l'appel audio intégré.</p>
+        <a class="btn block" href="#/enseignants" style="margin-top:14px">Choisir un enseignant</a>`}
+      ${upcoming.length ? `<div class="list" style="margin-top:12px">${upcoming.map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.subject === 'akhdari' ? ' · Al-Akhdari' : ''}${b.is_free ? ' · gratuit' : ''}</div></div>
+        <button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div>`).join('')}</div>
+        <a class="small" href="#/enseignants" style="display:inline-block;margin-top:8px">Réserver un autre cours →</a>` : ''}
+      ${report ? `<div class="report" style="margin-top:14px">${avatar(report.teacher_name, '#0e4d3c', 34)}<div><b class="small">Dernier retour de ${esc(report.teacher_name)}</b><p class="small" style="margin:2px 0 0">${esc(report.body)}</p>${report.homework ? `<div class="hw small"><b>À préparer :</b> ${esc(report.homework)}</div>` : ''}</div></div>` : ''}
+    </section>
   </div>
+  <div id="revbox"></div>`;
 
-  <div class="grid g4" style="margin-bottom:16px">
-    <div class="card stat"><b>${mem.length}</b><span>sourates mémorisées</span></div>
-    <div class="card stat"><b>${mem.reduce((s, m) => s + surah(m.surah).ayahs, 0)}</b><span>versets mémorisés</span></div>
-    <div class="card stat"><b>${rw.streak || 0}</b><span>jours d'affilée</span></div>
-    <div class="card stat"><b>${week}/${plan.perWeek}</b><span>cours cette semaine</span></div>
-  </div>
+  const showRev = () => {
+    $('#revbox', el).innerHTML = `<div class="card" style="margin-top:16px"><h3>Révisions du jour</h3>
+      <p class="small mut">Récitez la sourate de mémoire, puis dites comment ça s'est passé : la prochaine révision est calculée pour vous.</p>
+      <div class="list">${due.slice(0, 8).map(m => `<div><div class="row between"><b>${esc(surah(m.surah).name)}</b><a class="small" href="#/ecoute/${m.surah}">Écouter</a></div>
+        <div class="row" style="margin-top:6px">${GRADES.map(g => `<button class="btn sm ${g.cls === 'good' ? '' : g.cls === 'mid' ? 'acc' : 'danger'}" data-rev="${m.surah}" data-q="${g.q}" title="${esc(g.hint)}">${esc(g.label)}</button>`).join('')}</div></div>`).join('')}</div></div>`;
+    $('#revbox', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
-  <div class="grid g2">
-    <div class="card">
-      <h3>Révisions du jour ${due.length ? `<span class="chip bad">${due.length}</span>` : ''}</h3>
-      <p class="small mut">Récitez la sourate de mémoire, puis indiquez honnêtement comment ça s'est passé : la prochaine révision est calculée pour vous.</p>
-      <div class="list">${due.length ? due.slice(0, 6).map(m => `<div><div class="row between"><b>${esc(surah(m.surah).name)}</b><a class="small" href="#/ecoute/${m.surah}">Écouter</a></div>
-        <div class="row" style="margin-top:6px">${GRADES.map(g => `<button class="btn sm ${g.cls === 'good' ? '' : g.cls === 'mid' ? 'acc' : 'danger'}" data-rev="${m.surah}" data-q="${g.q}" title="${esc(g.hint)}">${esc(g.label)}</button>`).join('')}</div></div>`).join('') : (mem.length ? '<p class="mut">Tout est révisé. Bravo !</p>' : '<p class="mut">Les sourates que vous mémorisez reviendront ici au bon moment pour être révisées.</p>')}</div>
-    </div>
-    <div class="card">
-      <h3>Retours de l'enseignant</h3>
-      <div class="list">${reports.length ? reports.slice(0, 4).map(r => `<div class="report">${avatar(r.teacher_name, '#0e4d3c', 38)}<div><b>${esc(r.teacher_name)}</b> <span class="small mut">· ${esc(fDay(r.created_at, tz))}</span><p style="margin:4px 0 0">${esc(r.body)}</p>${r.homework ? `<div class="hw"><b>À préparer :</b> ${esc(r.homework)}</div>` : ''}</div></div>`).join('') : empty('Pas encore de retour', 'Ils apparaîtront ici après chaque cours.')}</div>
-    </div>
-  </div>
-
-  <h3 style="margin:24px 0 10px">S'entraîner entre deux cours</h3>
-  <div class="grid g4">${GAMES.map(g => { const t = ADULT_TOOLS[g.id]; return `<a class="card" href="#/jeu/${g.id}/${g.id === 'ordre' && due[0] ? due[0].surah : current}" style="text-decoration:none;color:inherit"><span style="display:block;height:5px;border-radius:5px;background:${g.color};margin-bottom:12px"></span><b>${esc(t[0])}</b><p class="small mut" style="margin:4px 0 0">${esc(t[1])}</p></a>`; }).join('')}</div>
-
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card">
-      <h3>Cours à venir</h3>
-      <div class="list">${upcoming.length ? upcoming.map(b => `<div class="row between"><div><b>${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.focus_surah ? ' · ' + esc(surah(b.focus_surah).name) : ''}${b.subject === 'akhdari' ? ' · <span class="chip ok">Al-Akhdari</span>' : ''}${b.is_free ? ' · <span class="chip warn">Gratuit</span>' : ''}</div></div>
-        <div class="row"><a class="btn soft sm" href="#/classe/${b.id}">Salle</a><button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div></div>`).join('') : '<p class="mut">Aucun cours réservé.</p>'}</div>
-    </div>
-    <div class="card">
-      <h3>Besoin d'aide ?</h3>
-      <p class="mut">Un mot inconnu (tajwid, hifz, ijaza…) ? Un souci avec la vidéo ? Tout est expliqué simplement.</p>
-      <div class="row"><a class="btn soft" href="#/aide">Ouvrir l'aide</a><button class="btn ghost" data-term="">Les mots à connaître</button><a class="btn ghost" href="#/compte">Ma formule</a></div>
-    </div>
-  </div>`;
-
-  maybeTour('student');
   el.addEventListener('click', async e => {
+    if (e.target.closest('#rev')) return showRev();
     if (e.target.closest('#goal')) {
       const g = await modal({
         title: 'Choisir mon parcours',
@@ -131,7 +110,7 @@ export default async function student(el, ctx) {
         onMount: ov => wireGoalList(ov.querySelector('#gl')),
         actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Valider', value: ov => ov.querySelector('[name=g]:checked')?.value }]
       });
-      if (g && g !== goal.id) { await api.updateChild(me.id, { goal: g }); toast('Parcours mis à jour. Votre enseignant le verra.', 'good'); ctx.go('eleve'); }
+      if (g && g !== goal.id) { await api.updateChild(me.id, { goal: g }); toast('Parcours mis à jour.', 'good'); ctx.go('eleve'); }
       return;
     }
     const r = e.target.closest('[data-rev]');
@@ -142,12 +121,6 @@ export default async function student(el, ctx) {
       return ctx.go('eleve');
     }
     const c = e.target.closest('[data-cancel]');
-    if (c && !c.disabled) { if (await confirmBox('Annuler ce cours ?', "L'enseignant sera prévenu et le créneau libéré.", 'Annuler le cours', true)) { await api.updateBooking(c.dataset.cancel, { status: 'cancelled' }); toast('Cours annulé.'); ctx.go('eleve'); } return; }
-    const p = e.target.closest('[data-plan]');
-    if (p && p.dataset.plan !== plan.id) {
-      const np = PLANS_ADULT.find(x => x.id === p.dataset.plan), link = ctx.CONFIG.STRIPE_LINKS[np.id];
-      if (link) { location.href = link + (link.includes('?') ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(ctx.me.id); return; }
-      if (await confirmBox(`Passer à la formule ${np.name} ?`, `${np.price} € par mois, ${np.desc.toLowerCase()}.`, 'Confirmer')) { await api.setPlan(np.id); toast('Formule mise à jour.', 'good'); ctx.go('eleve'); }
-    }
+    if (c && !c.disabled) { if (await confirmBox('Annuler ce cours ?', "L'enseignant sera prévenu et le créneau libéré.", 'Annuler le cours', true)) { await api.updateBooking(c.dataset.cancel, { status: 'cancelled' }); toast('Cours annulé.'); ctx.go('eleve'); } }
   });
 }

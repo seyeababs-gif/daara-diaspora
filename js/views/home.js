@@ -19,20 +19,20 @@ const BETWEEN = [
   ['list', 'Le plan du jour', 'Chaque jour, deux ou trois choses simples à faire : une leçon, quelques versets, une révision.'],
   ['book', 'Des leçons intégrées', 'Apprendre à lire (qaïda nourania) et les règles du tajwid pas à pas, en écoutant chaque lettre. Et les chapitres de l\'Akhdari avec leur explication.'],
   ['clock', 'Des révisions au bon moment', 'Chaque sourate apprise revient juste avant d\'être oubliée : la muraja\'a est organisée pour vous.'],
-  ['game', 'Des jeux pour les enfants', 'Remettre les versets dans l\'ordre, retrouver un mot, gagner des étoiles et faire grandir son baobab.']
+  ['game', 'L\'écoute animée', 'Le texte suit la voix du récitateur mot à mot, avec la traduction et la mélodie de la voix.']
 ];
 
-// Confiance : ce qui protège l'enfant et respecte l'enseignant.
+// Confiance : ce qui protège l'élève et respecte l'enseignant.
 const TRUST = [
   ['shield', 'Enseignants vérifiés', 'Identité, références, test de récitation et de pédagogie. Les enseignants qui ont une ijaza sont signalés.'],
-  ['video', 'Le parent peut assister', 'Le parent rejoint la séance quand il veut. Aucun message privé entre l\'enseignant et l\'enfant.'],
+  ['video', 'Un cours en direct, simplement', 'L\'appel audio et le texte synchronisé sont sur la même page : rien à installer.'],
   ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, pour que personne ne reste sans apprendre.'],
   ['wallet', 'Juste pour les enseignants', 'Les enseignants rémunérés au Sénégal sont payés chaque mois par Wave ou Orange Money, en FCFA.']
 ];
 
 const FAQ = [
-  ['À partir de quel âge ?', 'Dès 5 ans pour l\'alphabet et la qaïda. Les séances durent 45 minutes, avec des pauses et des jeux pour les plus jeunes. Les adultes ont leur propre espace, sans jeux s\'ils préfèrent.'],
-  ['Comment se passe la vidéo ?', 'Au moment du cours, un bouton ouvre la visio (Jitsi) : dans l\'application sur téléphone, dans un onglet sur ordinateur. Le texte reste sur la page Daara Diaspora : l\'enseignant y souligne le verset, le mot ou la lettre, et l\'élève le voit en direct.'],
+  ['Puis-je apprendre sans enseignant ?', 'Oui. Choisissez un parcours : le site vous guide avec les leçons, la mémorisation verset par verset, les révisions et l\'écoute animée. Vous ajoutez des cours avec un enseignant quand vous voulez.'],
+  ['Comment se passe un cours ?', 'À l\'heure prévue, vous entrez dans la classe : l\'appel audio démarre et votre écran suit celui de l\'enseignant, qui souligne le verset, le mot ou la lettre. La vidéo est facultative.'],
   ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié dans les daaras du Sénégal : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
   ['Quelle langue parlent les enseignants ?', 'Le français et le wolof pour la plupart, certains aussi le pulaar, le diola, l\'anglais ou l\'arabe. Vous filtrez selon votre langue.'],
   ['Et le décalage horaire ?', 'Le Sénégal est à l\'heure GMT toute l\'année : une ou deux heures d\'écart avec l\'Europe. Les créneaux s\'affichent toujours à votre heure.'],
@@ -91,24 +91,28 @@ export default async function home(el, ctx) {
   el.innerHTML = `
   <section class="hero"><div class="wrap in">
     <div>
-      <h1>Le Coran et l'Akhdari avec un enseignant du Sénégal, où que vous viviez.</h1>
-      <p class="lead">Des cours en direct pour les enfants de la diaspora et pour les adultes. L'enseignant souligne le verset, le mot ou la lettre, et l'élève le voit sur son écran. Entre deux cours, le site guide chaque jour.</p>
+      <h1>Apprendre et écouter le Coran, seul ou avec un enseignant du Sénégal.</h1>
+      <p class="lead">Deux façons d'apprendre, au même endroit : en autonomie, avec les leçons, la mémorisation guidée et l'écoute animée ; ou en direct avec un enseignant, en réservant un créneau.</p>
       <div class="row" style="margin-top:22px">
-        <a class="btn acc" href="#/inscription">Commencer gratuitement</a>
-        <a class="btn ghost" href="#/enseignants" style="color:#fff;border-color:#ffffff55">Voir les enseignants</a>
+        <a class="btn acc" href="#/inscription/adulte">Commencer gratuitement</a>
+        <a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter maintenant</a>
       </div>
-      <p class="small" style="color:#bcd9cd;margin-top:16px">Premier cours offert · Cours gratuits avec des bénévoles · Sans engagement · Français, wolof, pulaar…</p>
+      <p class="small" style="color:#bcd9cd;margin-top:16px">Gratuit pour apprendre seul · Premier cours offert · Sans engagement</p>
     </div>
     <div class="art">${heroArt()}</div>
   </div></section>
 
   <section class="band"><div class="wrap">
-    <h2>Pour qui ?</h2>
-    <div class="grid g3" style="margin-top:18px">
-      <div class="card who-card"><h3>Les enfants</h3><p class="mut">Dès 5 ans. Un espace ludique avec des étoiles, des badges et des jeux. Le parent suit tout : séances, progrès, révisions.</p><a class="btn block" href="#/inscription">Inscrire mon enfant</a></div>
-      <div class="card who-card"><h3>Les adultes</h3><p class="mut">Apprendre à lire, corriger sa récitation, mémoriser ou étudier l'Akhdari. En soirée ou le week-end, avec un enseignant ou une enseignante.</p><a class="btn block" href="#/inscription/adulte">Créer mon compte élève</a></div>
-      <div class="card who-card"><h3>Les enseignants</h3><p class="mut">Depuis le Sénégal, enseigner à la diaspora : rémunéré par Wave ou Orange Money, ou bénévole avec des cours gratuits.</p><a class="btn ghost block" href="#/inscription/enseignant">Rejoindre l'équipe</a></div>
+    <h2>Deux façons d'apprendre</h2>
+    <div class="choose" style="margin-top:18px">
+      <div class="card choice"><span class="choice-k">Seul, à mon rythme</span><h3>Apprendre en autonomie</h3>
+        <p class="mut">Choisissez un parcours (lire, tajwid, mémoriser, Akhdari…) : chaque jour, le site vous propose l'étape suivante. Leçons, mémorisation guidée, révisions et écoute animée.</p>
+        <a class="btn block" href="#/inscription/adulte" style="margin-top:auto">Commencer seul</a></div>
+      <div class="card choice"><span class="choice-k">Avec un enseignant du Sénégal</span><h3>Apprendre avec un enseignant</h3>
+        <p class="mut">Choisissez un enseignant, touchez un créneau, confirmez. Le cours se fait ici, en direct : l'appel audio et le texte synchronisé sur la même page.</p>
+        <a class="btn block" href="#/enseignants" style="margin-top:auto">Voir les enseignants</a></div>
     </div>
+    <p class="small mut" style="margin-top:12px">Vous enseignez au Sénégal ? <a href="#/inscription/enseignant">Rejoignez l'équipe</a>.</p>
   </div></section>
 
   <section class="band sand"><div class="wrap">
@@ -118,7 +122,7 @@ export default async function home(el, ctx) {
         <ul class="home-list">
           <li><b>Le même texte sur les deux écrans.</b> L'enseignant souligne en <span class="tag-t">bleu</span> ; l'élève suit et peut montrer son propre verset en <span class="tag-p">doré</span>.</li>
           <li><b>Du verset à la lettre.</b> Un double toucher passe du verset au mot, puis à la lettre. La loupe s'ouvre à côté du mot, avec chaque lettre et ses voyelles.</li>
-          <li><b>La visio en un bouton.</b> Dans l'application Jitsi sur téléphone, dans un onglet sur ordinateur. Le parent peut rejoindre la séance.</li>
+          <li><b>L'appel audio intégré.</b> Le micro s'active en entrant dans la classe, sans application à installer. La vidéo reste facultative.</li>
           <li><b>Un compte-rendu après chaque séance.</b> Versets maîtrisés, à revoir, erreurs de tajwid et devoirs pour la prochaine fois.</li>
           <li><b>L'écoute animée.</b> Entre deux cours, le texte suit la récitation mot à mot, avec la translittération, la traduction et la mélodie de la voix.</li>
         </ul>
@@ -141,7 +145,7 @@ export default async function home(el, ctx) {
   </div></section>
 
   <section class="band sand"><div class="wrap">
-    <h2>Entre deux cours, on ne perd rien</h2>
+    <h2>Apprendre seul, guidé chaque jour</h2>
     <p class="mut" style="max-width:40em">Le site prend le relais de l'enseignant : chaque apprenant sait quoi faire aujourd'hui, en quelques minutes.</p>
     <div class="grid duo" style="margin-top:22px">${BETWEEN.map(card).join('')}</div>
   </div></section>
@@ -149,7 +153,7 @@ export default async function home(el, ctx) {
   <section class="band"><div class="wrap">
     <h2>Comment ça marche</h2>
     <div class="steps" style="margin-top:18px">
-      <div><b class="n">1</b><h3>Créez votre compte</h3><p class="mut">Pour votre enfant ou pour vous, avec le parcours qui vous convient.</p></div>
+      <div><b class="n">1</b><h3>Créez votre compte</h3><p class="mut">Et choisissez ce que vous voulez apprendre.</p></div>
       <div><b class="n">2</b><h3>Choisissez un enseignant</h3><p class="mut">Par matière, par langue ou cours gratuits. Les créneaux s'affichent à votre heure.</p></div>
       <div><b class="n">3</b><h3>Suivez le cours en direct</h3><p class="mut">Le texte souligné sur la page, la visio en un bouton.</p></div>
       <div><b class="n">4</b><h3>Avancez chaque jour</h3><p class="mut">Le plan du jour, les leçons, les révisions et les progrès, au même endroit.</p></div>
@@ -166,9 +170,9 @@ export default async function home(el, ctx) {
 
   <section class="band"><div class="wrap">
     <h2>Des formules simples</h2>
-    <p class="mut">Le premier cours est offert, et des enseignants bénévoles proposent des <a href="#/enseignants">cours gratuits</a>. Formules pour les enfants ci-dessous ; pour les adultes, de ${PLANS_ADULT[0].price} à ${PLANS_ADULT[2].price} € par mois.</p>
+    <p class="mut">Apprendre seul est gratuit. Avec un enseignant, le premier cours est offert et des bénévoles proposent des <a href="#/enseignants">cours gratuits</a>.</p>
     <div class="grid g3" style="margin-top:18px">
-      ${PLANS.map(p => `<div class="price ${p.id === 'regulier' ? 'on' : ''}"><b>${esc(p.name)}</b><span class="amt">${p.price} €<span class="small mut"> /mois</span></span><span class="mut">${esc(p.desc)}</span><a class="btn ${p.id === 'regulier' ? '' : 'ghost'}" href="#/inscription" style="margin-top:10px">Choisir</a></div>`).join('')}
+      ${(ctx.CONFIG.KIDS ? PLANS : PLANS_ADULT).map(p => `<div class="price ${/regulier$/.test(p.id) ? 'on' : ''}"><b>${esc(p.name)}</b><span class="amt">${p.price} €<span class="small mut"> /mois</span></span><span class="mut">${esc(p.desc)}</span><a class="btn ${/regulier$/.test(p.id) ? '' : 'ghost'}" href="#/inscription/adulte" style="margin-top:10px">Choisir</a></div>`).join('')}
     </div>
   </div></section>
 
@@ -183,8 +187,8 @@ export default async function home(el, ctx) {
       ${FAQ.map(([q, a]) => `<details><summary style="cursor:pointer;font-weight:600;min-height:32px">${esc(q)}</summary><p class="mut" style="margin-top:8px">${esc(a)}</p></details>`).join('')}
     </div>
     <div class="card" style="margin-top:28px;text-align:center;background:var(--gd);color:#fff;border:0">
-      <h2>Prêt à commencer ?</h2><p style="color:#d6ebe2">Créez votre compte en deux minutes et réservez le premier cours offert.</p>
-      <div class="row" style="justify-content:center"><a class="btn acc" href="#/inscription">Compte famille</a><a class="btn ghost" href="#/inscription/adulte" style="color:#fff;border-color:#ffffff55">Compte adulte</a></div>
+      <h2>Prêt à commencer ?</h2><p style="color:#d6ebe2">Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez votre premier cours offert.</p>
+      <div class="row" style="justify-content:center"><a class="btn acc" href="#/inscription/adulte">Créer mon compte</a><a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter</a></div>
       <p class="small" style="color:#bcd9cd;margin:12px 0 0">Vous enseignez au Sénégal ? <a href="#/inscription/enseignant" style="color:#f4d27a">Rejoignez l'équipe</a></p>
     </div>
   </div></section>`;

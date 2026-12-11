@@ -14,7 +14,7 @@ const GRADE = { ok: 'Maîtrisé', review: 'À revoir', tajwid: 'Erreur de tajwid
 export default async function classroom(el, ctx, params) {
   const api = ctx.api, me = ctx.me, tz = ctx.tz;
   let bookings = await api.bookings();
-  let b = params[0] ? bookings.find(x => x.id === params[0]) : null;
+  let b = params[0] ? bookings.find(x => x.id === params[0] || x.room === params[0]) : null;
   if (!b) {
     const now = Date.now();
     b = bookings.filter(x => x.status === 'booked' && x.starts_at + x.duration_min * 6e4 > now)[0];

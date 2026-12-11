@@ -8,6 +8,8 @@ export const CONFIG = {
   // sans mot de passe, avec des données d'exemple gardées dans son navigateur.
   // Passez à false pour activer les vrais comptes Supabase (déjà installés et testés).
   DESIGN_MODE: true,
+  // Espace enfants / parents : masqué pour l'instant (l'application se concentre sur l'élève qui apprend et écoute).
+  KIDS: false,
 
   SUPABASE_URL: 'https://kpsltmttwaljrzsdjsoq.supabase.co',
   // Clé publique « anon » : elle est faite pour être dans le navigateur, la sécurité vient des règles RLS.

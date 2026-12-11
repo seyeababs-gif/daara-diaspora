@@ -6,7 +6,7 @@ import { GOALS, setDemo } from '../config.js';
 
 export default async function auth(el, ctx, params, name) {
   let mode = name === 'inscription' ? 'up' : 'in';
-  let role = params[0] === 'enseignant' ? 'teacher' : params[0] === 'adulte' ? 'student' : 'parent';
+  let role = params[0] === 'enseignant' ? 'teacher' : params[0] === 'adulte' || !ctx.CONFIG.KIDS ? 'student' : 'parent';
   const demo = ctx.api.mode === 'demo';
 
   const after = async () => {
@@ -21,11 +21,11 @@ export default async function auth(el, ctx, params, name) {
       <h2 style="text-align:center">Choisissez votre espace</h2>
       <p class="mut" style="text-align:center">Accès libre pendant la conception, sans mot de passe. Les données sont des exemples, gardées dans ce navigateur.</p>
       <div class="role-pick">
-        <button data-demo="parent"><b>Parent</b><span>Je fais apprendre le Coran à mes enfants</span><small>Exemple : Fatou, à Paris, avec Aïcha et Moussa</small></button>
-        <button data-demo="student"><b>Élève adulte</b><span>J'apprends pour moi-même</span><small>Exemple : Khadija, à Montréal</small></button>
+        ${ctx.CONFIG.KIDS ? '<button data-demo="parent"><b>Parent</b><span>Je fais apprendre le Coran à mes enfants</span><small>Exemple : Fatou, à Paris, avec Aïcha et Moussa</small></button>' : ''}
+        <button data-demo="student"><b>Élève</b><span>J'apprends et j'écoute : seul ou avec un enseignant</span><small>Exemple : Khadija, à Montréal</small></button>
         <button data-demo="teacher"><b>Enseignant</b><span>J'enseigne depuis le Sénégal</span><small>Exemple : Oustaz Ibrahima, à Thiès</small></button>
-        <button data-demo="admin"><b>Équipe Daara</b><span>J'administre la plateforme</span><small>Validation des enseignants, versements</small></button>
-      </div></div>`;
+      </div>
+      <p class="small mut" style="text-align:center;margin-top:14px"><button class="btn ghost sm" data-demo="admin">Espace équipe Daara</button></p></div>`;
     el.addEventListener('click', async e => {
       const d = e.target.closest('[data-demo]'); if (!d) return;
       await ctx.api.demoAs(d.dataset.demo); after();
@@ -38,8 +38,8 @@ export default async function auth(el, ctx, params, name) {
       ${demo ? `<div class="card" style="margin-bottom:16px">
         <h3>Essayer sans compte</h3><p class="mut small">Découvrez chaque espace avec des données d'exemple.</p>
         <div class="demo-roles">
-          <button data-demo="parent">Parent<small>Fatou, à Paris</small></button>
-          <button data-demo="student">Élève adulte<small>Khadija, à Montréal</small></button>
+          ${ctx.CONFIG.KIDS ? '<button data-demo="parent">Parent<small>Fatou, à Paris</small></button>' : ''}
+          <button data-demo="student">Élève<small>Khadija, à Montréal</small></button>
           <button data-demo="teacher">Enseignant<small>Oustaz Ibrahima</small></button>
           <button data-demo="admin">Administrateur<small>Équipe Daara</small></button>
         </div></div>` : ''}
@@ -51,7 +51,7 @@ export default async function auth(el, ctx, params, name) {
         <form id="f" novalidate>
           ${mode === 'up' ? `
             <label class="f">Je suis</label>
-            <div class="seg"><button type="button" class="${role === 'parent' ? 'on' : ''}" data-role="parent">Un parent</button><button type="button" class="${role === 'student' ? 'on' : ''}" data-role="student">Un adulte qui apprend</button><button type="button" class="${role === 'teacher' ? 'on' : ''}" data-role="teacher">Un enseignant</button></div>
+            <div class="seg">${ctx.CONFIG.KIDS ? `<button type="button" class="${role === 'parent' ? 'on' : ''}" data-role="parent">Un parent</button>` : ''}<button type="button" class="${role === 'student' ? 'on' : ''}" data-role="student">${ctx.CONFIG.KIDS ? 'Un adulte qui apprend' : 'Un élève'}</button><button type="button" class="${role === 'teacher' ? 'on' : ''}" data-role="teacher">Un enseignant</button></div>
             <label class="f" for="fn">Nom complet</label><input id="fn" autocomplete="name" required>
             ${role === 'student' ? `<label class="f" for="goal">Mon objectif</label><select id="goal">${GOALS.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select>` : ''}
             <label class="f" for="tz">${role === 'teacher' ? 'Fuseau horaire' : 'Vous habitez'}</label>

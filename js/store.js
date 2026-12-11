@@ -56,7 +56,7 @@ function liveChannel(room, onMsg, client, onStatus = () => {}) {
 /* =====================================================================
    Mode démo
    ===================================================================== */
-const DKEY = 'daara.demo.v3', SKEY = 'daara.demo.session';
+const DKEY = 'daara.demo.v4', SKEY = 'daara.demo.session';
 
 function seed() {
   const now = Date.now(), H = 36e5;
@@ -85,7 +85,7 @@ function seed() {
   bookings.push({ id: uid(), teacher_id: 'u-t2', child_id: 'c-aicha', parent_id: P.id, starts_at: 0, duration_min: 45, status: 'booked', room: 'a1b2c3d4e5', focus_surah: 1 });
   bookings.push({ id: uid(), teacher_id: 'u-t1', child_id: 'c-moussa', parent_id: P.id, starts_at: 0, duration_min: 45, status: 'booked', room: 'f6g7h8i9j0', focus_surah: 89 });
   for (let i = 1; i <= 6; i++) bookings.push({ id: uid(), teacher_id: 'u-t3', child_id: 'c-khadija', parent_id: ST.id, starts_at: slotAt(-i * 3, 22), duration_min: 45, status: 'done', room: uid().slice(0, 12) });
-  bookings.push({ id: uid(), teacher_id: 'u-t3', child_id: 'c-khadija', parent_id: ST.id, starts_at: 0, duration_min: 45, status: 'booked', room: 'k1h2d3j4a5', focus_surah: 67 });
+  bookings.push({ id: uid(), teacher_id: 'u-t1', child_id: 'c-khadija', parent_id: ST.id, starts_at: 0, duration_min: 45, status: 'booked', room: 'k1h2d3j4a5', focus_surah: 67 });
   const memo = [];
   const mm = (c, s, state, dueIn, reps = 2) => memo.push({ child_id: c, surah: s, state, ease: 2.5, interval_days: 5, reps, last_reviewed_at: now - 5 * DAY, due_at: now + dueIn * DAY });
   mm('c-aicha', 114, 'memorized', -1); mm('c-aicha', 113, 'memorized', 2); mm('c-aicha', 112, 'memorized', -3); mm('c-aicha', 1, 'learning', 0, 0);
@@ -202,11 +202,12 @@ const demo = {
 
   async bookings() { const me = prof(session); return D.bookings.filter(b => me.role === 'admin' || b.parent_id === session || b.teacher_id === session).map(bookingFull).sort((a, b) => a.starts_at - b.starts_at); },
   async booking(id) { const b = D.bookings.find(x => x.id === id); return b ? bookingFull(b) : null; },
+  async takenSlots() { return D.bookings.filter(b => b.status !== 'cancelled').map(b => b.teacher_id + '|' + b.starts_at); },
   async book({ teacher_id, child_id, starts_at, focus_surah, subject = 'coran' }) {
     if (starts_at < Date.now() + 36e5) throw new Error('Ce créneau est trop proche, choisissez-en un autre.');
     const tt = D.teachers.find(x => x.id === teacher_id), cc = D.children.find(x => x.id === child_id);
     if (cc?.is_adult ? tt?.teaches_adults === false : tt?.teaches_children === false) throw new Error(cc?.is_adult ? 'Cet enseignant ne donne pas de cours aux adultes.' : 'Cet enseignant ne donne pas de cours aux enfants.');
-    if (D.bookings.some(b => b.teacher_id === teacher_id && b.starts_at === starts_at && b.status !== 'cancelled')) throw new Error('Ce créneau vient d\'être réservé par une autre famille.');
+    if (D.bookings.some(b => b.teacher_id === teacher_id && b.starts_at === starts_at && b.status !== 'cancelled')) throw new Error('Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.');
     const free = !!tt?.volunteer;
     if (free && D.bookings.filter(b => b.child_id === child_id && b.is_free && b.status === 'booked' && b.starts_at > Date.now()).length >= CONFIG.MAX_FREE_UPCOMING)
       throw new Error(`Pour laisser de la place à tout le monde, ${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.`);
@@ -340,10 +341,11 @@ const supa = {
     return rows.map(b => ({ ...b, starts_at: ms(b.starts_at), teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name, child_is_adult: !!b.children?.is_adult, child_color: b.children?.avatar_color, child_birth_year: b.children?.birth_year, parent_name: b.parent?.full_name, parent_tz: b.parent?.timezone }));
   },
   async booking(id) { return (await this.bookings()).find(b => b.id === id) || null; },
+  async takenSlots() { const { data } = await sb.rpc('taken_slots'); return (data || []).map(r => r.teacher_id + '|' + ms(r.starts_at)); },
   async book({ teacher_id, child_id, starts_at, focus_surah, subject = 'coran' }) {
     const m = await this.me();
     const { data, error } = await sb.from('bookings').insert({ teacher_id, child_id, parent_id: m.id, starts_at: iso(starts_at), duration_min: CONFIG.SESSION_MINUTES, focus_surah, subject }).select().single();
-    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par une autre famille.' : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.` : fr(error.message));
+    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.' : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.` : fr(error.message));
     return { ...data, starts_at: ms(data.starts_at) };
   },
   async updateBooking(id, patch) { ok(await sb.from('bookings').update(patch).eq('id', id)); },

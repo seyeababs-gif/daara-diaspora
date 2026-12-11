@@ -133,7 +133,10 @@ export default async function listen(el, ctx, params) {
         à <select id="lx-to">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === to ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
       <label class="lx-chk"><input type="checkbox" id="lx-trc" ${showTr ? 'checked' : ''}> Translittération</label>
       <label class="lx-chk"><input type="checkbox" id="lx-rep"> En boucle</label>
+      <button class="lx-pill gold" id="lx-clip" type="button">🎬 Créer un extrait</button>
     </div>
+    <div class="lx-mark" aria-hidden="true"><img src="assets/mokkal-mark.png" alt=""><span><b>Mokkal</b><small>Apprendre. Réciter. Mémoriser.</small></span></div>
+    <div class="lx-cover" id="lx-cover" hidden></div>
     <p class="lx-note" id="lx-note"></p>
     <div class="lx-fix" id="lx-fix" hidden></div>
   </div>`;
@@ -236,6 +239,12 @@ export default async function listen(el, ctx, params) {
   function finale() {
     const whole = to === S.ayahs, nx = n < 114 ? surah(n + 1) : null;
     lx.classList.add('lx-end');
+    if (clip) {
+      stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div><p>${esc(S.name)} · ${from === to ? `verset ${from}` : `versets ${from} à ${to}`}</p></div>`;
+      $('#lx-fr', el).innerHTML = '';
+      coverT = setTimeout(() => showCover('<div class="lx-cover-in mini"><b>Extrait terminé</b><span>Arrêtez l\'enregistrement d\'écran, puis touchez ici pour revenir.</span></div>', 'done'), 4500);
+      return;
+    }
     stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div>
       <p>${whole ? `Fin de la sourate ${esc(S.name)}` : `Fin de l'écoute · versets ${from} à ${to}`}</p>
       <div class="lx-final-b"><button class="lx-pill" id="lx-again">↺ Réécouter</button>
@@ -394,6 +403,64 @@ export default async function listen(el, ctx, params) {
     } else if (glow) glow.style.opacity = '0.2';
   }
 
+  /* ---------- Créer un extrait pour TikTok / Instagram : cadre vertical 9:16, sans boutons ---------- */
+  let clip = false, coverT = 0;
+  const cover = $('#lx-cover', el);
+  const showCover = (html, cls = '') => { cover.className = 'lx-cover ' + cls; cover.innerHTML = html; cover.hidden = false; };
+  function clipOn(a, b, opt) {
+    clip = true;
+    $('#lx-from', el).value = a; $('#lx-to', el).value = b; setRange();
+    const t = $('#lx-trc', el); if (t.checked !== opt.tr) { t.checked = opt.tr; t.onchange({ target: t }); }
+    document.body.classList.add('lx-clip'); lx.classList.toggle('lx-nofr', !opt.fr);
+    try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) { /* iPhone */ }
+    setTimeout(onResize, 300);
+    showCover(`<div class="lx-cover-in"><b>Prêt à filmer</b>
+      <ol><li>Lancez l'<b>enregistrement d'écran</b> de votre téléphone.</li><li>Revenez ici et <b>touchez l'écran</b> : un compte à rebours démarre, puis la récitation.</li><li>À la fin, arrêtez l'enregistrement et coupez le début dans votre galerie.</li></ol>
+      <span class="lx-cover-tap">Touchez pour démarrer</span><button class="lx-pill" data-quit>Annuler</button></div>`, 'ready');
+  }
+  function clipOff() {
+    clip = false; clearTimeout(coverT); cover.hidden = true; stop(true);
+    document.body.classList.remove('lx-clip'); lx.classList.remove('lx-nofr', 'lx-end');
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* */ }
+    cur = 0; showVerse(from, true); progress(T(from)?.from ?? 0); setTimeout(onResize, 300);
+  }
+  function countdown(k = 3) {
+    if (!clip) return;
+    if (k === 0) { cover.hidden = true; audio.currentTime = tStart(); cur = 0; showVerse(from, true); start(); return; }
+    showCover(`<div class="lx-count">${k}</div>`, 'count');
+    coverT = setTimeout(() => countdown(k - 1), 900);
+  }
+  cover.addEventListener('click', e => {
+    e.stopPropagation();
+    if (e.target.closest('[data-quit]')) return clipOff();
+    if (cover.classList.contains('ready')) countdown();
+    else if (cover.classList.contains('done')) clipOff();
+  });
+  // Pendant l'extrait, un toucher fait apparaître « Quitter » quelques secondes (rien d'autre n'est affiché).
+  lx.addEventListener('click', e => {
+    if (!clip || !cover.hidden) return;
+    showCover('<div class="lx-cover-in mini"><button class="lx-pill" data-quit>Quitter l\'extrait</button></div>', 'mini');
+    clearTimeout(coverT); coverT = setTimeout(() => { if (cover.classList.contains('mini')) cover.hidden = true; }, 2500);
+  });
+  $('#lx-clip', el).onclick = async e => {
+    e.stopPropagation();
+    if (!tim) return toast('La récitation n\'est pas encore chargée.');
+    const opts = Array.from({ length: S.ayahs }, (_, i) => i + 1);
+    const a0 = cur || from, b0 = Math.min(S.ayahs, a0 + 2);
+    const res = await modal({
+      title: '🎬 Créer un extrait',
+      body: `<p class="mut">Une vidéo verticale (9:16) pour TikTok, Instagram ou WhatsApp : le texte animé, la mélodie et le logo Mokkal. Gardez l'extrait court : 1 à 5 versets.</p>
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">Versets <select id="cf" style="width:auto">${opts.map(i => `<option ${i === a0 ? 'selected' : ''}>${i}</option>`).join('')}</select>
+          à <select id="ct" style="width:auto">${opts.map(i => `<option ${i === b0 ? 'selected' : ''}>${i}</option>`).join('')}</select></div>
+        <p class="small mut" style="margin:6px 0">Récitateur : ${esc(rec.label)}${rec.toure ? ' (minutage à vérifier ; demandez l\'accord de la famille avant de publier)' : ''}</p>
+        <label class="row" style="gap:8px"><input type="checkbox" id="cfr" checked style="width:auto;min-height:0"> Afficher la traduction</label>
+        <label class="row" style="gap:8px"><input type="checkbox" id="ctr" ${showTr ? 'checked' : ''} style="width:auto;min-height:0"> Afficher la translittération</label>`,
+      actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Préparer l\'extrait', value: ov => ({ a: +ov.querySelector('#cf').value, b: +ov.querySelector('#ct').value, fr: ov.querySelector('#cfr').checked, tr: ov.querySelector('#ctr').checked }) }]
+    });
+    if (!res) return;
+    clipOn(res.a, Math.max(res.a, res.b), res);
+  };
+
   /* ---------- Poussière de lumière : monte doucement, s'anime quand la voix s'élève ---------- */
   const amb = $('#lx-amb', el), ag = amb.getContext('2d');
   const motes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, v: 0.2 + Math.random() * 0.8, p: Math.random() * 6.28 }));
@@ -477,7 +544,7 @@ export default async function listen(el, ctx, params) {
     setTimeout(onResize, 350);
   };
   $('#lx-zen', el).onclick = () => zen(!document.body.classList.contains('lx-zen'));
-  const onFs = () => { if (!document.fullscreenElement && document.body.classList.contains('lx-zen')) zen(false); };
+  const onFs = () => { if (!document.fullscreenElement && document.body.classList.contains('lx-zen') && !clip) zen(false); };
   document.addEventListener('fullscreenchange', onFs);
   $('#lx-trq', el).onclick = () => { const c = $('#lx-trc', el); c.checked = !c.checked; c.onchange({ target: c }); $('#lx-trq', el).classList.toggle('on', c.checked); };
   $('#lx-trq', el).classList.toggle('on', showTr);
@@ -488,10 +555,10 @@ export default async function listen(el, ctx, params) {
     if (/SELECT|INPUT/.test(e.target.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); playing ? stop() : start(); }
     else if (e.code === 'ArrowLeft') seekVerse(cur + 1); else if (e.code === 'ArrowRight') seekVerse(cur - 1);
-    else if (e.key === 'f') zen(!document.body.classList.contains('lx-zen')); else if (e.key === 'Escape' && document.body.classList.contains('lx-zen')) zen(false);
+    else if (e.key === 'f' && !clip) zen(!document.body.classList.contains('lx-zen')); else if (e.key === 'Escape') { if (clip) clipOff(); else if (document.body.classList.contains('lx-zen')) zen(false); }
   };
   window.addEventListener('keydown', onKey);
 
   await load();
-  return () => { alive = false; cancelAnimationFrame(ambRaf); stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
+  return () => { alive = false; cancelAnimationFrame(ambRaf); stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); if (clip) clipOff(); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
 }

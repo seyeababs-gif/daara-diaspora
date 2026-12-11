@@ -660,3 +660,41 @@ body.lx-zen .lx-stage { max-height: 46vh }
 .lx-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #ffffff33; background: #ffffff12; color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; text-decoration: none }
 .lx-pill.gold { background: radial-gradient(circle at 35% 30%, #ffe39a, #e0a526 60%, #b47c12); color: #1d1503; border: 0 }
 @media (prefers-reduced-motion: reduce) { .lx.lx-open > .lx-rose, .lx.lx-end > .lx-rose, .lx-v.done::after, .lx-final { animation: none !important } }
+/* ===== Créer un extrait (TikTok, Instagram) : cadre vertical 9:16, aucun bouton ===== */
+.lx-opts .lx-pill { min-height: 38px; font-size: 14px }
+.lx-mark { display: none }
+body.lx-clip { background: #000; overflow: hidden }
+body.lx-clip .topbar, body.lx-clip .tabbar, body.lx-clip footer, body.lx-clip .demo-bar { display: none !important }
+body.lx-clip .lx-page { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 0; background: #000; overflow: hidden }
+body.lx-clip .lx { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); height: min(100dvh, calc(100vw * 16 / 9)); max-width: none; margin: 0; padding: 7% 5% 4%; gap: 2.2%; justify-content: center; overflow: hidden;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e0a526' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M36 6l8.5 21.5L66 36l-21.5 8.5L36 66l-8.5-21.5L6 36l21.5-8.5z'/%3E%3Cpath d='M15 15h42v42H15z' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='9'/%3E%3C/g%3E%3C/svg%3E") center / 72px 72px, radial-gradient(120% 70% at 50% 0%, #134535 0%, #0a231c 55%, #05140e 100%) }
+body.lx-clip .lx-opts, body.lx-clip .lx-note, body.lx-clip .lx-fix, body.lx-clip .lx-back, body.lx-clip .lx-ctrl, body.lx-clip .lx-rule { display: none !important }
+body.lx-clip .lx > .lx-rose { top: 18% }
+body.lx-clip .lx-stage { max-height: 40% }
+body.lx-clip .lx-pitch { height: 21%; flex: none }
+body.lx-clip .lx-fr { -webkit-line-clamp: 4 }
+body.lx-clip .lx-nofr .lx-fr { display: none }
+body.lx-clip .lx-segs { flex: none }
+body.lx-clip .lx-mark { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2%; opacity: .92 }
+.lx-mark img { height: 34px; width: auto }
+.lx-mark span { display: grid; line-height: 1.15; text-align: start }
+.lx-mark b { font-size: 18px; color: #fff; letter-spacing: .02em }
+.lx-mark small { font-size: 11px; color: #e0a526; letter-spacing: .04em }
+body.lx-clip .lx-final { padding-top: 6% }
+/* Écrans d'accueil, compte à rebours, fin */
+.lx-cover { position: absolute; inset: 0; z-index: 20 !important; display: grid; place-items: center; padding: 8%; text-align: center; color: #fff; cursor: pointer }
+.lx-cover.ready, .lx-cover.done { background: #05140ee6; backdrop-filter: blur(6px) }
+.lx-cover.mini { inset: auto 0 6% 0; padding: 0; background: none }
+.lx-cover.done { inset: 0 }
+.lx-cover-in { display: grid; gap: 14px; justify-items: center; max-width: 340px }
+.lx-cover-in > b { font-size: 22px; color: #ffe39a }
+.lx-cover-in ol b { color: #ffe39a }
+.lx-cover-in ol { text-align: start; margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; color: #dfeee8; font-size: 15px; line-height: 1.45 }
+.lx-cover-in.mini span { color: #dfeee8 }
+.lx-cover-tap { font-weight: 700; color: #1d1503; background: radial-gradient(circle at 35% 30%, #ffe39a, #e0a526 60%, #b47c12); padding: 12px 24px; border-radius: 999px; animation: lxPulse 1.8s infinite }
+.lx-count { font: 700 min(38vw, 22vh)/1 system-ui, sans-serif; color: #ffe39a; text-shadow: 0 0 40px #e0a526; animation: lxCount .9s ease-out both }
+@keyframes lxCount { from { scale: 1.6; opacity: 0 } 30% { opacity: 1 } to { scale: .9; opacity: 0 } }
+.lx-cover[hidden] { display: none !important }
+/* Téléphone en portrait (plus haut que 9:16) : l'extrait remplit tout l'écran, sans bandes noires */
+@media (max-aspect-ratio: 9/16) { body.lx-clip .lx { width: 100vw; height: 100dvh; padding-top: max(9%, env(safe-area-inset-top)) } }
+body.lx-clip .lx-title { padding: 0 }

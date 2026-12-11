@@ -26,7 +26,7 @@ export default async function classroom(el, ctx, params) {
   const isAkh = b.subject === 'akhdari';
   const S = {
     surah: isAkh ? 0 : (b.focus_surah || learning?.surah || KIDS_PATH.find(n => !memo[n]) || 1),
-    cur: 0, word: null, letter: null, pupil: null, pupilSurah: null, hide: false, follow: true, size: +(localStorage.getItem('daara.qsize') || 0) || null,
+    cur: 0, word: null, letter: null, pupil: null, pupilSurah: null, hide: false, follow: true, lead: true, synced: false, size: +(localStorage.getItem('daara.qsize') || 0) || null,
     reciter: savedReciter(), repeat: 3, playing: false, evals: {}, ayahs: []
   };
   // Synchronisation robuste (téléphones qui se mettent en veille, onglets en arrière-plan) :
@@ -44,7 +44,11 @@ export default async function classroom(el, ctx, params) {
       if (S.pupil !== msg.pupil.cur || S.pupilSurah !== msg.pupil.surah) { S.pupil = msg.pupil.cur; S.pupilSurah = msg.pupil.surah; drawMushaf(false); }
       return;
     }
-    if (isTeacher || !S.follow || !msg.state) return;
+    if (!isTeacher && msg.cmd) { if (S.lead) remote(msg.cmd); return; }
+    if (isTeacher || !msg.state) return;
+    if (msg.state.lead !== undefined && (msg.state.lead !== false) !== S.lead) { S.lead = msg.state.lead !== false; if (S.lead) S.follow = true; applyLead(); }
+    if (!S.follow) return;
+    if (!S.synced) { S.synced = true; applyLead(); toast('Écran synchronisé avec l\'enseignant.', 'good'); }
     if (msg.t && msg.t < lastT) return;
     lastT = msg.t || lastT;
     const st = msg.state, key = JSON.stringify(st);
@@ -63,7 +67,8 @@ export default async function classroom(el, ctx, params) {
     const T = { live: ['ok', isTeacher ? '● En direct : l\'élève voit ce que vous montrez' : '● En direct avec l\'enseignant'], down: ['bad', '● Pas de liaison en direct : rechargez la page'], local: ['warn', '● Liaison limitée à cet appareil'] }[st];
     if (T) { live.className = 'chip ' + T[0]; live.textContent = T[1]; }
   }
-  const share = () => isTeacher && chan.send({ t: Date.now(), state: { surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals } });
+  const share = () => isTeacher && chan.send({ t: Date.now(), state: { surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals, lead: S.lead } });
+  const command = cmd => isTeacher && chan.send({ t: Date.now(), cmd });
   const sharePupil = () => !isTeacher && S.pupil != null && chan.send({ t: Date.now(), pupil: { surah: S.surah, cur: S.pupil } });
   if (!isTeacher) chan.send({ hello: true });
   const beat = setInterval(() => { if (!document.hidden) { if (isTeacher) share(); else sharePupil(); } }, 3000);
@@ -89,6 +94,7 @@ export default async function classroom(el, ctx, params) {
             <button class="btn ghost sm" id="szm" aria-label="Réduire le texte">A−</button><button class="btn ghost sm" id="szp" aria-label="Agrandir le texte">A+</button>
           </div>
         </div>
+        ${isTeacher ? '' : '<div class="lead-band" id="leadband" hidden>L\'enseignant guide votre écran : il vous montre où lire.</div><div class="sync-wait" id="syncw"><div class="spinner"></div><b>Synchronisation avec l\'enseignant…</b><span class="small">Votre écran va suivre le sien automatiquement.</span></div>'}
         <div class="basmala ar" id="basm"></div>
         <div class="mushaf ar" id="mushaf" aria-live="polite"></div>
         <div class="loupe" id="loupe" hidden></div>
@@ -100,9 +106,15 @@ export default async function classroom(el, ctx, params) {
           <button class="btn danger" data-g="tajwid">Erreur de tajwid</button><button class="btn ghost" data-g="">Effacer</button>
           <button class="btn ghost" id="prev" aria-label="Verset précédent">→</button><button class="btn ghost" id="next" aria-label="Verset suivant">←</button>
         </div>
-        <p class="small mut" id="sum" style="margin:10px 0 0"></p></div>`
+        <p class="small mut" id="sum" style="margin:10px 0 0"></p>
+        <div class="lead-box">
+          <label class="row small"><input type="checkbox" id="lead" checked style="width:auto;min-height:0"> <b>Je guide l'écran de l'élève</b> : il voit tout ce que je montre et ne peut pas changer de sourate</label>
+          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="small mut">Faire écouter à l'élève :</span>
+            <button class="btn soft sm" data-cmd="verse">Ce verset</button><button class="btn soft sm" data-cmd="verse3">Ce verset × 3</button>
+            <button class="btn soft sm" data-cmd="from">À partir d'ici</button><button class="btn ghost sm" data-cmd="stop">Arrêter le son</button></div>
+        </div></div>`
       : `<div class="card ${isAkh ? 'hidden' : ''}"><div class="row between"><h3 style="margin:0">Écouter et répéter</h3>
-          <label class="row small"><input type="checkbox" id="follow" checked style="width:auto;min-height:0"> Suivre l'enseignant</label></div>
+          <label class="row small" id="followw"><input type="checkbox" id="follow" checked style="width:auto;min-height:0"> Suivre l'enseignant</label></div>
         <div class="player" style="margin-top:10px">
           <button class="btn" id="play">Écouter à partir du verset <span id="ayn"></span></button>
           <select id="rec" style="width:auto" aria-label="Récitateur">${RECITERS.map(r => `<option value="${r.id}" ${r.id === S.reciter ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
@@ -184,7 +196,7 @@ export default async function classroom(el, ctx, params) {
     $('#hide', el).textContent = S.hide ? 'Afficher' : 'Masquer';
     const v = Object.values(S.evals), c = g => v.filter(x => x === g).length;
     $('#sum', el).textContent = v.length ? `${c('ok')} maîtrisé(s), ${c('review')} à revoir, ${c('tajwid')} erreur(s) de tajwid sur ${S.ayahs.length} versets.` : (isTeacher ? 'Touchez pour souligner, double-touchez pour passer au mot puis à la lettre.' : 'Touchez un verset pour le souligner en doré : l\'enseignant le voit aussi.');
-    if (scroll) (el.querySelector('.w.wsel') || el.querySelector('.ay.cur'))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (scroll) (el.querySelector('.w.wsel') || el.querySelector('.ay.cur'))?.scrollIntoView({ block: isTeacher ? 'nearest' : 'center', behavior: 'smooth' });
   }
   const move = d => { if (!S.ayahs.length) return; S.cur = Math.max(0, Math.min(S.ayahs.length - 1, S.cur + d)); S.word = S.letter = null; drawMushaf(); share(); };
   async function grade(g) {
@@ -196,16 +208,42 @@ export default async function classroom(el, ctx, params) {
     if (g === 'ok' && S.cur < S.ayahs.length - 1) move(1);
   }
 
+  // L'enseignant guide : l'élève suit sans pouvoir changer de sourate ; il peut toujours montrer son verset en doré.
+  function applyLead() {
+    if (isTeacher) return;
+    const sel = $('#sur', el), fw = $('#followw', el), band = $('#leadband', el), wait = $('#syncw', el);
+    if (wait) wait.hidden = S.synced;
+    if (sel) sel.disabled = S.lead && S.synced;
+    if (fw) fw.style.display = S.lead ? 'none' : '';
+    if (band) band.hidden = !(S.lead && S.synced);
+    if (S.lead) { S.follow = true; const f = $('#follow', el); if (f) f.checked = true; }
+  }
+  // Son demandé par l'enseignant (sur l'appareil de l'élève)
+  function remote(cmd) {
+    if (cmd.surah && cmd.surah !== S.surah) return;
+    stop(); stopFull();
+    if (cmd.kind === 'stop') return;
+    S.playing = true; playIdx = cmd.from ?? S.cur; playRep = 0; S.remoteRep = cmd.rep || 1; S.until = cmd.only ? playIdx : null;
+    $('#play', el) && ($('#play', el).firstChild.textContent = 'Arrêter · verset ');
+    playOne();
+  }
+  // Débloque le son sur téléphone dès le premier toucher (les navigateurs l'exigent)
+  const unlock = () => { try { audio.muted = true; audio.play().then(() => { audio.pause(); audio.muted = false; }).catch(() => { audio.muted = false; }); } catch (e) { /* */ } };
+  if (!isTeacher) el.addEventListener('pointerdown', unlock, { once: true });
+  applyLead();
+  const waitT = setTimeout(() => { const w = $('#syncw b', el); if (w && !S.synced) w.textContent = 'L\'enseignant n\'a pas encore ouvert la classe : votre écran se synchronisera dès son arrivée.'; }, 10000);
+
   // Lecture audio verset par verset avec répétitions
   const audio = new Audio();
   let playIdx = 0, playRep = 0;
-  function stop() { S.playing = false; audio.pause(); $('#play', el) && ($('#play', el).firstChild.textContent = 'Écouter à partir du verset '); el.querySelectorAll('.ay.playing').forEach(x => x.classList.remove('playing')); }
+  function stop() { S.playing = false; S.remoteRep = 0; audio.pause(); $('#play', el) && ($('#play', el).firstChild.textContent = 'Écouter à partir du verset '); el.querySelectorAll('.ay.playing').forEach(x => x.classList.remove('playing')); }
   function playOne() {
     if (!S.playing) return;
+    if (S.until != null && playIdx > S.until) { S.until = null; stop(); return; }
     if (playIdx >= S.ayahs.length) { stop(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); toast('Bravo, sourate écoutée !', 'good'); return; }
     el.querySelectorAll('.ay').forEach((x, i) => x.classList.toggle('playing', i === playIdx));
     setAudio(audio, S.reciter, S.surah, playIdx + 1);
-    audio.play().catch(() => { stop(); toast('Audio indisponible pour le moment.', 'bad'); });
+    audio.play().catch(() => { stop(); toast(isTeacher ? 'Audio indisponible pour le moment.' : 'Touchez l\'écran pour autoriser le son, puis réessayez.', 'bad'); });
   }
   // Sourate entière : avec la voix de Cheikh Touré (enregistrement complet), sinon verset après verset.
   let fullOn = false;
@@ -215,9 +253,9 @@ export default async function classroom(el, ctx, params) {
     const r = reciterOf(S.reciter);
     n.textContent = r.whole ? (hasVerseAudio(S.reciter, S.surah) ? 'Cheikh Touré : début et fin des versets trouvés automatiquement, à vérifier.' : 'Cheikh Touré : minutage de cette sourate pas encore prêt ; un verset seul est récité par Al-Minshawi.') : '';
   }
-  audio.addEventListener('ended', () => { if (fullOn) { stopFull(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); return toast('Bravo, sourate écoutée !', 'good'); } playRep++; if (playRep >= S.repeat) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
+  audio.addEventListener('ended', () => { if (fullOn) { stopFull(); api.bump(b.child_id, { listened: S.ayahs.length, stars: 2 }).catch(() => {}); return toast('Bravo, sourate écoutée !', 'good'); } playRep++; if (playRep >= (S.remoteRep || S.repeat)) { playRep = 0; playIdx++; } setTimeout(playOne, 350); });
 
-  $sur.addEventListener('change', () => { S.surah = +$sur.value; S.cur = 0; S.word = S.letter = null; if (!isTeacher) S.pupil = null; stop(); loadSurah().then(share); });
+  $sur.addEventListener('change', () => { if (!isTeacher && S.lead && S.synced) { $sur.value = S.surah; return; } S.surah = +$sur.value; S.cur = 0; S.word = S.letter = null; if (!isTeacher) S.pupil = null; stop(); loadSurah().then(share); });
   $('#hide', el).onclick = () => { S.hide = !S.hide; drawMushaf(); share(); };
   const resize = d => { const cur = parseFloat(getComputedStyle($('#mushaf', el)).fontSize); S.size = Math.max(20, Math.min(64, cur + d)); $('#mushaf', el).style.setProperty('--qsize', S.size + 'px'); try { localStorage.setItem('daara.qsize', S.size); } catch (e) { /* */ } };
   $('#szm', el).onclick = () => resize(-4); $('#szp', el).onclick = () => resize(4);
@@ -269,6 +307,13 @@ export default async function classroom(el, ctx, params) {
 
   if (isTeacher) {
     el.querySelectorAll('[data-g]').forEach(x => (x.onclick = () => grade(x.dataset.g)));
+    $('#lead', el).onchange = e => { S.lead = e.target.checked; share(); toast(S.lead ? 'Vous guidez l\'écran de l\'élève.' : 'L\'élève peut naviguer librement.'); };
+    el.querySelectorAll('[data-cmd]').forEach(x => (x.onclick = () => {
+      const k = x.dataset.cmd;
+      if (k === 'stop') return command({ kind: 'stop' });
+      command({ kind: 'play', surah: S.surah, from: S.cur, rep: k === 'verse3' ? 3 : 1, only: k !== 'from' });
+      toast(k === 'from' ? 'L\'élève écoute à partir de ce verset.' : 'L\'élève écoute ce verset.');
+    }));
     $('#next', el).onclick = () => move(1); $('#prev', el).onclick = () => move(-1);
     $('#mood', el).addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (!m) return; el.querySelectorAll('#mood button').forEach(x => x.classList.toggle('on', x === m)); });
     $('#finish', el).onclick = async () => {
@@ -363,5 +408,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { chan.close(); stop(); clearInterval(tick); clearInterval(beat); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

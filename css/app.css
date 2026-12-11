@@ -471,7 +471,6 @@ html.big-text { zoom: 1.15 }
 .lx-v.on .lx-w.cur { opacity: 1 }
 .lx-v.on .lx-w.cur small { color: #e0a526; font-weight: 600 }
 /* le mot récité se remplit de doré, de droite à gauche, au rythme de la voix */
-.lx-v.on .lx-w.cur .lx-a { background: linear-gradient(to left, #ffe39a var(--p, 0%), #f3e9d2 var(--p, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent }
 .lx-v { position: relative }
 .lx-w { position: relative; z-index: 1 }
 /* surligneur doré qui glisse d'un mot à l'autre */
@@ -579,3 +578,65 @@ html.big-text { zoom: 1.15 }
 .drill-card .drill-ic { font-size: 28px }
 .drill-card > div { flex: 1 }
 .drill-card > span:last-child { font-size: 24px; color: var(--mut) }
+
+/* ===== Écoute animée : version « cinéma » ===== */
+/* Motif géométrique très discret (étoiles à 8 branches) sur tout le fond */
+.lx-page { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e0a526' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M36 6l8.5 21.5L66 36l-21.5 8.5L36 66l-8.5-21.5L6 36l21.5-8.5z'/%3E%3Cpath d='M15 15h42v42H15z' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='9'/%3E%3C/g%3E%3C/svg%3E") center top / 72px 72px,
+  radial-gradient(120% 70% at 50% 0%, #134535 0%, #0a231c 55%, #05140e 100%) }
+.lx { --br: 0; isolation: isolate }
+/* Rosace : tourne lentement, respire avec la voix */
+.lx > .lx-rose { position: absolute; z-index: 0; left: 50%; top: 92px; width: min(520px, 118vw); aspect-ratio: 1; translate: -50% 0; pointer-events: none;
+  opacity: calc(.13 + var(--br) * .22); scale: calc(.96 + var(--br) * .08); transition: opacity .25s, scale .25s; filter: drop-shadow(0 0 calc(6px + var(--br) * 18px) #e0a52666) }
+.lx-rose g { fill: none; stroke: #e0a526; stroke-width: .6; transform-origin: 0 0 }
+.lx-rose .r1 { animation: lxSpin 120s linear infinite }
+.lx-rose .r2 { animation: lxSpin 80s linear infinite reverse; stroke-width: .8 }
+.lx-rose .r3 { animation: lxSpin 50s linear infinite; stroke-width: 1 }
+@keyframes lxSpin { to { rotate: 360deg } }
+/* Mots : arrivée en cascade, du flou à la netteté */
+.lx-v.enter { animation: none }
+.lx-v.enter .lx-w, .lx-v.enter .lx-num { animation: lxWord .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d) }
+@keyframes lxWord { from { opacity: 0; translate: 0 14px; filter: blur(8px) } to { opacity: var(--o, 1); translate: 0 0; filter: blur(0) } }
+.lx-v.on .lx-w { --o: .55 }
+.lx-v.on .lx-w.past .lx-a { color: #fbe7b5 }
+.lx-v.on .lx-w.cur { scale: 1.07; transition: scale .25s cubic-bezier(.2,.8,.2,1), opacity .2s }
+.lx-v.on .lx-w.cur { text-shadow: none }
+.lx-w { transition: background .15s, border-color .15s, opacity .3s, scale .25s }
+/* Médaillon du numéro de verset */
+.lx-num { position: relative; display: inline-grid; place-items: center; width: 52px; height: 52px; align-self: center; margin-inline: 4px }
+.lx-num svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #e0a52618; stroke: #e0a526; stroke-width: 2.2; animation: lxSpin 30s linear infinite }
+.lx-num svg circle { fill: #0a231c }
+.lx-num b { position: relative; font-size: 22px; color: #ffe39a; line-height: 1 }
+/* Étincelles */
+.lx-sparks { position: absolute; inset: 0; pointer-events: none; z-index: 3 !important; overflow: visible }
+.lx-sparks i { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: radial-gradient(#fff8e1, #e0a526 55%, transparent 70%);
+  animation: lxSpark 1.05s cubic-bezier(.15,.7,.3,1) forwards; scale: var(--s) }
+@keyframes lxSpark { 0% { opacity: 0; translate: 0 0 } 12% { opacity: 1 } 100% { opacity: 0; translate: var(--dx) var(--dy) } }
+/* Frise des versets */
+.lx-segs { display: flex; gap: 4px; direction: ltr }
+.lx-segs span { flex: 1; height: 5px; border-radius: 4px; background: #ffffff16; overflow: hidden; transition: background .3s }
+.lx-segs span.on { background: #ffffff2a; box-shadow: 0 0 10px #e0a52655 }
+.lx-segs i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c98a14, #ffe39a); border-radius: inherit }
+/* Commandes */
+.lx-ctrl { align-items: center }
+.lx-btn { transition: transform .15s, background .2s, box-shadow .3s; backdrop-filter: blur(6px) }
+.lx-btn:active { transform: scale(.93) }
+.lx-btn.lx-play { width: 72px; height: 72px; font-size: 26px; background: radial-gradient(circle at 35% 30%, #ffe39a, #e0a526 60%, #b47c12); box-shadow: 0 8px 28px -6px #e0a526aa }
+.lx-btn.lx-sm { width: 42px; height: 42px; font-size: 15px; font-weight: 700 }
+.lx-btn.on:not(.lx-play) { background: #e0a52633; border-color: #e0a526; color: #ffe39a }
+.lx-pitch { background: linear-gradient(#0b1f19ee, #071510ee); box-shadow: inset 0 1px 0 #ffffff10, 0 10px 30px -12px #000 }
+/* Plein écran : l'application disparaît, il reste la récitation */
+body.lx-zen .topbar, body.lx-zen .tabbar, body.lx-zen footer, body.lx-zen .demo-bar { display: none !important }
+body.lx-zen .lx-opts, body.lx-zen .lx-note, body.lx-zen .lx-fix, body.lx-zen .lx-back { display: none !important }
+body.lx-zen .lx-page { min-height: 100vh; padding-bottom: 24px }
+body.lx-zen .lx { min-height: 100vh; justify-content: center }
+body.lx-zen .lx-stage { max-height: 46vh }
+@media (prefers-reduced-motion: reduce) {
+  .lx-rose g, .lx-num svg, .lx-v.enter .lx-w, .lx-v.enter .lx-num, .lx-sparks i { animation: none !important }
+  .lx > .lx-rose { transition: none }
+}
+/* Remplissage doré du mot récité : une copie dorée dévoilée de droite à gauche (le mot de base reste toujours entier) */
+.lx-a { position: relative; display: inline-block }
+.lx-f { position: absolute; inset: 0; color: #ffe39a; clip-path: inset(-20% 0 -20% calc(100% - var(--p, 0%))); pointer-events: none; text-shadow: 0 0 14px #e0a52688; transition: clip-path .08s linear }
+.lx-w:not(.cur):not(.past) .lx-f { display: none }
+.lx-v.on .lx-w.past .lx-f { --p: 100%; text-shadow: none; color: #fbe7b5 }

@@ -19,6 +19,18 @@ const LREC = [
   { id: 'husary', label: 'Mahmoud Khalil Al-Husary', qdc: 6 },
   { id: 'alafasy', label: 'Mishary Rashid Alafasy', qdc: 7 }
 ];
+/** Étoile à n branches (khatam) : chemin SVG. */
+const star = (r1, r2, n = 8, rot = 0) => Array.from({ length: n * 2 }, (_, i) => {
+  const a = rot + Math.PI * i / n, rr = i % 2 ? r2 : r1;
+  return `${i ? 'L' : 'M'}${(rr * Math.sin(a)).toFixed(2)} ${(-rr * Math.cos(a)).toFixed(2)}`;
+}).join('') + 'Z';
+// Rosace dorée derrière le verset : plusieurs étoiles et cercles, chaque couche tourne à son rythme.
+const ROSE = `<svg class="lx-rose" id="lx-rose" viewBox="-100 -100 200 200" aria-hidden="true">
+  <g class="r1"><circle r="96" /><path d="${star(92, 70, 16)}" /></g>
+  <g class="r2"><path d="${star(78, 56, 8)}" /><path d="${star(78, 56, 8, Math.PI / 8)}" /></g>
+  <g class="r3"><circle r="44" /><path d="${star(40, 28, 8)}" /><circle r="14" /></g>
+</svg>`;
+const MEDAL = `<svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="${star(46, 34, 8)}" /><path d="${star(46, 34, 8, Math.PI / 8)}" opacity=".55" /><circle r="27" /></svg>`;
 const memo = new Map();
 const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn().catch(e => { memo.delete(key); throw e; })); return memo.get(key); };
 const clean = t => String(t || '').replace(/<sup[^>]*>.*?<\/sup>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -93,6 +105,8 @@ export default async function listen(el, ctx, params) {
   el.className = 'lx-page';
   el.innerHTML = `<div class="lx" id="lx">
     <div class="lx-glow" id="lx-glow"></div>
+    ${ROSE}
+    <div class="lx-sparks" id="lx-sparks" aria-hidden="true"></div>
     <div class="lx-head">
       <button class="lx-back" id="lx-back" aria-label="Retour">←</button>
       <div class="lx-title">SOURATE ${esc(S.name.toUpperCase())} · <span id="lx-range"></span></div>
@@ -103,11 +117,13 @@ export default async function listen(el, ctx, params) {
     <div class="lx-stage" id="lx-stage"><div class="spinner"></div></div>
     <div class="lx-fr" id="lx-fr"></div>
     <div class="lx-pitch"><canvas id="lx-cv" aria-label="Mélodie de la voix"></canvas></div>
-    <div class="lx-bar"><i id="lx-prog"></i></div>
+    <div class="lx-segs" id="lx-segs"></div>
     <div class="lx-ctrl">
+      <button class="lx-btn lx-sm" id="lx-zen" aria-label="Plein écran" title="Plein écran">⛶</button>
       <button class="lx-btn" id="lx-prev" aria-label="Verset précédent">⏮</button>
       <button class="lx-btn lx-play" id="lx-play" aria-label="Lecture">▶</button>
       <button class="lx-btn" id="lx-next" aria-label="Verset suivant">⏭</button>
+      <button class="lx-btn lx-sm" id="lx-trq" aria-label="Translittération" title="Translittération">Aa</button>
     </div>
     <div class="lx-opts">
       <select id="lx-sur" aria-label="Sourate">${SURAHS.map(x => `<option value="${x.num}" ${x.num === n ? 'selected' : ''}>${x.num}. ${esc(x.name)} · ${x.ar}</option>`).join('')}</select>
@@ -124,6 +140,36 @@ export default async function listen(el, ctx, params) {
   const audio = new Audio(); audio.preload = 'auto';
   const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g = cv.getContext('2d');
   let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true, lastLine = -1, clipEnd = null;
+  let breath = 0, lastSpark = -1;
+  const lx = $('#lx', el), sparks = $('#lx-sparks', el);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Frise des versets : un segment par verset, le verset en cours se remplit. */
+  function segs() {
+    const box = $('#lx-segs', el), count = to - from + 1;
+    box.classList.toggle('one', count > 40);
+    box.innerHTML = count > 40 ? '<span><i id="lx-prog"></i></span>' : Array.from({ length: count }, (_, i) => `<span data-sv="${from + i}"><i></i></span>`).join('');
+  }
+  function progress(ms) {
+    const box = $('#lx-segs', el);
+    if (box.classList.contains('one')) { const span = (tEnd() - tStart()) || 1; $('#lx-prog', el).style.width = `${Math.max(0, Math.min(1, (ms / 1000 - tStart()) / span)) * 100}%`; return; }
+    box.querySelectorAll('[data-sv]').forEach(sp => {
+      const i = +sp.dataset.sv, t = T(i);
+      const f = !t ? 0 : i < cur ? 1 : i > cur ? 0 : Math.max(0, Math.min(1, (ms - t.from) / Math.max(1, t.to - t.from)));
+      sp.firstElementChild.style.width = `${f * 100}%`; sp.classList.toggle('on', i === cur);
+    });
+  }
+  /* Étincelles dorées qui s'envolent du mot qui vient d'être récité. */
+  function spark(w) {
+    if (calm || !w || sparks.childElementCount > 40) return;
+    const a = w.getBoundingClientRect(), b = lx.getBoundingClientRect();
+    const x = a.left - b.left + a.width / 2, y = a.top - b.top + a.height * 0.4;
+    for (let i = 0; i < 7; i++) {
+      const d = document.createElement('i');
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, dist = 26 + Math.random() * 46;
+      d.style.cssText = `left:${x + (Math.random() - 0.5) * a.width * 0.6}px;top:${y}px;--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist}px;--s:${0.5 + Math.random() * 0.9};animation-delay:${Math.random() * 90}ms`;
+      sparks.appendChild(d); setTimeout(() => d.remove(), 1200);
+    }
+  }
   const note = t => { $('#lx-note', el).textContent = t || ''; };
   const V = i => text[i - 1];
   const T = i => tim?.verses[i];
@@ -153,16 +199,16 @@ export default async function listen(el, ctx, params) {
     }
     drawFix();
     loadPitch(n, rec).then(p => { if (alive) { pitch = p; if (!p && tim?.toure) return paint(); if (p) { const v = p.t.filter(x => x != null).map(x => x / 20).sort((a, b) => a - b); p.hi = Math.ceil(v[Math.floor(v.length * 0.98)] || 4) + 0; } if (!p) note('La mélodie de cette sourate est en cours de préparation : le texte suit déjà la voix mot à mot.'); paint(); } }).catch(() => {});
-    showVerse(from, true);
+    segs(); showVerse(from, true); progress((T(from)?.from ?? 0));
     paint();
   }
 
   /* ---------- Affichage du verset : arrivée en douceur, surligneur doré qui glisse de mot en mot ---------- */
-  const wordsHTML = v => v.words.map((w, k) => `<span class="lx-w" data-k="${k}"><span class="ar lx-a">${w.ar}</span>${showTr ? `<small>${esc(w.tr)}</small>` : ''}</span>`).join('')
-    + `<span class="lx-num ar">﴿${arabicDigits(v.n)}﴾</span>`;
+  const wordsHTML = v => v.words.map((w, k) => `<span class="lx-w" data-k="${k}" style="--d:${Math.min(k, 24) * 45}ms"><span class="ar lx-a">${w.ar}<span class="lx-f" aria-hidden="true">${w.ar}</span></span>${showTr ? `<small>${esc(w.tr)}</small>` : ''}</span>`).join('')
+    + `<span class="lx-num" style="--d:${Math.min(v.words.length, 24) * 45}ms">${MEDAL}<b class="ar">${arabicDigits(v.n)}</b></span>`;
   function showVerse(i, instant = false) {
     if (i === cur && !instant) return;
-    cur = i; wordIx = -1;
+    cur = i; wordIx = -1; lastSpark = -1;
     const v = V(i); if (!v) return;
     // Seul le verset récité est affiché : la mélodie reste visible sur le même écran.
     const size = v.words.length > 14 ? 'xl' : v.words.length > 8 ? 'l' : '';
@@ -182,6 +228,7 @@ export default async function listen(el, ctx, params) {
       const a = w.firstElementChild;
       if (j === k) a.style.setProperty('--p', `${Math.round(frac * 100)}%`); else a.style.removeProperty('--p');
     });
+    if (k !== lastSpark) { if (lastSpark >= 0 && k > lastSpark) spark(ws[lastSpark]); lastSpark = k; }
     const w = ws[k];
     if (!w) { hl.style.opacity = 0; return; }
     // verset long : la zone de texte défile toute seule pour garder la ligne récitée au centre
@@ -220,7 +267,7 @@ export default async function listen(el, ctx, params) {
       if (clipEnd != null && ms / 1000 >= clipEnd) { clipEnd = null; stop(); return; }
       if (ms / 1000 >= tEnd()) {
         if (repeat) { audio.currentTime = tStart(); showVerse(from); }
-        else { stop(); $('#lx-prog', el).style.width = '100%'; return; }
+        else { stop(); progress(tEnd() * 1000 + 1); return; }
       }
       let vi = cur;
       for (let i = from; i <= to; i++) { const t = T(i); if (t && ms >= t.from && ms < t.to) { vi = i; break; } }
@@ -231,8 +278,7 @@ export default async function listen(el, ctx, params) {
         v.words.forEach((w, j) => { const sg = t.seg[w.pos]; if (sg && ms >= sg[0]) { k = j; frac = Math.min(1, (ms - sg[0]) / Math.max(1, sg[1] - sg[0])); } });
         wordIx = k; moveHighlight(k, frac);
       }
-      const span = (tEnd() - tStart()) || 1;
-      $('#lx-prog', el).style.width = `${Math.max(0, Math.min(1, (ms / 1000 - tStart()) / span)) * 100}%`;
+      progress(ms);
       paint();
       raf = requestAnimationFrame(step);
     };
@@ -285,15 +331,38 @@ export default async function listen(el, ctx, params) {
       }
       g.stroke();
     };
+    // Voile doré sous la partie déjà chantée : chaque phrase devient une vague de lumière.
+    const area = () => {
+      let open = false, x0 = 0, prev = null, lastX = 0;
+      const close = () => { if (open) { g.lineTo(lastX, bottom); g.lineTo(x0, bottom); g.closePath(); g.fill(); open = false; } };
+      for (let i = a; i < b; i++) {
+        const s = i * st, raw = pitch.t[i];
+        if (s > now || raw == null || (prev != null && Math.abs(raw / 20 - prev) >= 1.5)) { close(); prev = raw == null || s > now ? null : raw / 20; if (raw == null || s > now) continue; }
+        const x = px(s), yy = y(raw / 20);
+        if (!open) { g.beginPath(); g.moveTo(x, bottom); g.lineTo(x, yy); x0 = x; open = true; } else g.lineTo(x, yy);
+        lastX = x; prev = raw / 20;
+      }
+      close();
+    };
+    const fillG = g.createLinearGradient(0, top, 0, bottom); fillG.addColorStop(0, '#e0a52655'); fillG.addColorStop(1, '#e0a52600');
+    g.fillStyle = fillG; area();
     g.lineJoin = 'round'; g.lineCap = 'round';
-    g.strokeStyle = '#ffffff38'; g.lineWidth = 1.6; curve(false);
-    g.strokeStyle = '#e0a526'; g.lineWidth = 3.5; g.shadowColor = '#e0a526'; g.shadowBlur = 12; curve(true); g.shadowBlur = 0; g.lineWidth = 1;
+    g.strokeStyle = '#ffffff38'; g.lineWidth = 1.6; g.setLineDash([2, 5]); curve(false); g.setLineDash([]);
+    const lineG = g.createLinearGradient(0, 0, cx, 0); lineG.addColorStop(0, '#e0a52600'); lineG.addColorStop(0.35, '#e0a526'); lineG.addColorStop(1, '#ffe7a3');
+    g.strokeStyle = lineG; g.lineWidth = 3.5; g.shadowColor = '#e0a526'; g.shadowBlur = 14; curve(true); g.shadowBlur = 0; g.lineWidth = 1;
     const fi = Math.round(now / st), here = pitch.t[fi] ?? pitch.t[fi - 1] ?? pitch.t[fi - 2];
     const glow = $('#lx-glow', el);
+    const target = here != null && playing ? 0.35 + Math.max(0, Math.min(1, here / 20 / Math.max(3, hi - 1))) * 0.65 : 0;
+    breath += (target - breath) * 0.12;
+    lx.style.setProperty('--br', breath.toFixed(3));
     if (here != null) {
-      g.fillStyle = '#fff3c4'; g.shadowColor = '#e0a526'; g.shadowBlur = 18;
-      g.beginPath(); g.arc(cx, y(here / 20), 5.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
-      if (glow) glow.style.opacity = playing ? String(0.35 + Math.max(0, Math.min(1, here / 20 / 4)) * 0.45) : '0.25';
+      // tête lumineuse avec halo qui pulse sur la voix
+      const hy = y(here / 20), rg = g.createRadialGradient(cx, hy, 0, cx, hy, 22);
+      rg.addColorStop(0, '#fff3c4cc'); rg.addColorStop(1, '#e0a52600');
+      g.fillStyle = rg; g.beginPath(); g.arc(cx, hy, 22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff8e1'; g.shadowColor = '#e0a526'; g.shadowBlur = 18;
+      g.beginPath(); g.arc(cx, hy, 5.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+      if (glow) glow.style.opacity = playing ? String(0.35 + breath * 0.5) : '0.25';
     } else if (glow) glow.style.opacity = '0.2';
   }
 
@@ -337,7 +406,7 @@ export default async function listen(el, ctx, params) {
   });
 
   // ---------- Commandes ----------
-  const seekVerse = i => { i = Math.max(from, Math.min(to, i)); showVerse(i, true); if (T(i)) audio.currentTime = T(i).from / 1000; paint(); };
+  const seekVerse = i => { i = Math.max(from, Math.min(to, i)); showVerse(i, true); if (T(i)) { audio.currentTime = T(i).from / 1000; progress(T(i).from); } paint(); };
   $('#lx-back', el).onclick = () => (history.length > 1 ? history.back() : ctx.go(''));
   $('#lx-play', el).onclick = () => (playing ? stop() : start());
   $('#lx-prev', el).onclick = () => seekVerse(cur - 1);
@@ -346,18 +415,35 @@ export default async function listen(el, ctx, params) {
   $('#lx-rec', el).onchange = e => { rec = LREC.find(r => r.id === e.target.value); try { localStorage.setItem('daara.listen.rec', rec.id); } catch (x) { /* */ } load(); };
   const setRange = () => {
     from = +$('#lx-from', el).value; to = Math.max(from, +$('#lx-to', el).value); $('#lx-to', el).value = to;
-    stop(true); header(); showVerse(from, true); if (T(from)) audio.currentTime = T(from).from / 1000; paint();
+    stop(true); header(); segs(); showVerse(from, true); if (T(from)) { audio.currentTime = T(from).from / 1000; progress(T(from).from); } paint();
     history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`); remember();
   };
   $('#lx-from', el).onchange = setRange; $('#lx-to', el).onchange = setRange;
   $('#lx-trc', el).onchange = e => { showTr = e.target.checked; try { localStorage.setItem('daara.listen.tr', showTr ? '1' : '0'); } catch (x) { /* */ } const c = cur; cur = 0; showVerse(c, true); };
   $('#lx-rep', el).onchange = e => { repeat = e.target.checked; };
+  // Plein écran : rien que le texte, la rosace et la mélodie.
+  const zen = on => {
+    document.body.classList.toggle('lx-zen', on);
+    $('#lx-zen', el).classList.toggle('on', on);
+    try { if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* iPhone : pas d'API, le mode reste plein écran dans la page */ }
+    setTimeout(onResize, 350);
+  };
+  $('#lx-zen', el).onclick = () => zen(!document.body.classList.contains('lx-zen'));
+  const onFs = () => { if (!document.fullscreenElement && document.body.classList.contains('lx-zen')) zen(false); };
+  document.addEventListener('fullscreenchange', onFs);
+  $('#lx-trq', el).onclick = () => { const c = $('#lx-trc', el); c.checked = !c.checked; c.onchange({ target: c }); $('#lx-trq', el).classList.toggle('on', c.checked); };
+  $('#lx-trq', el).classList.toggle('on', showTr);
   $('#lx-fr', el).onclick = e => e.currentTarget.classList.toggle('open');
   const onResize = () => { if (wordIx >= 0) moveHighlight(wordIx, 0); paint(); };
   window.addEventListener('resize', onResize);
-  const onKey = e => { if (e.code === 'Space' && !/SELECT|INPUT/.test(e.target.tagName)) { e.preventDefault(); playing ? stop() : start(); } };
+  const onKey = e => {
+    if (/SELECT|INPUT/.test(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); playing ? stop() : start(); }
+    else if (e.code === 'ArrowLeft') seekVerse(cur + 1); else if (e.code === 'ArrowRight') seekVerse(cur - 1);
+    else if (e.key === 'f') zen(!document.body.classList.contains('lx-zen')); else if (e.key === 'Escape' && document.body.classList.contains('lx-zen')) zen(false);
+  };
   window.addEventListener('keydown', onKey);
 
   await load();
-  return () => { alive = false; stop(true); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
+  return () => { alive = false; stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
 }

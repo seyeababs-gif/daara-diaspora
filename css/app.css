@@ -739,3 +739,18 @@ body.lx-live .lx-cover.live { cursor: pointer }
 .path-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px }
 .path-pick label { font-size: 13px; font-weight: 600; color: var(--mut) }
 .path-pick select { width: auto; min-height: 38px; font-weight: 600; border-color: var(--pc, var(--acc)) }
+/* Leçons du parcours dans la classe */
+.les-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--pc, var(--acc)) 10%, var(--card)) }
+.les-bar[hidden], .les-card[hidden], .note-box[hidden] { display: none }
+.les-bar select { width: auto; flex: 1 1 220px; min-height: 38px }
+.les-card { text-align: center; padding: 14px; margin-bottom: 12px; border-radius: 16px; background: var(--card); border: 2px solid var(--pc, var(--acc)) }
+.les-head { display: grid; gap: 2px; margin-bottom: 4px }
+.les-glyph { font-family: Amiri, serif; font-size: clamp(40px, 9vw, 72px); line-height: 1.5; color: var(--gd) }
+.les-card h3 { margin: 4px 0 }
+/* Notes de l'élève */
+.ay.noted { text-decoration: underline dotted color-mix(in srgb, var(--acc) 80%, transparent); text-underline-offset: 8px }
+.ay.noted::after { content: '📝'; font-size: .45em; vertical-align: super; margin-inline: 2px }
+.note-box { margin-top: 12px; padding: 12px; border-radius: 14px; background: #fffbea; border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent); display: grid; gap: 8px; direction: ltr; text-align: start }
+.note-box textarea { width: 100%; min-height: 70px; font: inherit; font-size: 15px; resize: vertical }
+.note-chip { margin: 2px 4px 0 0; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 12px }
+.note-hint { margin: 8px 0 0; text-align: center; direction: ltr }

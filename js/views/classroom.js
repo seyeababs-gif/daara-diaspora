@@ -4,6 +4,8 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
+import { COURSES, verseAudio } from '../data/lessons.js';
+import { wordPlayer } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
@@ -48,7 +50,7 @@ export default async function classroom(el, ctx, params) {
   let lastT = 0, lastKey = '', lastPT = 0;
   const chan = api.classChannel(b.room, msg => {
     if (msg.rtc) { call?.handle(msg.rtc); return; }
-    if (msg.hello) { if (isTeacher) share(); else { sharePupil(); if (call) chan.send({ micSt: { muted: call.muted, locked: !!S.micLocked } }); } return; }
+    if (msg.hello) { if (isTeacher) share(); else { sharePupil(); if (call) chan.send({ micSt: { muted: S.autoMuted ? !!S.prevMuted : call.muted } }); } return; }
     if (msg.pupil) {
       if (!isTeacher) return;
       if (msg.t && msg.t < lastPT) return; lastPT = msg.t || lastPT;
@@ -56,7 +58,7 @@ export default async function classroom(el, ctx, params) {
       return;
     }
     if (msg.micCtl) { if (!isTeacher) teacherMic(msg.micCtl.on); return; }
-    if (msg.micSt) { if (isTeacher) { S.pupilMuted = !!msg.micSt.muted; S.pupilLocked = !!msg.micSt.locked; drawMicCtl(); } return; }
+    if (msg.micSt) { if (isTeacher) { S.pupilMuted = !!msg.micSt.muted; drawMicCtl(); } return; }
     if (!isTeacher && msg.cmd) { remote(msg.cmd); return; }
     if (isTeacher || !msg.state) return;
     if (msg.state.lead !== undefined && (msg.state.lead !== false) !== S.lead) { S.lead = msg.state.lead !== false; if (S.lead) S.follow = true; applyLead(); }
@@ -69,6 +71,7 @@ export default async function classroom(el, ctx, params) {
     lastKey = key;
     if (st.path && st.path !== path) { if (applyPath(st.path)) return; }
     S.evals = st.evals || {}; S.word = st.word ?? null; S.letter = st.letter ?? null; S.hide = !!st.hide;
+    if (JSON.stringify(st.lesson || null) !== JSON.stringify(S.lesson || null)) { S.lesson = st.lesson || null; drawLesson(); }
     if (st.surah !== S.surah) { S.surah = st.surah; S.cur = st.cur; S.pupil = null; loadSurah(); }
     else { S.cur = st.cur; drawMushaf(); }
   }, st => {
@@ -82,11 +85,11 @@ export default async function classroom(el, ctx, params) {
   const callUI = {
     update({ peers, muted, mic, micError }) {
       const btn = $('#mic', el); if (!btn) return;
-      btn.textContent = micError ? '🎙 Activer le micro' : S.micLocked ? '🔇 Micro coupé par l\'enseignant' : S.autoMuted ? '🎧 Écoute en cours' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
+      btn.textContent = micError ? '🎙 Activer le micro' : S.autoMuted ? '🎧 Écoute en cours' : muted && S.cutByTeacher ? '🔇 Coupé par l\'enseignant · toucher pour rouvrir' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
       btn.className = 'btn ' + (micError || muted ? 'ghost' : '');
-      btn.disabled = !micError && (S.micLocked || S.autoMuted);
+      btn.disabled = !micError && !!S.autoMuted;
       // l'élève dit à l'enseignant si son micro est ouvert (pour le bouton « Couper / rendre la parole »)
-      if (!isTeacher && (muted !== S._lastMute || S.micLocked !== S._lastLock)) { S._lastMute = muted; S._lastLock = S.micLocked; chan.send({ micSt: { muted, locked: !!S.micLocked } }); }
+      if (!isTeacher && !S.autoMuted && muted !== S._lastMute) { S._lastMute = muted; chan.send({ micSt: { muted } }); }
       const ok = peers.filter(p => p.state === 'ok');
       const st = $('#callst', el);
       st.className = 'chip ' + (ok.length ? 'ok' : peers.some(p => p.state === 'echec') ? 'bad' : 'warn');
@@ -120,7 +123,7 @@ export default async function classroom(el, ctx, params) {
     const T = { live: ['ok', isTeacher ? '● En direct : l\'élève voit ce que vous montrez' : '● En direct avec l\'enseignant'], down: ['bad', '● Pas de liaison en direct : rechargez la page'], local: ['warn', '● Liaison limitée à cet appareil'] }[st];
     if (T) { live.className = 'chip ' + T[0]; live.textContent = T[1]; }
   }
-  const share = () => isTeacher && chan.send({ t: Date.now(), state: { path, surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals, lead: S.lead } });
+  const share = () => isTeacher && chan.send({ t: Date.now(), state: { path, lesson: S.lesson || null, surah: S.surah, cur: S.cur, word: S.word, letter: S.letter, hide: S.hide, evals: S.evals, lead: S.lead } });
   const command = cmd => isTeacher && chan.send({ t: Date.now(), cmd });
   const sharePupil = () => !isTeacher && S.pupil != null && chan.send({ t: Date.now(), pupil: { surah: S.surah, cur: S.pupil } });
   if (!isTeacher) chan.send({ hello: true });
@@ -154,9 +157,14 @@ export default async function classroom(el, ctx, params) {
           </div>
         </div>
         ${isTeacher ? '' : '<div class="lead-band" id="leadband" hidden>L\'enseignant guide votre écran : il vous montre où lire.</div><div class="sync-wait" id="syncw"><div class="spinner"></div><b>Synchronisation avec l\'enseignant…</b><span class="small">Votre écran va suivre le sien automatiquement.</span></div>'}
+        ${isTeacher ? `<div class="les-bar" id="lesbar" hidden><select id="lessel" aria-label="Leçon"></select>
+          <button class="btn ghost sm" id="lesprev" aria-label="Carte précédente">‹</button><span class="small mut" id="lespos"></span><button class="btn ghost sm" id="lesnext" aria-label="Carte suivante">›</button>
+          <button class="btn ghost sm" id="lesclose">Revenir au texte du Coran</button></div>` : ''}
+        <div class="les-card" id="lescard" hidden></div>
         <div class="basmala ar" id="basm"></div>
         <div class="mushaf ar" id="mushaf" aria-live="polite"></div>
         <div class="loupe" id="loupe" hidden></div>
+        ${isTeacher ? '' : '<div class="note-box" id="notebox" hidden></div><p class="small mut note-hint" id="nhint">📝 Touchez un verset pour y écrire une note.</p>'}
       </div>
       ${isTeacher ? `<div class="card ${isAkh ? 'hidden' : ''}">
         <div class="row between"><h3 style="margin:0">Verset <span id="ayn"></span></h3><span class="small mut">Un toucher déplace le soulignage · un double toucher passe de verset à mot, puis à lettre, puis revient au verset · 1, 2, 3 pour noter · flèches pour avancer</span></div>
@@ -254,10 +262,43 @@ export default async function classroom(el, ctx, params) {
       <div class="loupe-letters ar">${letters(w).map((l, k) => `<button class="lt ${k === S.letter ? 'on' : ''}" data-l="${k}" ${isTeacher ? '' : 'tabindex="-1"'}>${l}</button>`).join('')}</div>`;
     placeLoupe(box, $(`#mushaf .ay[data-i="${S.cur}"] .w[data-w="${S.word}"]`, el), `${S.surah}-${S.cur}-${S.word}`);
   }
+  // ---------- Notes de l'élève, verset par verset (gardées sur son appareil) ----------
+  const NKEY = 'daara.notes.' + b.child_id;
+  let notes = (() => { try { return JSON.parse(localStorage.getItem(NKEY) || '{}'); } catch (e) { return {}; } })();
+  const nk = i => `${isAkh ? 'a' : 's'}${S.surah}:${i}`;
+  let noteFor = null, noteT = 0;
+  function drawNote() {
+    const box = $('#notebox', el); if (!box || isTeacher) return;
+    const i = S.pupil ?? null;
+    if (i == null || !S.ayahs.length) { box.hidden = true; noteFor = null; return; }
+    const k = nk(i);
+    const mine = Object.entries(notes).filter(([key]) => key.startsWith(`${isAkh ? 'a' : 's'}${S.surah}:`)).sort((a, b2) => +a[0].split(':')[1] - +b2[0].split(':')[1]);
+    if (noteFor !== k) {
+      noteFor = k; box.hidden = false;
+      box.innerHTML = `<div class="row between"><b>📝 Ma note · ${isAkh ? 'phrase' : 'verset'} ${i + 1}</b><span class="small mut" id="nsaved"></span></div>
+        <textarea id="ntxt" rows="3" placeholder="Une règle, un mot à retenir, une correction de l'enseignant…">${esc(notes[k] || '')}</textarea>
+        <div class="small mut" id="nlist"></div>`;
+      $('#ntxt', box).addEventListener('input', e => {
+        clearTimeout(noteT);
+        noteT = setTimeout(() => {
+          const v = e.target.value.trim(); if (v) notes[k] = v; else delete notes[k];
+          try { localStorage.setItem(NKEY, JSON.stringify(notes)); } catch (x) { /* */ }
+          $('#nsaved', box).textContent = 'Enregistré'; el.querySelector(`.ay[data-i="${i}"]`)?.classList.toggle('noted', !!v); drawNoteList();
+        }, 400);
+      });
+    }
+    drawNoteList();
+  }
+  function drawNoteList() {
+    const l = $('#nlist', el); if (!l) return;
+    const pre = `${isAkh ? 'a' : 's'}${S.surah}:`;
+    const mine = Object.keys(notes).filter(key => key.startsWith(pre)).map(key => +key.split(':')[1]).sort((a, c) => a - c);
+    l.innerHTML = mine.length ? `Mes notes ici : ${mine.map(i => `<button class="note-chip" data-ni="${i}">${isAkh ? 'Phrase' : 'Verset'} ${i + 1}</button>`).join('')}` : '';
+  }
   function drawMushaf(scroll = true) {
     const pupilHere = S.pupil != null && (isTeacher ? S.pupilSurah === S.surah : true);
-    $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${pupilHere && i === S.pupil ? 'mine' : ''} ${S.evals[i] || ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${words(a).map((w, k) => `<span class="w ${i === S.cur && k === S.word ? 'wsel' : ''}" data-w="${k}">${w}</span>`).join(' ')} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
-    drawLoupe();
+    $('#mushaf', el).innerHTML = S.ayahs.map((a, i) => `<span class="ay ${i === S.cur ? 'cur' : ''} ${pupilHere && i === S.pupil ? 'mine' : ''} ${S.evals[i] || ''} ${!isTeacher && notes[nk(i)] ? 'noted' : ''} ${S.hide && i >= S.cur ? 'hide' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Verset ${i + 1}">${words(a).map((w, k) => `<span class="w ${i === S.cur && k === S.word ? 'wsel' : ''}" data-w="${k}">${w}</span>`).join(' ')} <span class="num">﴿${arabicDigits(i + 1)}﴾</span></span>`).join(' ');
+    drawLoupe(); drawNote();
     el.querySelectorAll('#modes [data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === mode()));
     $('#ayn', el).textContent = S.ayahs.length ? `${(isTeacher ? S.cur : (S.pupil ?? S.cur)) + 1} / ${S.ayahs.length}` : '';
     $('#hide', el).textContent = S.hide ? 'Afficher' : 'Masquer';
@@ -285,12 +326,59 @@ export default async function classroom(el, ctx, params) {
     if (band) band.hidden = !(S.lead && S.synced);
     if (S.lead) { S.follow = true; const f = $('#follow', el); if (f) f.checked = true; }
   }
+  // ---------- Leçons du parcours ----------
+  // Pour « Lire le Coran » et « Tajwid », l'enseignant ouvre une leçon et montre ses cartes une à une ;
+  // l'élève voit la même carte. Les mots d'exemple se font entendre chez les deux.
+  const lesAudio = new Audio(), playW = wordPlayer(lesAudio);
+  const lessonsOf = pid => COURSES[pid]?.lessons || [];
+  function drawLesBar() {
+    const bar = $('#lesbar', el); if (!bar) return;
+    const list = lessonsOf(path); bar.hidden = !list.length;
+    if (!list.length) return;
+    const sel = $('#lessel', el);
+    sel.innerHTML = `<option value="">Choisir une leçon du parcours (${list.length})</option>` + list.map(l => `<option value="${l.id}" ${S.lesson?.id === l.id ? 'selected' : ''}>${esc(l.unit.replace(/^\d+ · /, ''))} · ${esc(l.title)}</option>`).join('');
+  }
+  function drawLesson() {
+    const box = $('#lescard', el); if (!box) return;
+    const L = S.lesson && lessonsOf(path).find(l => l.id === S.lesson.id) || (S.lesson && COURSES.lecture.lessons.concat(COURSES.tajwid.lessons).find(l => l.id === S.lesson.id));
+    const pos = $('#lespos', el), close = $('#lesclose', el);
+    if (!L) { box.hidden = true; if (pos) pos.textContent = ''; if (close) close.hidden = true; return; }
+    if (close) close.hidden = false;
+    const cards = L.cards || [], c = Math.max(0, Math.min(cards.length, S.lesson.c || 0));
+    const k = cards[c];
+    if (pos) pos.textContent = k ? `Carte ${c + 1} / ${cards.length}` : 'Lecture';
+    box.hidden = false;
+    box.innerHTML = `<div class="les-head"><span class="small mut">${esc(L.unit)}</span><b>${esc(L.title)}</b></div>` + (k
+      ? `<div class="les-glyph ar">${k.big}</div><h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>
+        <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
+          ${k.w ? `<button class="btn soft sm" data-lw="w">🔊 ${k.w.ar} · « ${esc(k.w.tr)} »</button>` : ''}
+          ${(k.pair || []).map((p2, j) => `<button class="btn soft sm" data-lw="p${j}">🔊 ${p2.la} · ${p2.ar}</button>`).join('')}
+          ${k.ex ? `<button class="btn soft sm" data-lw="ex">🔊 Écouter le verset</button>` : ''}</div>`
+      : c === 0 && L.read ? `<p>Leçon de lecture : ${L.read.surahs.map(n => esc(surah(n).name)).join(', ')}.</p>${isTeacher ? `<button class="btn sm" id="lesread">Ouvrir ${esc(surah(L.read.surahs[0]).name)} dans la classe</button>` : ''}`
+      : `<p class="mut">${esc(L.intro || '')}</p>`);
+    if (c === 0 && cards.length) box.insertAdjacentHTML('afterbegin', '');
+  }
+  // un son de leçon : joué chez l'enseignant et chez l'élève
+  function lessonSound(key, fromTeacher) {
+    const L = COURSES.lecture.lessons.concat(COURSES.tajwid.lessons).find(l => l.id === S.lesson?.id); if (!L) return;
+    const k = (L.cards || [])[S.lesson.c || 0]; if (!k) return;
+    if (fromTeacher) command({ kind: 'lw', key });
+    listenMute(true);
+    const done = () => listenMute(false);
+    lesAudio.onended = done; lesAudio.onpause = done;
+    if (key === 'w' && k.w) playW(k.w).then(ok => ok || done());
+    else if (key === 'ex' && k.ex) { lesAudio.src = verseAudio(k.ex[0], k.ex[1]); lesAudio.play().catch(done); }
+    else if (key[0] === 'p' && k.pair?.[+key.slice(1)]) playW(k.pair[+key.slice(1)]).then(ok => ok || done());
+  }
+
   // ---------- Parcours enseigné ----------
   // Renvoie true si la page doit être redessinée (passage Coran ↔ Al-Akhdari).
   function applyPath(pid) {
     const wasAkh = path === 'akhdari';
     path = pid; try { localStorage.setItem(PKEY, pid); } catch (e) { /* */ }
     if ((pid === 'akhdari') !== wasAkh) { reload(); return true; }
+    if (!lessonsOf(pid).some(l => l.id === S.lesson?.id)) { S.lesson = null; drawLesson(); }
+    drawLesBar();
     const sel = $('#sur', el); sel.innerHTML = surOptions(pid);
     const pp = $('#ppath', el); if (pp) pp.textContent = pathName(pid);
     if (!listOf(pid).includes(S.surah)) { S.surah = listOf(pid).find(n => !memo[n]) || listOf(pid)[0]; S.cur = 0; S.word = S.letter = null; loadSurah().then(share); }
@@ -300,28 +388,28 @@ export default async function classroom(el, ctx, params) {
   const reload = () => { stop(); stopFull(); setTimeout(() => ctx.go(location.hash.slice(2) || 'classe/' + b.id), 50); };
 
   // ---------- Micros ----------
-  // L'enseignant coupe ou rend la parole à l'élève ; tant que c'est coupé, l'élève ne peut pas rallumer.
+  // L'enseignant coupe ou rouvre le micro de l'élève ; l'élève garde la main et peut le rouvrir lui-même.
   function teacherMic(on) {
-    S.micLocked = !on;
-    if (call) { if (!on) call.setMuted(true); else if (!S.autoMuted) call.setMuted(false); else S.prevMuted = false; }
-    toast(on ? 'L\'enseignant vous a rendu la parole : votre micro est ouvert.' : 'L\'enseignant a coupé votre micro.', on ? 'good' : '');
+    S.cutByTeacher = !on;
+    if (call) { if (S.autoMuted) S.prevMuted = !on; else call.setMuted(!on); }
+    toast(on ? 'L\'enseignant a rouvert votre micro.' : 'L\'enseignant a coupé votre micro. Touchez « Micro » pour le rouvrir.', on ? 'good' : '');
   }
   function drawMicCtl() {
     const b2 = $('#pmic', el); if (!b2) return;
-    const off = S.pupilMuted;
-    b2.textContent = S.pupilLocked ? '🎙 Rendre la parole à l\'élève' : off ? '🔇 Micro de l\'élève coupé · le couper aussi' : '🔇 Couper le micro de l\'élève';
-    b2.dataset.on = S.pupilLocked ? '1' : '0';
-    b2.className = 'btn sm ' + (S.pupilLocked ? 'acc' : 'ghost');
+    b2.textContent = S.pupilMuted ? '🎙 Rouvrir le micro de l\'élève' : '🔇 Couper le micro de l\'élève';
+    b2.dataset.on = S.pupilMuted ? '1' : '0';
+    b2.className = 'btn sm ' + (S.pupilMuted ? 'acc' : 'ghost');
   }
   // Pendant que le récitateur est écouté, les micros se mettent en pause (pas d'écho), puis reviennent.
   function listenMute(on) {
     if (!call) return;
     if (on && !S.autoMuted) { S.prevMuted = call.muted; S.autoMuted = true; call.setMuted(true); }
-    else if (!on && S.autoMuted) { S.autoMuted = false; call.setMuted(S.micLocked ? true : !!S.prevMuted); }
+    else if (!on && S.autoMuted) { S.autoMuted = false; call.setMuted(!!S.prevMuted); }
     const n = $('#listennote', el); if (n) n.hidden = !S.autoMuted;
   }
   // Son demandé par l'enseignant : joué en même temps chez l'enseignant et chez l'élève
   function remote(cmd) {
+    if (cmd.kind === 'lw') { if (!isTeacher) lessonSound(cmd.key, false); return; }
     if (cmd.surah && cmd.surah !== S.surah) { if (!isTeacher) toast('L\'enseignant fait écouter une autre sourate : touchez « Suivre l\'enseignant ».'); return; }
     stop(); stopFull();
     if (cmd.kind === 'stop') return;
@@ -394,7 +482,7 @@ export default async function classroom(el, ctx, params) {
   $('#mushaf', el).addEventListener('click', e => {
     const a = e.target.closest('.ay'); if (!a) return;
     const i = +a.dataset.i, w = e.target.closest('.w'), k = w ? +w.dataset.w : null;
-    if (!isTeacher) { S.pupil = i; drawMushaf(false); sharePupil(); return; }
+    if (!isTeacher) { S.pupil = i; drawMushaf(false); sharePupil(); const h = $('#nhint', el); if (h) h.hidden = true; return; }
     if (isDouble(`${i}|${k}`)) nextMode(i, k); else selectAt(i, k, null);
     drawMushaf(); share();
   });
@@ -456,7 +544,27 @@ export default async function classroom(el, ctx, params) {
     if (!call) return toast('L\'appel audio n\'est pas disponible sur ce navigateur.', 'bad');
     if (callUI._micError) { await call.startMic(); return; }   // nouvel essai après un refus
     call.setMuted(!call.muted);
+    if (!call.muted) S.cutByTeacher = false;
   };
+  $('#lessel', el)?.addEventListener('change', e => { S.lesson = e.target.value ? { id: e.target.value, c: 0 } : null; drawLesson(); share(); });
+  $('#lesprev', el)?.addEventListener('click', () => { if (!S.lesson) return; S.lesson = { ...S.lesson, c: Math.max(0, S.lesson.c - 1) }; drawLesson(); share(); });
+  $('#lesnext', el)?.addEventListener('click', () => {
+    if (!S.lesson) return;
+    const L = lessonsOf(path).find(l => l.id === S.lesson.id), n = (L?.cards || []).length;
+    S.lesson = { ...S.lesson, c: Math.min(Math.max(0, n - 1), S.lesson.c + 1) }; drawLesson(); share();
+  });
+  $('#lesclose', el)?.addEventListener('click', () => { S.lesson = null; drawLesBar(); drawLesson(); share(); });
+  $('#lescard', el).addEventListener('click', e => {
+    const b2 = e.target.closest('[data-lw]'); if (b2) return lessonSound(b2.dataset.lw, isTeacher);
+    if (e.target.closest('#lesread')) {
+      const L = lessonsOf(path).find(l => l.id === S.lesson?.id); const n = L?.read?.surahs?.[0]; if (!n) return;
+      S.lesson = null; drawLesBar(); drawLesson(); S.surah = n; S.cur = 0; S.word = S.letter = null; const sel = $('#sur', el);
+      if (![...sel.options].some(o => +o.value === n)) sel.insertAdjacentHTML('afterbegin', `<option value="${n}">${n}. ${esc(surah(n).name)} · ${surah(n).ar}</option>`);
+      sel.value = n; loadSurah().then(share);
+    }
+  });
+  el.addEventListener('click', e => { const ch = e.target.closest('[data-ni]'); if (ch) { S.pupil = +ch.dataset.ni; drawMushaf(false); sharePupil(); el.querySelector(`.ay[data-i="${S.pupil}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+  drawLesBar(); drawLesson();
   $('#cpath', el)?.addEventListener('change', e => {
     const pid = e.target.value;
     chan.send({ t: Date.now(), state: { path: pid, surah: S.surah, cur: S.cur, lead: S.lead } });
@@ -465,8 +573,8 @@ export default async function classroom(el, ctx, params) {
   });
   $('#pmic', el)?.addEventListener('click', e => {
     const on = e.currentTarget.dataset.on === '1';            // « rendre la parole »
-    chan.send({ micCtl: { on } }); S.pupilLocked = !on; drawMicCtl();
-    toast(on ? 'Vous avez rendu la parole à l\'élève.' : 'Micro de l\'élève coupé.');
+    chan.send({ micCtl: { on } }); S.pupilMuted = !on; drawMicCtl();
+    toast(on ? 'Micro de l\'élève rouvert.' : 'Micro de l\'élève coupé. Il peut le rouvrir s\'il veut parler.');
   });
   $('#tapsound', el).onclick = () => { tapFns.splice(0).forEach(f => f()); $('#tapsound', el).hidden = true; };
   // Le cours démarre automatiquement quand l'enseignant entre dans la salle
@@ -534,5 +642,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

@@ -39,3 +39,15 @@ export function wireGoalList(box) {
     box.querySelectorAll('.goal-opt').forEach(o => o.classList.toggle('on', o.contains(e.target)));
   });
 }
+
+/** Bandeau « Mon parcours » bien visible : tous les parcours en pastilles colorées,
+ *  l'actuel en premier, rempli de sa couleur (toujours visible sur téléphone). Un toucher sur une autre pastille change de parcours
+ *  (data-goal) ; « Comparer les parcours » ouvre la liste détaillée (#goal). */
+export function pathStrip(current) {
+  const g = goalOf(current) || GOALS[0];
+  return `<section class="pstrip" style="--gc:${g.color}" aria-label="Mon parcours">
+    <div class="pstrip-top"><div><span class="pstrip-k">Mon parcours</span><b class="pstrip-n">${esc(g.name)}</b></div>
+      <button class="btn sm pstrip-all" id="goal" type="button">⇄ Changer de parcours</button></div>
+    <div class="pstrip-row" role="list">${[g, ...GOALS.filter(x => x.id !== g.id)].map(x => `<button type="button" role="listitem" class="pill ${x.id === g.id ? 'on' : ''}" style="--gc:${x.color}" ${x.id === g.id ? 'aria-current="true" disabled' : `data-goal="${x.id}"`}>${esc(x.short || x.name)}</button>`).join('')}</div>
+  </section>`;
+}

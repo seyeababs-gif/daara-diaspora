@@ -545,3 +545,14 @@ html.big-text { zoom: 1.15 }
 .choice { display: flex; flex-direction: column; gap: 4px }
 .choice h3 { margin: 2px 0 2px; font-size: 22px }
 .choice-k { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--pc, var(--gd)) }
+/* Bandeau « Mon parcours » : visible, coloré, changement en un toucher */
+.pstrip { background: color-mix(in srgb, var(--gc) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--gc) 35%, transparent); border-left: 7px solid var(--gc); border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 16px }
+.pstrip-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap }
+.pstrip-k { display: block; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gc) }
+.pstrip-n { font-size: 19px; line-height: 1.25 }
+.pstrip-all { background: var(--gc) !important; color: #fff !important; border-color: transparent !important }
+.pstrip-row { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; padding-bottom: 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch }
+.pstrip .pill { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; background: var(--card); color: var(--ink); border: 1.5px solid color-mix(in srgb, var(--gc) 55%, transparent); box-shadow: inset 4px 0 0 var(--gc) }
+.pstrip .pill:hover { background: color-mix(in srgb, var(--gc) 12%, var(--card)) }
+.pstrip .pill.on { background: var(--gc); color: #fff; border-color: var(--gc); box-shadow: none; cursor: default; opacity: 1 }
+.pstrip .pill.on::before { content: '✓ ' }

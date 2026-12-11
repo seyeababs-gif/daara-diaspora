@@ -4,7 +4,7 @@ import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
 import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
-import { setPath, goalList, wireGoalList } from '../lib/path.js';
+import { setPath, goalList, wireGoalList, pathStrip } from '../lib/path.js';
 import { COURSES, nextLesson } from '../data/lessons.js';
 import { AKH_CHAPTERS, akhId, nextAkh } from '../data/akhdari.js';
 import { today, todayHTML, maybeTour } from '../lib/help.js';
@@ -63,12 +63,12 @@ export default async function student(el, ctx) {
 
   el.innerHTML = `
   <div class="page-head"><div><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2><p class="mut">Comment voulez-vous apprendre aujourd'hui ?</p></div></div>
+  ${pathStrip(goal.id)}
   <div class="choose">
     <section class="card choice">
       <span class="choice-k">Seul, à mon rythme</span>
       <h3>Apprendre en autonomie</h3>
       <p class="mut">Avec les leçons, la mémorisation guidée et l'écoute des récitateurs.</p>
-      <div class="row between small" style="margin-top:6px"><span>Mon parcours : <b>${esc(goal.name)}</b></span><button class="btn ghost sm" id="goal">Changer</button></div>
       <div class="bar g" style="margin:8px 0 4px"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
       <div class="small mut">${esc(path.label)}</div>
       <a class="btn block" href="${step.href}" style="margin-top:14px">Continuer · ${esc(step.label)}</a>
@@ -103,6 +103,8 @@ export default async function student(el, ctx) {
 
   el.addEventListener('click', async e => {
     if (e.target.closest('#rev')) return showRev();
+    const pick = e.target.closest('[data-goal]');
+    if (pick) { await api.updateChild(me.id, { goal: pick.dataset.goal }); toast(`Parcours : ${GOALS.find(g => g.id === pick.dataset.goal).name}`, 'good'); return ctx.go('eleve'); }
     if (e.target.closest('#goal')) {
       const g = await modal({
         title: 'Choisir mon parcours',
@@ -110,7 +112,7 @@ export default async function student(el, ctx) {
         onMount: ov => wireGoalList(ov.querySelector('#gl')),
         actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Valider', value: ov => ov.querySelector('[name=g]:checked')?.value }]
       });
-      if (g && g !== goal.id) { await api.updateChild(me.id, { goal: g }); toast('Parcours mis à jour.', 'good'); ctx.go('eleve'); }
+      if (g && g !== goal.id) { await api.updateChild(me.id, { goal: g }); toast(`Parcours : ${GOALS.find(x => x.id === g).name}`, 'good'); ctx.go('eleve'); }
       return;
     }
     const r = e.target.closest('[data-rev]');

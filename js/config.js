@@ -56,12 +56,12 @@ export const GOAL_GROUPS = [
   { id: 'fiqh', name: 'Comprendre sa pratique' }
 ];
 export const GOALS = [
-  { id: 'lecture', group: 'coran', step: 1, color: '#2a8577', name: 'Apprendre à lire le Coran', desc: 'De l\'alphabet arabe à une lecture fluide, avec la qaïda nourania.' },
-  { id: 'tajwid', group: 'coran', step: 2, color: '#3d6a96', name: 'Perfectionner sa récitation', desc: 'Les règles du tajwid appliquées verset par verset avec votre enseignant.' },
-  { id: 'amma', group: 'coran', step: 3, color: '#1f6b4f', name: 'Mémoriser le Juz Amma', desc: 'Les 37 sourates courtes récitées dans la prière.' },
-  { id: 'essentielles', group: 'coran', step: 4, color: '#b8860b', name: 'Les sourates essentielles', desc: 'Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi\'a, Al-Mulk, As-Sajda et les dernières sourates.' },
-  { id: 'ijaza', group: 'coran', step: 5, color: '#a3472f', name: 'Viser une ijaza', desc: 'Mémorisation complète et récitation validée par un enseignant habilité.' },
-  { id: 'akhdari', group: 'fiqh', step: 0, color: '#7d5f3a', name: 'Étudier Al-Akhdari', desc: 'Le fiqh malikite de base enseigné au daara : la purification et la prière.' }
+  { id: 'lecture', short: 'Lire le Coran', group: 'coran', step: 1, color: '#2a8577', name: 'Apprendre à lire le Coran', desc: 'De l\'alphabet arabe à une lecture fluide, avec la qaïda nourania.' },
+  { id: 'tajwid', short: 'Tajwid', group: 'coran', step: 2, color: '#3d6a96', name: 'Perfectionner sa récitation', desc: 'Les règles du tajwid appliquées verset par verset avec votre enseignant.' },
+  { id: 'amma', short: 'Juz Amma', group: 'coran', step: 3, color: '#1f6b4f', name: 'Mémoriser le Juz Amma', desc: 'Les 37 sourates courtes récitées dans la prière.' },
+  { id: 'essentielles', short: 'Sourates essentielles', group: 'coran', step: 4, color: '#b8860b', name: 'Les sourates essentielles', desc: 'Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi\'a, Al-Mulk, As-Sajda et les dernières sourates.' },
+  { id: 'ijaza', short: 'Ijaza', group: 'coran', step: 5, color: '#a3472f', name: 'Viser une ijaza', desc: 'Mémorisation complète et récitation validée par un enseignant habilité.' },
+  { id: 'akhdari', short: 'Al-Akhdari', group: 'fiqh', step: 0, color: '#7d5f3a', name: 'Étudier Al-Akhdari', desc: 'Le fiqh malikite de base enseigné au daara : la purification et la prière.' }
 ];
 
 export const hasBackend = () => !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);

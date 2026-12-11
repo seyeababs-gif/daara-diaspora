@@ -270,12 +270,12 @@ export default async function classroom(el, ctx, params) {
   function drawNote() {
     const box = $('#notebox', el); if (!box || isTeacher) return;
     const i = S.pupil ?? null;
-    if (i == null || !S.ayahs.length) { box.hidden = true; noteFor = null; return; }
+    if (i == null || !S.ayahs.length || S.noteClosed === nk(i)) { box.hidden = true; noteFor = null; return; }
     const k = nk(i);
     const mine = Object.entries(notes).filter(([key]) => key.startsWith(`${isAkh ? 'a' : 's'}${S.surah}:`)).sort((a, b2) => +a[0].split(':')[1] - +b2[0].split(':')[1]);
     if (noteFor !== k) {
       noteFor = k; box.hidden = false;
-      box.innerHTML = `<div class="row between"><b>📝 Ma note · ${isAkh ? 'phrase' : 'verset'} ${i + 1}</b><span class="small mut" id="nsaved"></span></div>
+      box.innerHTML = `<div class="row between"><b>📝 Ma note · ${isAkh ? 'phrase' : 'verset'} ${i + 1}</b><span><span class="small mut" id="nsaved"></span><button class="note-x" id="nclose" aria-label="Fermer la note">✕</button></span></div>
         <textarea id="ntxt" rows="3" placeholder="Une règle, un mot à retenir, une correction de l'enseignant…">${esc(notes[k] || '')}</textarea>
         <div class="small mut" id="nlist"></div>`;
       $('#ntxt', box).addEventListener('input', e => {
@@ -286,8 +286,11 @@ export default async function classroom(el, ctx, params) {
           $('#nsaved', box).textContent = 'Enregistré'; el.querySelector(`.ay[data-i="${i}"]`)?.classList.toggle('noted', !!v); drawNoteList();
         }, 400);
       });
+      $('#nclose', box).onclick = () => { S.noteClosed = k; box.hidden = true; noteFor = null; };
     }
     drawNoteList();
+    // la note s'ouvre juste sous le verset (ou au-dessus s'il n'y a pas la place), comme la loupe
+    placeLoupe(box, $(`#mushaf .ay[data-i="${i}"]`, el), 'note-' + k);
   }
   function drawNoteList() {
     const l = $('#nlist', el); if (!l) return;
@@ -482,7 +485,7 @@ export default async function classroom(el, ctx, params) {
   $('#mushaf', el).addEventListener('click', e => {
     const a = e.target.closest('.ay'); if (!a) return;
     const i = +a.dataset.i, w = e.target.closest('.w'), k = w ? +w.dataset.w : null;
-    if (!isTeacher) { S.pupil = i; drawMushaf(false); sharePupil(); const h = $('#nhint', el); if (h) h.hidden = true; return; }
+    if (!isTeacher) { S.pupil = i; S.noteClosed = null; drawMushaf(false); sharePupil(); const h = $('#nhint', el); if (h) h.hidden = true; return; }
     if (isDouble(`${i}|${k}`)) nextMode(i, k); else selectAt(i, k, null);
     drawMushaf(); share();
   });
@@ -563,7 +566,7 @@ export default async function classroom(el, ctx, params) {
       sel.value = n; loadSurah().then(share);
     }
   });
-  el.addEventListener('click', e => { const ch = e.target.closest('[data-ni]'); if (ch) { S.pupil = +ch.dataset.ni; drawMushaf(false); sharePupil(); el.querySelector(`.ay[data-i="${S.pupil}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+  el.addEventListener('click', e => { const ch = e.target.closest('[data-ni]'); if (ch) { S.pupil = +ch.dataset.ni; S.noteClosed = null; drawMushaf(false); sharePupil(); el.querySelector(`.ay[data-i="${S.pupil}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
   drawLesBar(); drawLesson();
   $('#cpath', el)?.addEventListener('change', e => {
     const pid = e.target.value;

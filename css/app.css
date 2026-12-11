@@ -750,7 +750,10 @@ body.lx-live .lx-cover.live { cursor: pointer }
 /* Notes de l'élève */
 .ay.noted { text-decoration: underline dotted color-mix(in srgb, var(--acc) 80%, transparent); text-underline-offset: 8px }
 .ay.noted::after { content: '📝'; font-size: .45em; vertical-align: super; margin-inline: 2px }
-.note-box { margin-top: 12px; padding: 12px; border-radius: 14px; background: #fffbea; border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent); display: grid; gap: 8px; direction: ltr; text-align: start }
+.note-box { position: absolute; z-index: 41; margin: 0; padding: 10px 12px; border-radius: 14px; background: #fffbea; border: 2px solid var(--acc); display: grid; gap: 8px; direction: ltr; text-align: start; box-shadow: 0 14px 40px -12px #0007; max-width: calc(100vw - 16px) }
+.note-box::before { content: ''; position: absolute; left: calc(var(--ax, 50%) - 9px); top: -10px; border: 9px solid transparent; border-top: 0; border-bottom: 10px solid var(--acc) }
+.note-box.above::before { top: auto; bottom: -10px; border-bottom: 0; border-top: 10px solid var(--acc) }
+.note-x { margin-inline-start: 8px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 13px; line-height: 1 }
 .note-box textarea { width: 100%; min-height: 70px; font: inherit; font-size: 15px; resize: vertical }
 .note-chip { margin: 2px 4px 0 0; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 12px }
 .note-hint { margin: 8px 0 0; text-align: center; direction: ltr }

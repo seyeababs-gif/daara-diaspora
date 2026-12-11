@@ -19,6 +19,7 @@ const ROUTES = {
   'parcours': () => import('./views/course.js'),
   'lecon': () => import('./views/lesson.js'),
   'entrainement': () => import('./views/practice.js'),
+  'live': () => import('./views/live.js'),
   'akhdari': () => import('./views/akhdari.js'),
   'ecoute': () => import('./views/listen.js'),
   'jeu': () => import('./views/games.js'),
@@ -28,11 +29,11 @@ const ROUTES = {
   'compte': () => import('./views/account.js'),
   'aide': () => import('./views/help.js')
 };
-const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], lecon: ['parent', 'student'], entrainement: ['parent', 'student'], akhdari: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
+const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], lecon: ['parent', 'student'], entrainement: ['parent', 'student'], live: ['teacher', 'admin'], akhdari: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
 const NAV = {
   parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
   student: [['eleve', 'Accueil'], ['enseignants', 'Avec un enseignant'], ['ecoute', 'Écouter'], ['parcours', 'Apprendre seul'], ['compte', 'Compte']],
-  teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['ecoute', 'Écoute animée'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
+  teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['live', 'Live TikTok'], ['ecoute', 'Écoute animée'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
   admin: [['admin', 'Administration'], ['enseignants', 'Enseignants'], ['compte', 'Compte']]
 };
 // Barre d'onglets en bas de l'écran sur téléphone : 4 ou 5 destinations, avec icônes.

@@ -40,7 +40,7 @@ export default async function teacher(el, ctx) {
       </div>
       ${offered ? `<p class="small mut" style="margin-top:8px">Et ${offered} séance${offered > 1 ? 's' : ''} offerte${offered > 1 ? 's' : ''} bénévolement.</p>` : ''}`;
   el.innerHTML = `
-  <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div>
+  <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div><a class="btn acc sm" href="#/live">🎥 Live TikTok</a>
     <a class="btn ghost" href="#/profil-enseignant">Mes disponibilités</a></div>
   ${t && !t.verified ? '<div class="notice" style="margin-bottom:16px"><b>Profil en cours de vérification.</b> Notre équipe va vous contacter pour l\'entretien. Vous serez visible des familles dès la validation. Complétez votre profil en attendant.</div>' : ''}
   <div class="grid g4" style="margin-bottom:16px">

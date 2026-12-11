@@ -707,3 +707,28 @@ html:has(.lx-page), body:has(.lx-page) { overflow-x: hidden; overflow-x: clip }
 .choice.main { border: 2px solid var(--acc); box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--acc) 70%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 8%, var(--card)), var(--card) 60%) }
 .choice.main .choice-k { color: color-mix(in srgb, var(--acc) 75%, #000) }
 @media (min-width: 820px) { .choose:has(.choice.main) { grid-template-columns: 1.2fr 1fr } }
+/* ===== Mode live TikTok ===== */
+.live-code { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px }
+.live-code b { font: 700 30px/1 ui-monospace, monospace; letter-spacing: .18em; color: var(--gd) }
+.live-steps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) }
+.live-steps .card { position: relative; padding-top: 22px }
+.live-n { position: absolute; top: -12px; left: 16px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #1d1503; font-weight: 700 }
+.live-url { display: block; margin: 8px 0 12px; padding: 8px 10px; border-radius: 10px; background: var(--sand, #f5efe2); font-size: 12px; word-break: break-all }
+.lx-code { font: 700 46px/1 ui-monospace, monospace; letter-spacing: .2em; color: #ffe39a; text-shadow: 0 0 24px #e0a52699 }
+/* Télécommande */
+.rc { max-width: 560px; margin: 0 auto }
+.rc-st { font-size: 13px; color: var(--mut) }
+.rc-st.on { color: var(--g, #1f6b4f); font-weight: 600 }
+.rc-sec { display: grid; gap: 10px; margin-bottom: 12px }
+.rc-verse { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center }
+.rc-verse b { display: block; font-size: 24px }
+.rc-arrow { height: 56px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-size: 30px; cursor: pointer }
+.rc-arrow:disabled { opacity: .35 }
+.rc-words { display: flex; flex-wrap: wrap; gap: 8px; direction: rtl; justify-content: center }
+.rc-w { display: grid; justify-items: center; padding: 6px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); cursor: pointer }
+.rc-w .ar { font-family: Amiri, serif; font-size: 26px; line-height: 1.5 }
+.rc-w small { direction: ltr; color: var(--mut); font-size: 11px }
+.rc-w.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 16%, var(--card)) }
+.rc-play { display: grid; gap: 8px; position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); background: var(--bg, #fbf7ee); padding: 8px 0 }
+.rc-big { min-height: 58px; font-size: 18px }
+body.lx-live .lx-cover.live { cursor: pointer }

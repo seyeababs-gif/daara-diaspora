@@ -13,7 +13,7 @@ import { CONFIG } from '../config.js';
 const QC = 'https://api.quran.com/api/v4';
 const QDC = 'https://api.qurancdn.com/api/qdc/audio/reciters';
 const PITCH = `${CONFIG.SUPABASE_URL}/storage/v1/object/public/quran-audio/pitch`;
-const LREC = [
+export const LREC = [
   { id: 'minshawi', label: 'Mohamed Siddiq Al-Minshawi', qdc: 9 },
   { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré', toure: true },
   { id: 'husary', label: 'Mahmoud Khalil Al-Husary', qdc: 6 },
@@ -92,6 +92,9 @@ const loadPitch = (n, rec) => once(`p${n}:${rec.id}`, async () => {
 });
 
 export default async function listen(el, ctx, params) {
+  // Tableau du mode live : #/ecoute/live/CODE[/N] ; piloté depuis le téléphone de l'enseignant.
+  const liveCode = params[0] === 'live' ? String(params[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : null;
+  if (liveCode) params = [params[2] || '1', `1-${surah(Math.min(114, Math.max(1, +params[2] || 1))).ayahs}`];
   if (!params[0]) { try { params = (localStorage.getItem('daara.listen.last') || '112').split('/'); } catch (e) { params = ['112']; } }
   const n = Math.min(114, Math.max(1, +params[0] || 112)), S = surah(n);
   const [a0, b0] = String(params[1] || '').split('-').map(Number);
@@ -100,7 +103,7 @@ export default async function listen(el, ctx, params) {
   let rec = LREC.find(r => r.id === localStorage.getItem('daara.listen.rec')) || LREC[0];
   let showTr = localStorage.getItem('daara.listen.tr') !== '0', repeat = false;
   const remember = () => { try { localStorage.setItem('daara.listen.last', `${n}/${from}-${to}`); } catch (e) { /* */ } };
-  remember();
+  if (!liveCode) remember();
 
   el.className = 'lx-page';
   el.innerHTML = `<div class="lx" id="lx">
@@ -145,6 +148,7 @@ export default async function listen(el, ctx, params) {
   const stage = $('#lx-stage', el), cv = $('#lx-cv', el), g = cv.getContext('2d');
   let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true, lastLine = -1, clipEnd = null;
   let breath = 0, lastSpark = -1, intro = false, ambRaf = 0;
+  let liveRep = 0, liveGap = 0, gapOn = false, chan = null, unlocked = false;
   // La basmala est récitée avant le verset 1 (sauf Al-Fatiha, où elle est le verset 1, et At-Tawba).
   const hasBasmala = () => from === 1 && n !== 1 && n !== 9 && (T(1)?.from ?? 0) > 1500;
   const lx = $('#lx', el), sparks = $('#lx-sparks', el);
@@ -181,7 +185,7 @@ export default async function listen(el, ctx, params) {
   const T = i => tim?.verses[i];
 
   function header() {
-    $('#lx-range', el).textContent = from === to ? `VERSET ${from}` : `VERSETS ${from} À ${to}`;
+    $('#lx-range', el).textContent = liveCode ? `${S.ayahs} VERSETS` : from === to ? `VERSET ${from}` : `VERSETS ${from} À ${to}`;
     $('#lx-by', el).textContent = rec.label + (rec.toure ? ' · minutage à vérifier' : '');
   }
 
@@ -206,7 +210,7 @@ export default async function listen(el, ctx, params) {
     drawFix();
     loadPitch(n, rec).then(p => { if (alive) { pitch = p; if (!p && tim?.toure) return paint(); if (p) { const v = p.t.filter(x => x != null).map(x => x / 20).sort((a, b) => a - b); p.hi = Math.ceil(v[Math.floor(v.length * 0.98)] || 4) + 0; } if (!p) note('La mélodie de cette sourate est en cours de préparation : le texte suit déjà la voix mot à mot.'); paint(); } }).catch(() => {});
     segs(); showVerse(from, true); progress((T(from)?.from ?? 0));
-    paint();
+    paint(); liveState();
   }
 
   /* ---------- Affichage du verset : arrivée en douceur, surligneur doré qui glisse de mot en mot ---------- */
@@ -225,6 +229,7 @@ export default async function listen(el, ctx, params) {
     fr.classList.remove('in'); void fr.offsetWidth;
     fr.innerHTML = v.fr ? `« ${esc(v.fr)} »<small>Traduction : Muhammad Hamidullah · ${n}:${v.n}</small>` : '';
     fr.classList.add('in');
+    liveState();
   }
   /* Ouverture : la basmala s'affiche pendant que le récitateur la prononce. */
   function showIntro() {
@@ -239,7 +244,8 @@ export default async function listen(el, ctx, params) {
   function finale() {
     const whole = to === S.ayahs, nx = n < 114 ? surah(n + 1) : null;
     lx.classList.add('lx-end');
-    if (clip) {
+    if (clip || liveCode) {
+      if (liveCode) { stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div><p>${esc(S.name)}</p></div>`; $('#lx-fr', el).innerHTML = ''; liveState(); return; }
       stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div><p>${esc(S.name)} · ${from === to ? `verset ${from}` : `versets ${from} à ${to}`}</p></div>`;
       $('#lx-fr', el).innerHTML = '';
       coverT = setTimeout(() => showCover('<div class="lx-cover-in mini"><b>Extrait terminé</b><span>Arrêtez l\'enregistrement d\'écran, puis touchez ici pour revenir.</span></div>', 'done'), 4500);
@@ -280,7 +286,7 @@ export default async function listen(el, ctx, params) {
   const tStart = () => (hasBasmala() ? 0 : (T(from)?.from ?? 0)) / 1000;
   const tEnd = () => (T(to)?.to ?? audio.duration * 1000) / 1000;
   function stop(silent = false) {
-    clipEnd = null; playing = false; audio.pause(); cancelAnimationFrame(raf);
+    clipEnd = null; playing = false; liveRep = 0; gapOn = false; clearTimeout(liveGap); audio.pause(); cancelAnimationFrame(raf);
     const b = $('#lx-play', el); if (b) { b.textContent = '▶'; b.classList.remove('on'); }
     if (!silent) paint();
   }
@@ -299,7 +305,16 @@ export default async function listen(el, ctx, params) {
     const step = () => {
       if (!playing) return;
       const ms = audio.currentTime * 1000;
-      if (clipEnd != null && ms / 1000 >= clipEnd) { clipEnd = null; stop(); return; }
+      if (gapOn) { raf = requestAnimationFrame(step); return; }
+      if (clipEnd != null && ms / 1000 >= clipEnd) {
+        if (liveRep > 0) {
+          // pause de 1,2 s puis le même verset recommence (une seule fois par répétition)
+          liveRep--; gapOn = true; const back = T(cur).from / 1000; audio.pause();
+          liveGap = setTimeout(() => { if (!alive || !playing) { gapOn = false; return; } audio.currentTime = back; gapOn = false; audio.play().catch(() => {}); }, 1200);
+          raf = requestAnimationFrame(step); return;
+        }
+        clipEnd = null; stop(); liveState(); return;
+      }
       if (ms / 1000 >= tEnd()) {
         if (repeat) { audio.currentTime = tStart(); showVerse(from); }
         else { stop(); progress(tEnd() * 1000 + 1); finale(); return; }
@@ -307,7 +322,8 @@ export default async function listen(el, ctx, params) {
       if (hasBasmala() && ms < T(1).from - 120) { showIntro(); progress(T(1).from); paint(); raf = requestAnimationFrame(step); return; }
       if (intro) { intro = false; cur = 0; showVerse(1); }
       let vi = cur;
-      for (let i = from; i <= to; i++) { const t = T(i); if (t && ms >= t.from && ms < t.to) { vi = i; break; } }
+      // un verset joué seul (live, correction) reste affiché du début à la fin
+      if (clipEnd == null) for (let i = from; i <= to; i++) { const t = T(i); if (t && ms >= t.from && ms < t.to) { vi = i; break; } }
       if (vi !== cur) showVerse(vi);
       const t = T(cur), v = V(cur);
       if (t && v) {
@@ -438,7 +454,7 @@ export default async function listen(el, ctx, params) {
   });
   // Pendant l'extrait, un toucher fait apparaître « Quitter » quelques secondes (rien d'autre n'est affiché).
   lx.addEventListener('click', e => {
-    if (!clip || !cover.hidden) return;
+    if (!clip || !cover.hidden || liveCode) return;
     showCover('<div class="lx-cover-in mini"><button class="lx-pill" data-quit>Quitter l\'extrait</button></div>', 'mini');
     clearTimeout(coverT); coverT = setTimeout(() => { if (cover.classList.contains('mini')) cover.hidden = true; }, 2500);
   });
@@ -460,6 +476,56 @@ export default async function listen(el, ctx, params) {
     if (!res) return;
     clipOn(res.a, Math.max(res.a, res.b), res);
   };
+
+  /* ---------- Mode live : ce tableau obéit à la télécommande (téléphone de l'enseignant) ---------- */
+  function liveState() {
+    if (!chan) return;
+    const v = V(cur);
+    chan.send({ t: 'state', n, rec: rec.id, cur, ayahs: S.ayahs, playing, ready: !!tim, sound: unlocked, tr: showTr, fr: !lx.classList.contains('lx-nofr'),
+      words: v ? v.words.map(w => [w.ar, w.tr]) : [] });
+  }
+  function liveCmd(m) {
+    if (m.t === 'hello') return liveState();
+    if (!tim) return;
+    if (m.t === 'load') {
+      if (m.rec && m.rec !== rec.id) { try { localStorage.setItem('daara.listen.rec', m.rec); } catch (e) { /* */ } }
+      if (+m.n !== n || (m.rec && m.rec !== rec.id)) { location.hash = `#/ecoute/live/${liveCode}/${+m.n}`; return; }
+    }
+    if (m.t === 'opt') {
+      if (typeof m.fr === 'boolean') lx.classList.toggle('lx-nofr', !m.fr);
+      if (typeof m.tr === 'boolean' && m.tr !== showTr) { showTr = m.tr; const c = cur; cur = 0; showVerse(c, true); }
+      return liveState();
+    }
+    if (m.t === 'verse') { stop(true); lx.classList.remove('lx-end'); cur = 0; showVerse(Math.max(1, Math.min(S.ayahs, +m.i)), true); paint(); return; }
+    if (m.t === 'word') { if (!playing) { moveHighlight(+m.k, 1); if (+m.k >= 0) spark(stage.querySelectorAll('.lx-w')[+m.k]); } return; }
+    if (m.t === 'play') {
+      const i = Math.max(1, Math.min(S.ayahs, +m.i || cur || 1)), t = T(i); if (!t) return;
+      stop(true); lx.classList.remove('lx-end'); from = 1; to = S.ayahs;
+      cur = 0; showVerse(i, true); audio.currentTime = t.from / 1000; clipEnd = t.to / 1000; liveRep = Math.max(0, (+m.reps || 1) - 1);
+      start().then(liveState); return;
+    }
+    if (m.t === 'range') {
+      stop(true); lx.classList.remove('lx-end');
+      from = Math.max(1, Math.min(S.ayahs, +m.a)); to = Math.max(from, Math.min(S.ayahs, +m.b));
+      cur = 0; showVerse(from, true); audio.currentTime = tStart(); start().then(liveState); return;
+    }
+    if (m.t === 'stop') { stop(); liveState(); }
+  }
+  if (liveCode) {
+    document.body.classList.add('lx-clip', 'lx-live');
+    // Le navigateur de l'ordinateur n'autorise le son qu'après un clic : on le demande une fois.
+    showCover(`<div class="lx-cover-in"><b>Tableau du live</b>
+      <div class="lx-code">${esc(liveCode)}</div>
+      <ol><li>Sur votre téléphone, ouvrez Mokkal → <b>Live TikTok</b> → <b>Télécommande</b> et entrez ce code.</li>
+      <li>Dans TikTok LIVE Studio, ajoutez une <b>capture de fenêtre</b> sur ce navigateur.</li></ol>
+      <span class="lx-cover-tap">Cliquez ici pour activer le son</span></div>`, 'ready live');
+    cover.onclick = e => {
+      e.stopPropagation();
+      audio.muted = true; audio.play().then(() => { audio.pause(); audio.muted = false; }).catch(() => { audio.muted = false; });
+      unlocked = true; cover.hidden = true; liveState();
+    };
+    chan = ctx.api.classChannel('live-' + liveCode, liveCmd, () => {});
+  }
 
   /* ---------- Poussière de lumière : monte doucement, s'anime quand la voix s'élève ---------- */
   const amb = $('#lx-amb', el), ag = amb.getContext('2d');
@@ -560,5 +626,6 @@ export default async function listen(el, ctx, params) {
   window.addEventListener('keydown', onKey);
 
   await load();
-  return () => { alive = false; cancelAnimationFrame(ambRaf); stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); if (clip) clipOff(); audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
+  return () => { alive = false; cancelAnimationFrame(ambRaf); stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); if (clip) clipOff();
+    if (liveCode) { chan?.close(); document.body.classList.remove('lx-clip', 'lx-live'); } audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
 }

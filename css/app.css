@@ -773,3 +773,4 @@ div.toc-l { cursor: default }
 .lw-step { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--pc) 30%, transparent); background: color-mix(in srgb, var(--pc) 7%, var(--card)); font: inherit; font-size: 16px; color: var(--ink); cursor: pointer; text-align: start }
 .lw-step .lw-play { width: 40px; height: 40px; font-size: 16px }
 .lw-word small b { color: var(--ink) }
+div.lw-step { cursor: default; padding: 10px 14px }

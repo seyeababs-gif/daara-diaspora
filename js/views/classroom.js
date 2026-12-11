@@ -369,8 +369,8 @@ export default async function classroom(el, ctx, params) {
     box.innerHTML = `<div class="les-head"><span class="small mut">${esc(L.unit)}</span><b>${esc(L.title)}</b></div>` + (k
       ? `<div class="les-glyph ar">${k.big}</div><h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>
         <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
-          ${k.say ? `<button class="btn soft sm" data-lw="say">🔊 ${k.steps ? '1. ' : ''}${esc(k.sayLabel || 'Le nom')}</button>` : ''}
-          ${k.speak ? `<button class="btn soft sm" data-lw="speak">🔊 ${k.steps ? '2. ' : ''}${esc(k.speakLabel || 'Écouter')}</button>` : ''}
+          ${k.nameW ? `<button class="btn soft sm" data-lw="nw">🔊 ${k.steps ? '1. ' : ''}${esc(k.sayLabel)} · ${k.nameW.ar}</button>` : k.sayLabel ? `<span class="chip line">${k.steps ? '1. ' : ''}${esc(k.sayLabel)}</span>` : ''}
+          ${k.speakLabel ? `<span class="chip line">${k.steps ? '2. ' : ''}${esc(k.speakLabel.replace(/^Écouter /, 'Se lit '))}</span>` : ''}
           ${k.w ? `<button class="btn soft sm" data-lw="w">🔊 ${k.steps ? '3. ' : ''}${k.w.ar} · « ${esc(k.w.tr)} »</button>` : ''}
           ${(k.pair || []).map((p2, j) => `<button class="btn soft sm" data-lw="p${j}">🔊 ${p2.la} · ${p2.ar}</button>`).join('')}
           ${k.ex ? `<button class="btn soft sm" data-lw="ex">🔊 Écouter le verset</button>` : ''}</div>`
@@ -384,11 +384,11 @@ export default async function classroom(el, ctx, params) {
     const k = (L.cards || [])[S.lesson.c || 0]; if (!k) return;
     if (fromTeacher) command({ kind: 'lw', key });
     // nom et son des lettres : voix arabe de l'appareil, chez l'enseignant et chez l'élève
-    if (key === 'say' || key === 'speak') { lesAudio.pause(); speak(k[key]); return; }
     listenMute(true);
     const done = () => listenMute(false);
     lesAudio.onended = done; lesAudio.onpause = done;
     if (key === 'w' && k.w) playW(k.w).then(ok => ok || done());
+    else if (key === 'nw' && k.nameW) playW(k.nameW).then(ok => ok || done());
     else if (key === 'ex' && k.ex) { lesAudio.src = verseAudio(k.ex[0], k.ex[1]); lesAudio.play().catch(done); }
     else if (key[0] === 'p' && k.pair?.[+key.slice(1)]) playW(k.pair[+key.slice(1)]).then(ok => ok || done());
   }

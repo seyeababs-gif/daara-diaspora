@@ -1,6 +1,5 @@
 // Outils partagés pour afficher le Coran mot par mot et lettre par lettre (classe, leçons, jeux).
 import { arabicDigits } from '../data/quran.js';
-import { canSpeak, speak } from '../data/lessons.js';
 
 /** Mots d'un verset. */
 export const words = a => String(a || '').split(/\s+/).filter(Boolean);
@@ -67,7 +66,7 @@ export function selfLoupe(container, box, getText) {
     ay.querySelector(`.w[data-w="${st.k}"]`)?.classList.add('wself');
     const w = words(getText(st.i))[st.k];
     box.hidden = false;
-    box.innerHTML = loupeHTML(w, { on: st.l, head: canSpeak() ? 'Touchez une lettre pour l\'entendre' : 'Le mot et ses lettres' });
+    box.innerHTML = loupeHTML(w, { on: st.l, head: 'Touchez une lettre pour la voir' });
     placeLoupe(box, ay.querySelector(`.w[data-w="${st.k}"]`), `${st.i}-${st.k}`);
   };
   const onResize = () => placeLoupe(box, container.querySelector('.w.wself'), `${st.i}-${st.k}`);
@@ -82,7 +81,6 @@ export function selfLoupe(container, box, getText) {
     if (e.target.closest('[data-loupe-close]')) { st = { i: null, k: null, l: null }; return draw(); }
     const lt = e.target.closest('[data-l]'); if (!lt) return;
     st.l = +lt.dataset.l; draw();
-    speak(lt.textContent);
   });
   return { reset: () => { st = { i: null, k: null, l: null }; draw(); }, redraw: draw };
 }

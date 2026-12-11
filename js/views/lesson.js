@@ -19,8 +19,8 @@ export default async function lesson(el, ctx, params) {
   const audio = new Audio();
   const playAyah = (s, a) => { audio.src = audioUrl('Husary_Muallim_128kbps', s, a); return audio.play().catch(() => toast('Audio indisponible, vérifiez la connexion.', 'bad')); };
   const playWord = wordPlayer(audio);
-  // Nom et son des lettres : voix arabe du téléphone (les mots du Coran, eux, sont dits par un récitateur).
-  const sayIt = t => { audio.pause(); if (!speak(t)) toast('Pas de voix arabe sur cet appareil : ajoutez-la dans les réglages (Accessibilité › Contenu énoncé › Voix).'); };
+  // Seuls les sons sûrs sont joués : les mots et versets du Coran, par un vrai récitateur (vérifiés).
+  // Le nom des lettres et les syllabes sont écrits, pas dits (pas de voix de synthèse).
   if (!adult) el.className = 'wrap kids-mode';
 
   el.innerHTML = `<div class="play">
@@ -73,16 +73,17 @@ export default async function lesson(el, ctx, params) {
     // Étapes sonores de la carte : le nom de la lettre, puis son son, puis un mot du Coran (récitateur).
     const n = k.steps ? [1, 2, 3] : [];
     stage.innerHTML = `<div class="glyph">${k.big}</div><h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>
-      ${k.say || k.speak ? `<div class="lw-steps">${k.say ? `<button class="lw-step" id="say"><span class="lw-play"><span>🔊</span></span><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel || 'Le nom')}</span></button>` : ''}
-        ${k.speak ? `<button class="lw-step" id="tts"><span class="lw-play"><span>🔊</span></span><span>${n.length ? '<b>2.</b> ' : ''}${esc(k.speakLabel || 'Écouter')}</span></button>` : ''}</div>` : ''}
+      ${k.sayLabel || k.speakLabel ? `<div class="lw-steps">${k.nameW
+        ? `<button class="lw-step" id="nw"><span class="lw-play"><span>🔊</span></span><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}<small class="mut" style="display:block">${k.nameW.alone ? `Récité dans le Coran (${esc(surah(k.nameW.s).name)}, 1)` : `Récité dans le Coran : « ${esc(k.nameW.tr)} » (${esc(surah(k.nameW.s).name)}, ${k.nameW.a})`}</small></span></button>`
+        : k.sayLabel ? `<div class="lw-step"><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}</span></div>` : ''}
+        ${k.speakLabel ? `<div class="lw-step"><span>${n.length ? '<b>2.</b> ' : ''}${esc(k.speakLabel.replace(/^Écouter /, 'Se lit '))}</span></div>` : ''}</div>` : ''}
       ${k.w ? `<div class="lw-word"><button class="lw-play" id="wp" aria-label="Écouter"><span>🔊</span></button><div><span class="ar">${k.w.ar}</span><small>${n.length ? '<b>3.</b> Dans un mot du Coran : ' : k.example ? 'Exemple : ' : ''}« ${esc(k.w.tr)} »${k.w.fr ? ' · ' + esc(k.w.fr) : ''}</small></div></div>` : ''}
       ${k.pair ? `<div class="lw-pair">${k.pair.map((p, j) => `<button class="lw-word" data-pw="${j}"><span class="lw-play"><span>🔊</span></span><div><b class="ar">${p.la}</b> <span class="ar">${p.ar}</span><small>« ${esc(p.tr)} »</small></div></button>`).join('')}</div>` : ''}
       <div class="row" style="justify-content:center">${k.ex ? `<button class="btn soft sm" id="ex">🔊 Écouter le verset (${esc(surah(k.ex[0]).name)}, ${k.ex[1]})</button>` : ''}</div>
       <div class="dots">${L.cards.map((_, j) => `<i class="${j === c ? 'on' : ''}"></i>`).join('')}</div>
       <div class="row between"><button class="btn ghost" id="pv" ${c ? '' : 'disabled'}>Précédent</button><button class="btn" id="nx">${c < L.cards.length - 1 ? 'Suivant' : 'Passer à l\'exercice'}</button></div>`;
-    $('#tts', stage)?.addEventListener('click', () => sayIt(k.speak));
-    $('#say', stage)?.addEventListener('click', () => sayIt(k.say));
     $('#wp', stage)?.addEventListener('click', () => playWord(k.w));
+    $('#nw', stage)?.addEventListener('click', () => playWord(k.nameW));
     stage.querySelectorAll('[data-pw]').forEach(b => b.addEventListener('click', () => playWord(k.pair[+b.dataset.pw])));
     $('#ex', stage)?.addEventListener('click', () => playAyah(k.ex[0], k.ex[1]));
     $('#pv', stage).onclick = () => { c--; showCards(); };

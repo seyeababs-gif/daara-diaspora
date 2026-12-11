@@ -4,6 +4,7 @@ import { READING, skeleton } from '../js/data/lessons.js';
 const words = [];
 for (const l of READING) for (const k of l.cards || []) {
   if (k.w) words.push([l.id, k.w]);
+  if (k.nameW) words.push([l.id + ' (nom)', k.nameW]);
   for (const p of k.pair || []) words.push([l.id, p]);
 }
 let bad = 0;

@@ -62,7 +62,7 @@ function seed() {
   const now = Date.now(), H = 36e5;
   const P = { id: 'u-parent', role: 'parent', full_name: 'Fatou Seck', timezone: 'Europe/Paris', country: 'France', email: 'parent@demo.sn' };
   const ST = { id: 'u-student', role: 'student', full_name: 'Khadija Ndiaye', timezone: 'America/Toronto', country: 'Canada', email: 'adulte@demo.sn' };
-  const A = { id: 'u-admin', role: 'admin', full_name: 'Équipe Daara', timezone: 'Africa/Dakar', email: 'admin@demo.sn' };
+  const A = { id: 'u-admin', role: 'admin', full_name: 'Équipe Mokkal', timezone: 'Africa/Dakar', email: 'admin@demo.sn' };
   const T = [
     { id: 'u-t1', name: 'Oustaz Ibrahima Diop', city: 'Thiès', color: '#0e4d3c', gender: 'm', ijaza: true, exp: 14, spec: ['hifz', 'tajwid'], lang: ['Français', 'Wolof', 'Arabe'], bio: 'Hafiz, ijaza en lecture Warch. Patient avec les enfants de 8 à 14 ans, spécialiste de la révision régulière.', slots: [[1, 17], [1, 18], [3, 17], [3, 18], [5, 17], [6, 10], [6, 11]] },
     { id: 'u-t2', name: 'Sokhna Aminata Fall', city: 'Dakar', color: '#c8553d', gender: 'f', ijaza: false, exp: 8, spec: ['qaida', 'lecture'], lang: ['Français', 'Wolof'], kidsOnly: true, bio: 'Spécialiste des tout-petits : alphabet arabe, qaïda nourania et premières sourates, avec beaucoup de jeux.', slots: [[2, 16], [2, 17], [4, 16], [4, 17], [6, 9], [6, 10], [0, 10]] },

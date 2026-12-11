@@ -75,13 +75,13 @@ export function todayHTML(items, title = 'Aujourd\'hui') {
 /* ---------- Guide de bienvenue (une seule fois par rôle) ---------- */
 const TOURS = {
   parent: [
-    ['Bienvenue sur Daara Diaspora', 'Votre enfant apprend le Coran avec un enseignant du Sénégal, en visio, et s\'entraîne seul entre les cours.'],
+    ['Bienvenue sur Mokkal', 'Votre enfant apprend le Coran avec un enseignant du Sénégal, en visio, et s\'entraîne seul entre les cours.'],
     ['Chaque jour, 3 choses simples', 'Sur l\'accueil, la liste « Aujourd\'hui » dit quoi faire : la leçon du jour, les révisions, le prochain cours. Il suffit de toucher la ligne.'],
     ['L\'espace enfant', 'Donnez le téléphone à votre enfant sur « Espace enfant » : il y trouve ses leçons, ses jeux et son baobab qui grandit avec ses étoiles.'],
     ['Le jour du cours', 'Touchez « Rejoindre » : la vidéo et le Coran s\'ouvrent sur la même page. Vous pouvez rester à côté. Après le cours, l\'enseignant vous écrit un compte-rendu.']
   ],
   student: [
-    ['Bienvenue sur Daara Diaspora', 'Vous apprenez à votre rythme, avec un enseignant du Sénégal en visio et des leçons à faire seul entre les cours.'],
+    ['Bienvenue sur Mokkal', 'Vous apprenez à votre rythme, avec un enseignant du Sénégal en visio et des leçons à faire seul entre les cours.'],
     ['Chaque jour, 3 choses simples', 'Sur l\'accueil, la liste « Aujourd\'hui » indique la leçon du jour, les révisions et votre prochain cours. Touchez une ligne pour commencer.'],
     ['Votre parcours', 'Dans « Mon parcours », la plateforme vous guide pas à pas selon votre objectif : apprendre à lire, le tajwid ou la mémorisation. Vous pouvez en changer à tout moment.'],
     ['Le jour du cours', 'Touchez « Rejoindre » : la vidéo et le Coran s\'ouvrent sur la même page, et votre enseignant vous montre le verset à réciter.']

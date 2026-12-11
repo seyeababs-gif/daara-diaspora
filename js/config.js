@@ -2,7 +2,7 @@
 // Laissez SUPABASE_URL vide pour lancer le mode démo (données stockées dans le navigateur).
 // Pour la production, renseignez les clés de votre projet Supabase (voir README.md).
 export const CONFIG = {
-  APP_NAME: 'Daara Diaspora',
+  APP_NAME: 'Mokkal',
 
   // Phase de conception : pas d'authentification. Chacun choisit son espace (parent, élève, enseignant, admin)
   // sans mot de passe, avec des données d'exemple gardées dans son navigateur.

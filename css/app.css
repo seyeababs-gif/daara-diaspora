@@ -1,4 +1,4 @@
-/* Daara Diaspora — feuille de style
+/* Mokkal — feuille de style
    Vert profond (le daara), sable (la tablette en bois), safran (la récompense), terre cuite (l'alerte douce). */
 :root {
   color-scheme: light dark;
@@ -556,3 +556,8 @@ html.big-text { zoom: 1.15 }
 .pstrip .pill:hover { background: color-mix(in srgb, var(--gc) 12%, var(--card)) }
 .pstrip .pill.on { background: var(--gc); color: #fff; border-color: var(--gc); box-shadow: none; cursor: default; opacity: 1 }
 .pstrip .pill.on::before { content: '✓ ' }
+/* Marque Mokkal */
+.logo img { height: 30px; width: auto; display: block }
+.brand-logo { display: block; width: min(300px, 75%); height: auto; margin: 0 auto 8px }
+.hero-k { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: #e9c46a; font-weight: 600; letter-spacing: .02em }
+.hero-k img { height: 28px; width: auto }

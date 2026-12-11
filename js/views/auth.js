@@ -18,6 +18,7 @@ export default async function auth(el, ctx, params, name) {
   // Phase de conception : uniquement le choix de l'espace, sans formulaire.
   if (ctx.CONFIG.DESIGN_MODE) {
     el.innerHTML = `<div class="auth" style="margin-top:12px;max-width:620px">
+      <img class="brand-logo" src="assets/mokkal-logo.png" alt="Mokkal : apprendre, réciter, mémoriser. Le Coran, à la portée de tous." width="900" height="641">
       <h2 style="text-align:center">Choisissez votre espace</h2>
       <p class="mut" style="text-align:center">Accès libre pendant la conception, sans mot de passe. Les données sont des exemples, gardées dans ce navigateur.</p>
       <div class="role-pick">
@@ -25,7 +26,7 @@ export default async function auth(el, ctx, params, name) {
         <button data-demo="student"><b>Élève</b><span>J'apprends et j'écoute : seul ou avec un enseignant</span><small>Exemple : Khadija, à Montréal</small></button>
         <button data-demo="teacher"><b>Enseignant</b><span>J'enseigne depuis le Sénégal</span><small>Exemple : Oustaz Ibrahima, à Thiès</small></button>
       </div>
-      <p class="small mut" style="text-align:center;margin-top:14px"><button class="btn ghost sm" data-demo="admin">Espace équipe Daara</button></p></div>`;
+      <p class="small mut" style="text-align:center;margin-top:14px"><button class="btn ghost sm" data-demo="admin">Espace équipe Mokkal</button></p></div>`;
     el.addEventListener('click', async e => {
       const d = e.target.closest('[data-demo]'); if (!d) return;
       await ctx.api.demoAs(d.dataset.demo); after();
@@ -41,7 +42,7 @@ export default async function auth(el, ctx, params, name) {
           ${ctx.CONFIG.KIDS ? '<button data-demo="parent">Parent<small>Fatou, à Paris</small></button>' : ''}
           <button data-demo="student">Élève<small>Khadija, à Montréal</small></button>
           <button data-demo="teacher">Enseignant<small>Oustaz Ibrahima</small></button>
-          <button data-demo="admin">Administrateur<small>Équipe Daara</small></button>
+          <button data-demo="admin">Administrateur<small>Équipe Mokkal</small></button>
         </div></div>` : ''}
       <div class="card">
         <div class="seg" role="tablist" style="margin-bottom:14px">

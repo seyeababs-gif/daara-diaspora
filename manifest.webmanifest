@@ -1,12 +1,15 @@
 {
-  "name": "Daara Diaspora",
-  "short_name": "Daara",
-  "description": "Cours de Coran en ligne avec des enseignants du Sénégal",
+  "name": "Mokkal",
+  "short_name": "Mokkal",
+  "description": "Apprendre, réciter et mémoriser le Coran : seul ou avec un enseignant du Sénégal",
   "lang": "fr",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbfaf6",
+  "background_color": "#fbf7ee",
   "theme_color": "#0e4d3c",
-  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }

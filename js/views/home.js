@@ -91,7 +91,8 @@ export default async function home(el, ctx) {
   el.innerHTML = `
   <section class="hero"><div class="wrap in">
     <div>
-      <h1>Apprendre et écouter le Coran, seul ou avec un enseignant du Sénégal.</h1>
+      <p class="hero-k">Apprendre. Réciter. Mémoriser.</p>
+      <h1>Le Coran, à la portée de tous : seul ou avec un enseignant du Sénégal.</h1>
       <p class="lead">Deux façons d'apprendre, au même endroit : en autonomie, avec les leçons, la mémorisation guidée et l'écoute animée ; ou en direct avec un enseignant, en réservant un créneau.</p>
       <div class="row" style="margin-top:22px">
         <a class="btn acc" href="#/inscription/adulte">Commencer gratuitement</a>

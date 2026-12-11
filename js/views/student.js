@@ -5,6 +5,7 @@ import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
 import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
 import { setPath, goalList, wireGoalList, pathStrip } from '../lib/path.js';
+import { dueCount, practicable } from './practice.js';
 import { COURSES, nextLesson } from '../data/lessons.js';
 import { AKH_CHAPTERS, akhId, nextAkh } from '../data/akhdari.js';
 import { today, todayHTML, maybeTour } from '../lib/help.js';
@@ -60,6 +61,7 @@ export default async function student(el, ctx) {
     : path.akh ? { href: `#/akhdari/${path.akh.n}`, label: `Chapitre : ${path.akh.title}` }
     : { href: `#/jeu/memoriser/${current}`, label: `Mémoriser ${surah(current).name}` };
   const report = reports[0];
+  const due2 = dueCount(me.id);
 
   el.innerHTML = `
   <div class="page-head"><div><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2><p class="mut">Comment voulez-vous apprendre aujourd'hui ?</p></div></div>
@@ -72,6 +74,7 @@ export default async function student(el, ctx) {
       <div class="bar g" style="margin:8px 0 4px"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
       <div class="small mut">${esc(path.label)}</div>
       <a class="btn block" href="${step.href}" style="margin-top:14px">Continuer · ${esc(step.label)}</a>
+      ${practicable(lessons).length ? `<a class="btn acc block drill-btn" href="#/entrainement" style="margin-top:8px">🎯 S'entraîner · 5 min${due2 ? ` <span class="drill-due">${due2} à revoir</span>` : ''}</a>` : ''}
       <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
         <a class="btn soft sm" href="#/ecoute/${current}">🎧 Écouter ${esc(surah(current).name)}</a>
         <a class="btn ghost sm" href="#/parcours">Tout mon parcours</a>

@@ -1,6 +1,7 @@
 // Lecteur de leçon : découvrir (cartes), s'exercer (quiz), résultat.
 import { $, esc, toast, confetti } from '../lib/dom.js';
-import { lessonById, COURSES, nextLesson, canSpeak, speak, wordAudio, verseAudio } from '../data/lessons.js';
+import { lessonById, COURSES, nextLesson, canSpeak, speak } from '../data/lessons.js';
+import { wordPlayer, lessonQs, showQuestion } from '../lib/drill.js';
 import { getSurahText, audioUrl, arabicDigits, BASMALA } from '../data/quran.js';
 import { surah } from '../data/surahs.js';
 import { setQuest } from './kids.js';
@@ -17,17 +18,7 @@ export default async function lesson(el, ctx, params) {
   const course = COURSES[L.course], idx = course.lessons.indexOf(L);
   const audio = new Audio();
   const playAyah = (s, a) => { audio.src = audioUrl('Husary_Muallim_128kbps', s, a); return audio.play().catch(() => toast('Audio indisponible, vérifiez la connexion.', 'bad')); };
-  // Un mot du Coran, par la voix d'un récitateur. Si le mot seul ne se charge pas, le verset entier.
-  const playWord = async w => {
-    const src = await wordAudio(w);
-    audio.src = src.url;
-    try { await audio.play(); return true; } catch (e) {
-      if (src.word) { audio.src = verseAudio(w.s, w.a); try { await audio.play(); return true; } catch (e2) { /* */ } }
-      toast('Audio indisponible, vérifiez la connexion.', 'bad'); return false;
-    }
-  };
-  const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const words = (L.cards || []).filter(k => k.w).map(k => ({ ...k.w, la: k.la }));
+  const playWord = wordPlayer(audio);
   if (!adult) el.className = 'wrap kids-mode';
 
   el.innerHTML = `<div class="play">
@@ -94,60 +85,12 @@ export default async function lesson(el, ctx, params) {
 
   // ----- 2. S'exercer -----
   let Q = [], q = 0, good = 0, skipped = 0;
-  // Exercices d'écoute (on entend le récitateur, on choisit) et de lecture à voix haute,
-  // ajoutés aux questions écrites de la leçon.
-  const listenQs = () => {
-    const out = [];
-    const letters = words.filter(w => w.la).map(w => w.la);
-    for (const w of words) {
-      if (w.la && letters.length >= 2) out.push({ listen: w, prompt: '<span class="q">Écoutez ce mot. Par quelle lettre commence-t-il ?</span>', answer: w.la, options: shuffle([w.la, ...shuffle(letters.filter(x => x !== w.la)).slice(0, 3)]), arabic: true });
-      else if (!w.la && words.length >= 3) out.push({ listen: w, prompt: '<span class="q">Écoutez, puis touchez le mot entendu.</span>', answer: w.ar, options: shuffle([w.ar, ...shuffle(words.filter(x => x.ar !== w.ar).map(x => x.ar)).slice(0, 3)]), arabic: true });
-    }
-    for (const k of L.cards || []) if (k.pair) for (const p of k.pair) out.push({ listen: p, prompt: '<span class="q">Écoutez. Quelle lettre entendez-vous au début du mot ?</span>', answer: p.la, options: shuffle(k.pair.map(x => x.la)), arabic: true });
-    return shuffle(out).slice(0, L.pairQuiz ? 6 : 4);
-  };
-  const oralQs = () => L.oral ? shuffle(words).slice(0, 3).map(w => ({ oral: w })) : [];
-  const startQuiz = () => {
-    const extra = [...listenQs(), ...oralQs()];
-    const written = L.quiz ? L.quiz() : [];
-    Q = shuffle([...written.slice(0, Math.max(4, 12 - extra.length)), ...extra]);
-    q = 0; good = 0; skipped = 0; ask();
-  };
+  const startQuiz = () => { Q = lessonQs(L); q = 0; good = 0; skipped = 0; ask(); };
   const ask = () => {
     setStep(1);
     if (q >= Q.length) return result();
-    const it = Q[q];
     const head = `<div class="row between small mut"><span>Question ${q + 1} sur ${Q.length}</span><span>${good} bonne${good > 1 ? 's' : ''} réponse${good > 1 ? 's' : ''}</span></div>`;
-    // Lire à voix haute : l'élève lit, puis écoute le récitateur et juge honnêtement.
-    if (it.oral) {
-      stage.innerHTML = `${head}<div class="qprompt"><span class="q">Lisez ce mot à voix haute</span><span class="glyph">${it.oral.ar}</span></div>
-        <div id="orl" class="row" style="justify-content:center"><button class="btn" id="chk">J'ai lu, vérifier</button></div>`;
-      $('#chk', stage).onclick = () => {
-        playWord(it.oral);
-        $('#orl', stage).outerHTML = `<p class="oral-ans">« ${esc(it.oral.tr)} »${it.oral.fr ? ` <span class="mut">· ${esc(it.oral.fr)}</span>` : ''}</p>
-          <div class="row" style="justify-content:center"><button class="btn ghost sm" id="again">🔊 Réécouter</button></div>
-          <p class="small mut" style="text-align:center">Avez-vous lu comme le récitateur ?</p>
-          <div class="row" style="justify-content:center"><button class="btn ghost" data-self="0">Pas encore</button><button class="btn" data-self="1">Oui, je l'ai bien lu</button></div>`;
-        $('#again', stage).onclick = () => playWord(it.oral);
-        stage.querySelectorAll('[data-self]').forEach(b => (b.onclick = () => { if (b.dataset.self === '1') good++; q++; ask(); }));
-      };
-      return;
-    }
-    stage.innerHTML = `${head}
-      ${it.listen ? '<div class="row" style="justify-content:center;margin:8px 0"><button class="lw-play big" id="lsn" aria-label="Écouter"><span>🔊</span></button></div>' : ''}
-      <div class="qprompt">${it.prompt}</div>
-      <div class="opts ${it.arabic ? 'ar-opts' : ''}">${it.options.map((o, j) => `<button class="opt ${it.arabic ? 'ar' : ''}" data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
-    if (it.listen) {
-      const go = () => playWord(it.listen).then(ok => { if (!ok && !stage.querySelector('#skipq')) stage.insertAdjacentHTML('beforeend', '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost sm" id="skipq">Passer cette question (audio indisponible)</button></div>'); const sk = $('#skipq', stage); if (sk) sk.onclick = () => { skipped++; q++; ask(); }; });
-      $('#lsn', stage).onclick = go; go();
-    }
-    stage.querySelectorAll('[data-j]').forEach(b => (b.onclick = () => {
-      const ok = it.options[+b.dataset.j] === it.answer;
-      if (ok) good++;
-      stage.querySelectorAll('[data-j]').forEach(x => { x.disabled = true; if (it.options[+x.dataset.j] === it.answer) x.classList.add('right'); });
-      if (!ok) b.classList.add('wrong');
-      q++; setTimeout(ask, ok ? 700 : 1500);
-    }));
+    showQuestion(stage, Q[q], head, playWord, ok => { if (ok === null) skipped++; else if (ok) good++; q++; ask(); });
   };
 
   // ----- 3. Résultat -----

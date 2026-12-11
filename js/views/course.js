@@ -5,6 +5,7 @@ import { surah, JUZ_AMMA, KIDS_PATH } from '../data/surahs.js';
 import { COURSES, courseFor, nextLesson } from '../data/lessons.js';
 import { GOALS } from '../config.js';
 import { setPath, goalList, wireGoalList, goalChip, pathStrip } from '../lib/path.js';
+import { dueCount, practicable } from './practice.js';
 import { ESSENTIALS } from './student.js';
 import { AKH_CHAPTERS, AKH_PARTS, akhId, nextAkh } from '../data/akhdari.js';
 
@@ -76,6 +77,7 @@ export default async function course(el, ctx) {
   <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.desc)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button></p></div>
     </div>
   ${pathStrip(goalId)}
+  ${practicable(done).length ? `<a class="card drill-card" href="#/entrainement"><span class="drill-ic">🎯</span><div><b>S'entraîner · 5 min</b><div class="small mut">Questions mélangées de vos leçons réussies${dueCount(who.id) ? ` · <b>${dueCount(who.id)} à revoir</b>` : ''}</div></div><span aria-hidden="true">›</span></a>` : ''}
   ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
   <div class="next-card" style="margin-bottom:16px">${hero}</div>
   <div class="dash"><div>${body}</div><div class="stack">${side}</div></div>`;

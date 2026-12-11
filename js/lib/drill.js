@@ -1,0 +1,77 @@
+// Exercices partagés entre les leçons et l'espace « S'entraîner » :
+// questions écrites, écoute (on entend le récitateur, on choisit) et lecture à voix haute.
+import { $, esc, toast } from './dom.js';
+import { wordAudio, verseAudio } from '../data/lessons.js';
+
+export const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+/** Joueur d'un mot du Coran ; si le mot seul ne se charge pas, le verset entier. Renvoie true si le son joue. */
+export function wordPlayer(audio) {
+  return async w => {
+    const src = await wordAudio(w);
+    audio.src = src.url;
+    try { await audio.play(); return true; } catch (e) {
+      if (src.word) { audio.src = verseAudio(w.s, w.a); try { await audio.play(); return true; } catch (e2) { /* */ } }
+      toast('Audio indisponible, vérifiez la connexion.', 'bad'); return false;
+    }
+  };
+}
+
+const wordsOf = L => (L.cards || []).filter(k => k.w).map(k => ({ ...k.w, la: k.la }));
+
+/** Exercices d'écoute tirés des cartes de la leçon. */
+export function listenQs(L, max = L.pairQuiz ? 6 : 4) {
+  const words = wordsOf(L), out = [];
+  const letters = words.filter(w => w.la).map(w => w.la);
+  for (const w of words) {
+    if (w.la && letters.length >= 2) out.push({ listen: w, prompt: '<span class="q">Écoutez ce mot. Par quelle lettre commence-t-il ?</span>', answer: w.la, options: shuffle([w.la, ...shuffle(letters.filter(x => x !== w.la)).slice(0, 3)]), arabic: true });
+    else if (!w.la && words.length >= 3) out.push({ listen: w, prompt: '<span class="q">Écoutez, puis touchez le mot entendu.</span>', answer: w.ar, options: shuffle([w.ar, ...shuffle(words.filter(x => x.ar !== w.ar).map(x => x.ar)).slice(0, 3)]), arabic: true });
+  }
+  for (const k of L.cards || []) if (k.pair) for (const p of k.pair) out.push({ listen: p, prompt: '<span class="q">Écoutez. Quelle lettre entendez-vous au début du mot ?</span>', answer: p.la, options: shuffle(k.pair.map(x => x.la)), arabic: true });
+  return shuffle(out).slice(0, max);
+}
+/** Lecture à voix haute : seulement pour les leçons qui le prévoient. */
+export const oralQs = (L, max = 3) => L.oral ? shuffle(wordsOf(L)).slice(0, max).map(w => ({ oral: w })) : [];
+export const writtenQs = L => (L.quiz ? L.quiz() : []);
+
+/** Série complète d'une leçon : 12 questions au plus, écrites + écoute + oral. */
+export function lessonQs(L) {
+  const extra = [...listenQs(L), ...oralQs(L)];
+  return shuffle([...writtenQs(L).slice(0, Math.max(4, 12 - extra.length)), ...extra]);
+}
+
+/** Affiche une question dans `stage`. done(true | false | null) : juste, faux, ou passée (audio absent). */
+export function showQuestion(stage, it, head, play, done) {
+  if (it.oral) {
+    stage.innerHTML = `${head}<div class="qprompt"><span class="q">Lisez ce mot à voix haute</span><span class="glyph">${it.oral.ar}</span></div>
+      <div id="orl" class="row" style="justify-content:center"><button class="btn" id="chk">J'ai lu, vérifier</button></div>`;
+    $('#chk', stage).onclick = () => {
+      play(it.oral);
+      $('#orl', stage).outerHTML = `<p class="oral-ans">« ${esc(it.oral.tr)} »${it.oral.fr ? ` <span class="mut">· ${esc(it.oral.fr)}</span>` : ''}</p>
+        <div class="row" style="justify-content:center"><button class="btn ghost sm" id="again">🔊 Réécouter</button></div>
+        <p class="small mut" style="text-align:center">Avez-vous lu comme le récitateur ?</p>
+        <div class="row" style="justify-content:center"><button class="btn ghost" data-self="0">Pas encore</button><button class="btn" data-self="1">Oui, je l'ai bien lu</button></div>`;
+      $('#again', stage).onclick = () => play(it.oral);
+      stage.querySelectorAll('[data-self]').forEach(b => (b.onclick = () => done(b.dataset.self === '1')));
+    };
+    return;
+  }
+  stage.innerHTML = `${head}
+    ${it.listen ? '<div class="row" style="justify-content:center;margin:8px 0"><button class="lw-play big" id="lsn" aria-label="Écouter"><span>🔊</span></button></div>' : ''}
+    <div class="qprompt">${it.prompt}</div>
+    <div class="opts ${it.arabic ? 'ar-opts' : ''}">${it.options.map((o, j) => `<button class="opt ${it.arabic ? 'ar' : ''}" data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
+  if (it.listen) {
+    const go = () => play(it.listen).then(ok => {
+      if (ok || stage.querySelector('#skipq')) return;
+      stage.insertAdjacentHTML('beforeend', '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost sm" id="skipq">Passer cette question (audio indisponible)</button></div>');
+      $('#skipq', stage).onclick = () => done(null);
+    });
+    $('#lsn', stage).onclick = go; go();
+  }
+  stage.querySelectorAll('[data-j]').forEach(b => (b.onclick = () => {
+    const ok = it.options[+b.dataset.j] === it.answer;
+    stage.querySelectorAll('[data-j]').forEach(x => { x.disabled = true; if (it.options[+x.dataset.j] === it.answer) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong');
+    setTimeout(() => done(ok), ok ? 700 : 1500);
+  }));
+}

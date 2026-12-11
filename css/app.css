@@ -572,3 +572,10 @@ html.big-text { zoom: 1.15 }
 .lw-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin-bottom: 12px }
 .lw-pair .lw-word { width: 100%; margin: 0 }
 .oral-ans { text-align: center; font-size: 22px; font-weight: 600; margin: 4px 0 }
+/* S'entraîner */
+.drill-due { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--gd); font-size: 12px; font-weight: 700 }
+.drill-rev { color: var(--acc) }
+.drill-card { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; text-decoration: none; color: var(--ink) }
+.drill-card .drill-ic { font-size: 28px }
+.drill-card > div { flex: 1 }
+.drill-card > span:last-child { font-size: 24px; color: var(--mut) }

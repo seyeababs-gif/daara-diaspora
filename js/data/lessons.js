@@ -14,7 +14,7 @@ export const LETTERS = [
   ['خ', 'Khā', 'kh', 'Un son raclé au fond de la gorge, comme la « jota » espagnole.'],
   ['د', 'Dāl', 'd', 'Comme le « d » français.'],
   ['ذ', 'Dhāl', 'dh', 'Comme le « th » anglais de « this » : langue entre les dents, avec la voix.'],
-  ['ر', 'Rā', 'r', 'Un « r » roulé du bout de la langue.'],
+  ['ر', 'Rā', 'r', 'Un « r » battu du bout de la langue, comme en espagnol ou en wolof. Jamais le « r » français de la gorge.'],
   ['ز', 'Zāy', 'z', 'Comme le « z » français.'],
   ['س', 'Sīn', 's', 'Comme le « s » de « sable ».'],
   ['ش', 'Shīn', 'ch', 'Comme le « ch » de « chat ».'],
@@ -106,7 +106,7 @@ const pair = (a, b, text) => ({
   pair: [a, b].map(c => ({ ...W(...LETTER_WORD[c]), la: c === 'ا' ? 'ء' : c }))
 });
 
-export const READING = [
+const READING_ALL = [
   letterLesson('lec-1', 'Alif, Bā, Tā, Thā', ['ا', 'ب', 'ت', 'ث'], 'Bā, Tā et Thā ont la même forme : seuls les points changent.'),
   letterLesson('lec-2', 'Jīm, Ḥā, Khā', ['ج', 'ح', 'خ'], 'Même forme, points différents : un point dessous, aucun point, un point dessus.'),
   letterLesson('lec-3', 'Dāl, Dhāl, Rā, Zāy', ['د', 'ذ', 'ر', 'ز'], 'Ces quatre lettres ne s\'attachent jamais à la lettre qui suit.'),
@@ -115,7 +115,7 @@ export const READING = [
   letterLesson('lec-6', 'Fā, Qāf, Kāf, Lām', ['ف', 'ق', 'ك', 'ل'], 'Fā a un point, Qāf en a deux.'),
   letterLesson('lec-7', 'Mīm, Nūn, Hā, Wāw, Yā', ['م', 'ن', 'ه', 'و', 'ي']),
   {
-    id: 'lec-16', course: 'lecture', unit: '1 · Les lettres', title: 'La hamza, la tā marbūṭa et lām-alif',
+    id: 'lec-16', course: 'lecture', unit: '3 · Lettres et signes particuliers', title: 'La hamza, la tā marbūṭa et lām-alif',
     intro: 'Trois formes que l\'on voit partout dans le Coran. La hamza (ء) est un petit coup de glotte, comme entre les deux « a » de « Ah ! Ah ! ». Elle se pose seule ou sur un support : alif, wāw ou yā sans points.',
     cards: [
       { big: 'ء  أ  إ', title: 'La hamza', text: 'Seule (ء), sur l\'alif (أ, avec voyelle « a » ou « ou ») ou sous l\'alif (إ, voyelle « i »). Le son est toujours le même petit arrêt de la gorge.', w: W(110, 1, 'إِذَا', 'idhâ', 'quand') },
@@ -178,7 +178,7 @@ export const READING = [
     intro: 'Le tanwīn est une voyelle doublée en fin de mot : elle ajoute un son « n ». Deux fatḥa donnent « an », deux kasra « in », deux ḍamma « oun ».',
     cards: [
       { big: 'أَحَدٌ', title: '« a-ḥa-doun »', text: 'Deux ḍamma sur le dāl. (Al-Ikhlas, verset 1)', w: W(112, 1, 'أَحَدٌ', 'aḥadoun', 'Unique') },
-      { big: 'طَيْرًا', title: '« ṭay-ran »', text: 'Deux fatḥa : le tanwīn « an » s\'écrit avec un alif qui ne se prononce pas.', w: W(105, 3, 'طَيْرًا', 'ṭayran', 'des oiseaux') },
+      { big: 'أَبَدًا', title: '« a-ba-dan »', text: 'Deux fatḥa : le tanwīn « an » s\'écrit avec un alif qui ne se prononce pas.', w: W(98, 8, 'أَبَدًا', 'abadan', 'pour toujours') },
       { big: 'حَاسِدٍ', title: '« ḥâ-si-din »', text: 'Deux kasra sous la dernière lettre. (Al-Falaq, verset 5)', w: W(113, 5, 'حَاسِدٍ', 'ḥâsidin', 'un envieux') }
     ],
     quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [[TANWIN_F, 'an'], [TANWIN_K, 'in'], [TANWIN_D, 'oun']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
@@ -186,20 +186,21 @@ export const READING = [
   },
   {
     id: 'lec-13', course: 'lecture', unit: '2 · Les voyelles', title: 'Les voyelles longues',
-    intro: 'Une voyelle suivie de sa lettre longue s\'allonge sur deux temps : fatḥa + alif = « â », kasra + yā = « î », ḍamma + wāw = « oû ». Deux temps, c\'est le temps de plier deux doigts.',
+    intro: 'Une voyelle suivie de sa lettre longue s\'allonge sur deux temps : fatḥa + alif = « â », kasra + yā = « î », ḍamma + wāw = « oû ». La lettre longue ne porte aucun signe. Deux temps, c\'est le temps de plier deux doigts.',
     cards: [
       { big: 'بَا', title: '« bâ »', text: 'Fatḥa suivie d\'un alif.', speak: 'بَا' },
-      { big: 'بِي', title: '« bî »', text: 'Kasra suivie d\'un yā sans voyelle.', speak: 'بِي' },
-      { big: 'بُو', title: '« boû »', text: 'Ḍamma suivie d\'un wāw sans voyelle.', speak: 'بُو' },
-      { big: 'دِينُكُمْ', title: '« dî-nou-koum »', text: 'Le « î » est long : kasra + yā.', w: W(109, 6, 'دِينُكُمْ', 'dînoukoum', 'votre religion') },
-      { big: 'تَعْلَمُونَ', title: '« taʿ-la-moû-na »', text: 'Le « oû » est long : ḍamma + wāw.', w: W(102, 3, 'تَعْلَمُونَ', 'taʿlamoûna', 'vous saurez') }
+      { big: 'بِي', title: '« bî »', text: 'Kasra suivie d\'un yā sans signe.', speak: 'بِي' },
+      { big: 'بُو', title: '« boû »', text: 'Ḍamma suivie d\'un wāw sans signe.', speak: 'بُو' },
+      { big: 'إِذَا', title: '« i-dhâ »', text: 'Le « â » est long : fatḥa + alif. (An-Nasr, verset 1)', w: W(110, 1, 'إِذَا', 'idhâ', 'quand') },
+      { big: 'دِينِ', title: '« dî-ni »', text: 'Le « î » est long : kasra + yā. (Al-Kafirun, verset 6)', w: W(109, 6, 'دِينِ', 'dîni', 'ma religion') },
+      { big: 'يَقُولُ', title: '« ya-qoû-lou »', text: 'Le « oû » est long : ḍamma + wāw. (Al-Qiyama, verset 10)', w: W(75, 10, 'يَقُولُ', 'yaqoûlou', 'il dira') }
     ],
     quiz: () => shuffle(SIMPLE.slice(0, 8).flatMap(([c, tr]) => [['ا', FATHA, 'â', 'a'], ['ي', KASRA, 'î', 'i'], ['و', DAMMA, 'oû', 'ou']].map(([ln, m, v, s]) => ({ c, tr, ln, m, v, s })))).slice(0, 8)
       .map(({ c, tr, ln, m, v, s }) => mcq(`<span class="glyph">${c}${m}${ln}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, [tr + s, ...['â', 'î', 'oû'].filter(x => x !== v).map(x => tr + x)]))
   },
   {
     id: 'lec-18', course: 'lecture', unit: '2 · Les voyelles', title: 'Les lettres douces : « aw » et « ay »',
-    intro: 'Un wāw ou un yā sans voyelle, après une fatḥa, ne s\'allonge pas : il glisse. Fatḥa + wāw donne « aw » (comme « ciao »), fatḥa + yā donne « ay » (comme « ail »).',
+    intro: 'Un wāw ou un yā qui porte un soukoun, après une fatḥa, ne s\'allonge pas : il glisse. Fatḥa + wāw donne « aw » (comme « ciao »), fatḥa + yā donne « ay » (comme « ail »).',
     cards: [
       { big: 'يَوْمِ', title: '« yaw-mi »', text: 'Fatḥa + wāw sans voyelle : « aw ». (Al-Fatiha)', w: W(1, 4, 'يَوْمِ', 'yawmi', 'du Jour') },
       { big: 'سَوْفَ', title: '« saw-fa »', text: '« Bientôt ».', w: W(102, 3, 'سَوْفَ', 'sawfa', 'bientôt') },
@@ -216,7 +217,7 @@ export const READING = [
       { big: 'قُلْ', title: '« qoul »', text: '« Dis ! », premier mot de plusieurs sourates courtes.', w: W(112, 1, 'قُلْ', 'qoul', 'dis') },
       { big: 'لَمْ', title: '« lam »', text: 'Comme dans « lam yalid » (Al-Ikhlas).', w: W(112, 3, 'لَمْ', 'lam', 'ne… pas') },
       { big: 'يَلِدْ', title: '« ya-lid »', text: 'Le dāl porte le soukoun.', w: W(112, 3, 'يَلِدْ', 'yalid', 'il n\'a pas engendré') },
-      { big: 'تَبَّتْ', title: '« tab-bat »', text: 'Soukoun sur le dernier tā.', w: W(111, 1, 'تَبَّتْ', 'tabbat', 'qu\'elles périssent') }
+      { big: 'أَنْعَمْتَ', title: '« an-ʿam-ta »', text: 'Deux soukoun : sur le nūn et sur le mīm. (Al-Fatiha, verset 7)', w: W(1, 7, 'أَنْعَمْتَ', 'anʿamta', 'Tu as comblé') }
     ],
     quiz: () => shuffle([['مِنْ', 'min', ['mina', 'man', 'moun']], ['قُلْ', 'qoul', ['qala', 'qil', 'qoula']], ['لَمْ', 'lam', ['lama', 'loum', 'lim']], ['عَنْ', "ʿan", ["ʿana", "ʿin", "ʿoun"]], ['هُمْ', 'houm', ['houma', 'him', 'ham']], ['قَدْ', 'qad', ['qada', 'qid', 'qoud']]]
       .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
@@ -234,7 +235,7 @@ export const READING = [
       .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot ?</span>`, a, d)))
   },
   {
-    id: 'lec-19', course: 'lecture', unit: '3 · Les signes du Mushaf', title: 'L\'alif de liaison et l\'article « al »',
+    id: 'lec-19', course: 'lecture', unit: '3 · Lettres et signes particuliers', title: 'L\'alif de liaison et l\'article « al »',
     intro: 'L\'alif avec un petit ṣād (ٱ) ne se prononce que si l\'on commence par lui. Au milieu d\'une phrase, on le saute et on enchaîne. Devant les lettres « solaires », le lām de « al » se tait et la lettre suivante est doublée.',
     cards: [
       { big: 'ٱلْحَمْدُ', title: 'Au début : « al-ḥamdou »', text: 'On commence par ce mot : l\'alif se lit « a ».', w: W(1, 2, 'ٱلْحَمْدُ', 'al-ḥamdou', 'la louange') },
@@ -247,7 +248,7 @@ export const READING = [
       .map(([ar, a, d]) => mcq(`<span class="glyph">${ar}</span><span class="q">Comment se lit ce mot en début de phrase ?</span>`, a, d)))
   },
   {
-    id: 'lec-20', course: 'lecture', unit: '3 · Les signes du Mushaf', title: 'Les petits signes du Coran',
+    id: 'lec-20', course: 'lecture', unit: '3 · Lettres et signes particuliers', title: 'Les petits signes du Coran',
     intro: 'Le Mushaf ajoute de petits signes qui guident la lecture. Une fois connus, plus rien ne vous arrête.',
     cards: [
       { big: 'مَٰلِكِ', title: 'Le petit alif (ٰ) : « â »', text: 'Un alif écrit en petit au-dessus de la lettre : on allonge en « â ».', w: W(1, 4, 'مَٰلِكِ', 'mâliki', 'Maître') },
@@ -265,7 +266,7 @@ export const READING = [
     ])
   },
   {
-    id: 'lec-21', course: 'lecture', unit: '3 · Les signes du Mushaf', title: 'S\'arrêter en fin de verset',
+    id: 'lec-21', course: 'lecture', unit: '3 · Lettres et signes particuliers', title: 'S\'arrêter en fin de verset',
     intro: 'Quand on s\'arrête, la dernière voyelle tombe : on finit sur une consonne. Exceptions : le tanwīn « an » devient « â », et la tā marbūṭa (ة) devient « h ». Les petits signes au-dessus du texte indiquent où s\'arrêter.',
     cards: [
       { big: 'ٱلْفَلَقِ ← al-falaq', title: 'La voyelle finale tombe', text: 'On écrit « al-falaqi » mais on s\'arrête sur « al-falaq ». Écoutez la fin du verset.', ex: [113, 1] },
@@ -308,6 +309,12 @@ export const READING = [
     quiz: null
   }
 ];
+// Ordre pédagogique : chaque leçon n'utilise que ce qui a déjà été appris.
+// Voyelles : courtes → longues → tanwīn → soukoun → lettres douces (qui demandent le soukoun) → chadda.
+export const READING = ['lec-1', 'lec-2', 'lec-3', 'lec-4', 'lec-5', 'lec-6', 'lec-7', 'lec-8', 'lec-17',
+  'lec-9', 'lec-13', 'lec-12', 'lec-10', 'lec-18', 'lec-11',
+  'lec-16', 'lec-19', 'lec-20', 'lec-21',
+  'lec-14', 'lec-15', 'lec-22'].map(id => READING_ALL.find(l => l.id === id));
 
 /* ---------- Cours de tajwid ---------- */
 // Exemples : [texte, sourate, verset, explication]

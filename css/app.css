@@ -586,7 +586,7 @@ html.big-text { zoom: 1.15 }
   radial-gradient(120% 70% at 50% 0%, #134535 0%, #0a231c 55%, #05140e 100%) }
 .lx { --br: 0; isolation: isolate }
 /* Rosace : tourne lentement, respire avec la voix */
-.lx > .lx-rose { position: absolute; z-index: 0; left: 50%; top: 92px; width: min(520px, 118vw); aspect-ratio: 1; translate: -50% 0; pointer-events: none;
+.lx > .lx-rose { position: absolute; z-index: 0; left: 50%; top: 92px; width: min(500px, 88vw); aspect-ratio: 1; translate: -50% 0; pointer-events: none;
   opacity: calc(.13 + var(--br) * .22); scale: calc(.96 + var(--br) * .08); transition: opacity .25s, scale .25s; filter: drop-shadow(0 0 calc(6px + var(--br) * 18px) #e0a52666) }
 .lx-rose g { fill: none; stroke: #e0a526; stroke-width: .6; transform-origin: 0 0 }
 .lx-rose .r1 { animation: lxSpin 120s linear infinite }
@@ -698,3 +698,8 @@ body.lx-clip .lx-final { padding-top: 6% }
 /* Téléphone en portrait (plus haut que 9:16) : l'extrait remplit tout l'écran, sans bandes noires */
 @media (max-aspect-ratio: 9/16) { body.lx-clip .lx { width: 100vw; height: 100dvh; padding-top: max(9%, env(safe-area-inset-top)) } }
 body.lx-clip .lx-title { padding: 0 }
+/* La rosace et la poussière de lumière débordent volontairement du cadre : on coupe tout ce qui dépasse
+   sur les côtés, sinon l'écran glisse de gauche à droite sur téléphone. */
+.lx-page { overflow-x: hidden; overflow-x: clip; max-width: 100vw }
+html:has(.lx-page), body:has(.lx-page) { overflow-x: hidden; overflow-x: clip }
+.lx > .lx-amb { inset: -18px 0 0; width: 100%; height: calc(100% + 18px) }

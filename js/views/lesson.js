@@ -1,7 +1,7 @@
 // Lecteur de leçon : découvrir (cartes), s'exercer (quiz), résultat.
 import { $, esc, toast, confetti } from '../lib/dom.js';
-import { lessonById, COURSES, nextLesson, gridHTML } from '../data/lessons.js';
-import { wordPlayer, lessonQs, showQuestion } from '../lib/drill.js';
+import { lessonById, COURSES, nextLesson, gridHTML, gridCount } from '../data/lessons.js';
+import { wordPlayer, lessonQs, showQuestion, cellDetailHTML, cellSound } from '../lib/drill.js';
 import { getSurahText, audioUrl, arabicDigits, BASMALA } from '../data/quran.js';
 import { surah } from '../data/surahs.js';
 import { setQuest } from './kids.js';
@@ -67,12 +67,20 @@ export default async function lesson(el, ctx, params) {
 
   // ----- 1. Découvrir -----
   let c = 0;
+  // Tableaux interactifs : case touchée (on) et cases déjà vues, par carte
+  const seenBy = {}, onBy = {};
+  const tableHTML = k => {
+    const seen = seenBy[c] || (seenBy[c] = new Set()), on = onBy[c] ?? -1, total = gridCount(k.grid);
+    return `${gridHTML(k.grid, { on, seen, tall: total > 30 })}
+      <p class="small mut lg-prog">${seen.size ? `✓ ${seen.size} / ${total} vue${seen.size > 1 ? 's' : ''}` : 'Touchez une case.'}</p>
+      <div id="lgd">${on >= 0 ? cellDetailHTML(k, on) : ''}</div>`;
+  };
   const showCards = () => {
     setStep(0);
     const k = L.cards[c];
     // Étapes sonores de la carte : le nom de la lettre, puis son son, puis un mot du Coran (récitateur).
     const n = k.steps ? [1, 2, 3] : [];
-    stage.innerHTML = `${k.big ? `<div class="glyph">${k.big}</div>` : ''}<h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>${k.grid ? gridHTML(k.grid) : ''}
+    stage.innerHTML = `${k.big ? `<div class="glyph">${k.big}</div>` : ''}<h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>${k.grid ? (k.table ? `<div id="lgt">${tableHTML(k)}</div>` : gridHTML(k.grid)) : ''}
       ${k.sayLabel || k.speakLabel ? `<div class="lw-steps">${k.nameW
         ? `<button class="lw-step" id="nw"><span class="lw-play"><span>🔊</span></span><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}<small class="mut" style="display:block">${k.nameW.alone ? `Récité dans le Coran (${esc(surah(k.nameW.s).name)}, 1)` : `Récité dans le Coran : « ${esc(k.nameW.tr)} » (${esc(surah(k.nameW.s).name)}, ${k.nameW.a})`}</small></span></button>`
         : k.sayLabel ? `<div class="lw-step"><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}</span></div>` : ''}
@@ -88,6 +96,14 @@ export default async function lesson(el, ctx, params) {
     $('#ex', stage)?.addEventListener('click', () => playAyah(k.ex[0], k.ex[1]));
     $('#pv', stage).onclick = () => { c--; showCards(); };
     $('#nx', stage).onclick = () => { if (c < L.cards.length - 1) { c++; showCards(); } else startQuiz(); };
+    if (k.table) $('#lgt', stage).onclick = e => {
+      const s2 = e.target.closest('[data-cs]'); if (s2) { const w = cellSound(k, onBy[c], s2.dataset.cs); if (w) playWord(w); return; }
+      const cell = e.target.closest('[data-gi]'); if (!cell) return;
+      const i = +cell.dataset.gi; onBy[c] = i; seenBy[c].add(i);
+      const box = $('#lgt', stage), sc = box.querySelector('.lgrid')?.scrollTop || 0;
+      box.innerHTML = tableHTML(k); const g = box.querySelector('.lgrid'); if (g) g.scrollTop = sc;
+      box.querySelector('#lgd')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
   };
 
   // ----- 2. S'exercer -----

@@ -2,7 +2,7 @@
 // Lecture ou tajwid : leçons intégrées. Mémorisation : sourates du parcours et mémorisation guidée.
 import { $, esc, toast, modal, avatar, empty } from '../lib/dom.js';
 import { surah, JUZ_AMMA, KIDS_PATH } from '../data/surahs.js';
-import { COURSES, courseFor, nextLesson } from '../data/lessons.js';
+import { COURSES, courseFor, nextLesson, isPassed } from '../data/lessons.js';
 import { GOALS } from '../config.js';
 import { setPath, goalList, wireGoalList, goalChip, pathStrip } from '../lib/path.js';
 import { dueCount, practicable } from './practice.js';
@@ -25,11 +25,11 @@ export default async function course(el, ctx) {
   if (!adult) el.className = 'wrap kids-mode';
 
   const courseBlock = (cid, compact = false) => {
-    const c = COURSES[cid], lessons = c.lessons, n = lessons.filter(l => done[l.id]?.passed).length, nx = nextLesson(cid, done);
+    const c = COURSES[cid], lessons = c.lessons, n = lessons.filter(l => isPassed(l.id, done)).length, nx = nextLesson(cid, done);
     const units = [...new Set(lessons.map(l => l.unit))];
     if (compact) return `<div class="card"><div class="row between"><b>${esc(c.name)}</b><span class="small mut">${n}/${lessons.length}</span></div><div class="bar g" style="margin:10px 0"><i style="width:${n / lessons.length * 100}%"></i></div><a class="btn soft block" href="#/lecon/${(nx || lessons[0]).id}">${nx ? (n ? 'Continuer' : 'Commencer') + ' : ' + esc(nx.title) : 'Revoir le cours'}</a></div>`;
     return units.map(u => `<div class="card" style="margin-bottom:12px"><h3>${esc(u)}</h3><div class="list">${lessons.filter(l => l.unit === u).map(l => {
-      const d = done[l.id], i = lessons.indexOf(l) + 1, cur = nx && nx.id === l.id;
+      const d = isPassed(l.id, done) ? (done[l.id] || { passed: true, score: 100 }) : done[l.id], i = lessons.indexOf(l) + 1, cur = nx && nx.id === l.id;
       return `<div class="row between"><div class="row"><span class="avatar" style="--c:${d?.passed ? 'var(--gd)' : cur ? 'var(--acc)' : 'var(--sand)'};--s:38px;color:${d?.passed || cur ? '#fff' : 'var(--mut)'}">${d?.passed ? '✓' : i}</span><div><b>${esc(l.title)}</b>${d ? `<div class="small mut">Meilleur score : ${d.score} %</div>` : cur ? '<div class="small" style="color:var(--g)">Leçon suivante</div>' : ''}</div></div>
         <a class="btn ${cur ? '' : 'ghost'} sm" href="#/lecon/${l.id}">${d?.passed ? 'Revoir' : cur ? 'Commencer' : 'Ouvrir'}</a></div>`;
     }).join('')}</div></div>`).join('');
@@ -46,7 +46,7 @@ export default async function course(el, ctx) {
     body = AKH_PARTS.map((p, pi) => `<div class="card" style="margin-bottom:12px"><h3>${esc(p)}</h3><div class="list">${AKH_CHAPTERS.filter(c => c.part === pi).map(c => { const d = done[akhId(c.n)]?.passed, cur = akhNext?.n === c.n; return `<div class="row between"><div class="row"><span class="avatar" style="--c:${d ? 'var(--gd)' : cur ? 'var(--acc)' : 'var(--sand)'};--s:38px;color:${d || cur ? '#fff' : 'var(--mut)'}">${d ? '✓' : c.n || 'I'}</span><b>${esc(c.title)}</b></div><a class="btn ${cur ? '' : 'ghost'} sm" href="#/akhdari/${c.n}">${d ? 'Relire' : 'Ouvrir'}</a></div>`; }).join('')}</div></div>`).join('');
     side = `<div class="card"><h3>Avec votre enseignant</h3><p class="small mut">L'Akhdari est très concis : chaque chapitre s'étudie en classe avec un enseignant, qui explique et donne des exemples. Réservez un cours en choisissant la matière « Al-Akhdari ».</p><a class="btn soft block" href="#/enseignants">Trouver un enseignant</a></div>${courseBlock('lecture', true)}`;
   } else if (isCourse) {
-    const c = COURSES[goalId], nx = nextLesson(goalId, done), n = c.lessons.filter(l => done[l.id]?.passed).length;
+    const c = COURSES[goalId], nx = nextLesson(goalId, done), n = c.lessons.filter(l => isPassed(l.id, done)).length;
     hero = nx
       ? `<span style="opacity:.85">Leçon ${c.lessons.indexOf(nx) + 1} sur ${c.lessons.length} · ${esc(nx.unit)}</span><div class="big">${esc(nx.title)}</div><div style="opacity:.92">${esc(nx.intro)}</div>
          <div class="row" style="margin-top:14px"><a class="btn acc" href="#/lecon/${nx.id}">${n ? 'Continuer' : 'Commencer'} la leçon</a></div>`

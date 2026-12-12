@@ -780,3 +780,24 @@ div.lw-step { cursor: default; padding: 10px 14px }
 .lg-c { display: grid; justify-items: center; padding: 6px 2px 4px; border-radius: 12px; background: color-mix(in srgb, var(--pc, var(--acc)) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--pc, var(--acc)) 22%, transparent) }
 .lg-c .ar { font-family: Amiri, serif; font-size: clamp(24px, 6.5vw, 36px); line-height: 1.5; color: var(--gd) }
 .lg-c small { direction: ltr; font-size: 12px; color: var(--mut); line-height: 1.1 }
+/* Tableaux interactifs */
+button.lg-c { font: inherit; cursor: pointer; transition: transform .12s, background .2s, border-color .2s }
+button.lg-c:active { transform: scale(.95) }
+.lg-c.seen { border-color: color-mix(in srgb, var(--g, #1f6b4f) 55%, transparent) }
+.lg-c.seen small::after { content: ' ✓'; color: var(--g, #1f6b4f) }
+.lg-c.on { background: color-mix(in srgb, var(--acc) 26%, var(--card)); border: 2px solid var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 25%, transparent); transform: scale(1.05) }
+.lgrid.tall { max-height: 56vh; overflow-y: auto; padding: 4px; scrollbar-width: thin }
+.lgrid.tall .lg-h { position: sticky; top: -4px; background: var(--card); z-index: 1; padding: 4px 0 }
+.lg-prog { text-align: center; margin: -4px 0 8px }
+.lg-detail { max-width: 460px; margin: 0 auto 12px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--acc); background: color-mix(in srgb, var(--acc) 8%, var(--card)); display: grid; gap: 8px; text-align: start; animation: lxWord .35s ease-out both }
+.lg-detail.center { justify-items: center; text-align: center }
+.lgd-top { display: flex; align-items: center; gap: 14px }
+.lgd-top b { display: block; font-size: 20px }
+.lgd-big { font-family: Amiri, serif; font-size: 56px; line-height: 1.3; color: var(--gd) }
+.lgd-tr { font-size: 22px }
+.lg-detail p { margin: 0 }
+.lgd-forms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; direction: rtl; text-align: center }
+.lgd-forms .ar { font-family: Amiri, serif; font-size: 30px; display: block; line-height: 1.4 }
+.lgd-forms small { color: var(--mut); font-size: 11px }
+.lgd-snd { display: grid; gap: 6px }
+.lgd-snd .btn { justify-content: flex-start; text-align: start }

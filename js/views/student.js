@@ -6,7 +6,7 @@ import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { PLANS_ADULT, GOALS } from '../config.js';
 import { setPath, goalList, wireGoalList, pathStrip } from '../lib/path.js';
 import { dueCount, practicable } from './practice.js';
-import { COURSES, nextLesson } from '../data/lessons.js';
+import { COURSES, nextLesson, isPassed } from '../data/lessons.js';
 import { AKH_CHAPTERS, akhId, nextAkh } from '../data/akhdari.js';
 import { today, todayHTML, maybeTour } from '../lib/help.js';
 
@@ -31,7 +31,7 @@ export function pathProgress(goal, memo, evals, sessionsDone, lessons = {}) {
     const a = Object.values(memo).filter(m => m.state === 'memorized').reduce((s, m) => s + surah(m.surah).ayahs, 0);
     return { pct: a / TOTAL_AYAHS, label: `${a} versets mémorisés sur ${TOTAL_AYAHS}`, next: KIDS_PATH.filter(n => !mem(n)).slice(0, 3) };
   }
-  const list = COURSES[goal]?.lessons || COURSES.lecture.lessons, n = list.filter(l => lessons[l.id]?.passed).length;
+  const list = COURSES[goal]?.lessons || COURSES.lecture.lessons, n = list.filter(l => isPassed(l.id, lessons)).length;
   if (goal === 'tajwid') {
     const ok = evals.filter(e => e.grade === 'ok').length;
     return { pct: n / list.length, label: `${n} leçons sur ${list.length}` + (evals.length ? ` · ${ok}/${evals.length} versets maîtrisés en classe` : ''), next: [], lesson: nextLesson('tajwid', lessons) };

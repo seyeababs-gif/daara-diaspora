@@ -4,8 +4,8 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
-import { COURSES, verseAudio, nextLesson, gridHTML } from '../data/lessons.js';
-import { wordPlayer } from '../lib/drill.js';
+import { COURSES, verseAudio, nextLesson, gridHTML, isPassed } from '../data/lessons.js';
+import { wordPlayer, cellDetailHTML, cellSound } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
@@ -349,7 +349,7 @@ export default async function classroom(el, ctx, params) {
     const list = lessonsOf(path), units = [...new Set(list.map(l => l.unit))], nx = nextLesson(path, pupilDone);
     box.innerHTML = `<div class="les-head"><span class="small mut">${esc(pathName(path))}</span><b>Sommaire du parcours</b></div>
       ${units.map(u => `<div class="toc-unit"><h4>${esc(u)}</h4><div class="toc-list">${list.filter(l => l.unit === u).map(l => {
-        const ok = pupilDone[l.id]?.passed, nxt = nx && nx.id === l.id;
+        const ok = isPassed(l.id, pupilDone), nxt = nx && nx.id === l.id;
         return `<${isTeacher ? 'button' : 'div'} class="toc-l ${ok ? 'ok' : ''} ${nxt ? 'next' : ''}" ${isTeacher ? `data-open="${l.id}"` : ''}>${ok ? '✓ ' : ''}${esc(l.title)}${nxt ? ' <em>prochaine</em>' : ''}</${isTeacher ? 'button' : 'div'}>`;
       }).join('')}</div></div>`).join('')}
       ${isTeacher ? '<p class="small mut">Touchez une leçon pour l\'ouvrir : l\'élève la voit en même temps. ✓ = déjà réussie par l\'élève.</p>' : ''}`;
@@ -366,8 +366,9 @@ export default async function classroom(el, ctx, params) {
     const k = cards[c];
     if (pos) pos.textContent = k ? `Carte ${c + 1} / ${cards.length}` : 'Lecture';
     box.hidden = false;
+    const prevScroll = box.querySelector('.lgrid')?.scrollTop || 0;
     box.innerHTML = `<div class="les-head"><span class="small mut">${esc(L.unit)}</span><b>${esc(L.title)}</b></div>` + (k
-      ? `${k.big ? `<div class="les-glyph ar">${k.big}</div>` : ''}<h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>${k.grid ? gridHTML(k.grid) : ''}
+      ? `${k.big ? `<div class="les-glyph ar">${k.big}</div>` : ''}<h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>${k.grid ? gridHTML(k.grid, { on: S.lesson.cell ?? -1, tall: k.grid.rows.length > 8 }) + (k.table && S.lesson.cell != null ? cellDetailHTML(k, S.lesson.cell) : '') : ''}
         <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
           ${k.nameW ? `<button class="btn soft sm" data-lw="nw">🔊 ${k.steps ? '1. ' : ''}${esc(k.sayLabel)} · ${k.nameW.ar}</button>` : k.sayLabel ? `<span class="chip line">${k.steps ? '1. ' : ''}${esc(k.sayLabel)}</span>` : ''}
           ${k.speakLabel ? `<span class="chip line">${k.steps ? '2. ' : ''}${esc(k.speakLabel.replace(/^Écouter /, 'Se lit '))}</span>` : ''}
@@ -376,7 +377,9 @@ export default async function classroom(el, ctx, params) {
           ${k.ex ? `<button class="btn soft sm" data-lw="ex">🔊 Écouter le verset</button>` : ''}</div>`
       : c === 0 && L.read ? `<p>Leçon de lecture : ${L.read.surahs.map(n => esc(surah(n).name)).join(', ')}.</p>${isTeacher ? `<button class="btn sm" id="lesread">Ouvrir ${esc(surah(L.read.surahs[0]).name)} dans la classe</button>` : ''}`
       : `<p class="mut">${esc(L.intro || '')}</p>`);
-    if (c === 0 && cards.length) box.insertAdjacentHTML('afterbegin', '');
+    // la case montrée par l'enseignant reste visible (chez l'élève, le tableau défile tout seul jusqu'à elle)
+    const g = box.querySelector('.lgrid'); if (g) g.scrollTop = prevScroll;
+    const on = box.querySelector('.lg-c.on'); if (on && g && !isTeacher) on.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   // un son de leçon : joué chez l'enseignant et chez l'élève
   function lessonSound(key, fromTeacher) {
@@ -387,6 +390,7 @@ export default async function classroom(el, ctx, params) {
     listenMute(true);
     const done = () => listenMute(false);
     lesAudio.onended = done; lesAudio.onpause = done;
+    if (key.startsWith('cs-')) { const w = cellSound(k, S.lesson.cell, key.slice(3)); if (w) playW(w).then(ok => ok || done()); else done(); return; }
     if (key === 'w' && k.w) playW(k.w).then(ok => ok || done());
     else if (key === 'nw' && k.nameW) playW(k.nameW).then(ok => ok || done());
     else if (key === 'ex' && k.ex) { lesAudio.src = verseAudio(k.ex[0], k.ex[1]); lesAudio.play().catch(done); }
@@ -570,16 +574,19 @@ export default async function classroom(el, ctx, params) {
     if (!call.muted) S.cutByTeacher = false;
   };
   $('#lessel', el)?.addEventListener('change', e => { S.lesson = e.target.value ? { id: e.target.value, c: 0 } : null; drawLesson(); share(); });
-  $('#lesprev', el)?.addEventListener('click', () => { if (!S.lesson) return; S.lesson = { ...S.lesson, c: Math.max(0, S.lesson.c - 1) }; drawLesson(); share(); });
+  $('#lesprev', el)?.addEventListener('click', () => { if (!S.lesson) return; S.lesson = { ...S.lesson, c: Math.max(0, S.lesson.c - 1), cell: null }; drawLesson(); share(); });
   $('#lesnext', el)?.addEventListener('click', () => {
     if (!S.lesson) return;
     const L = lessonsOf(path).find(l => l.id === S.lesson.id), n = (L?.cards || []).length;
-    S.lesson = { ...S.lesson, c: Math.min(Math.max(0, n - 1), S.lesson.c + 1) }; drawLesson(); share();
+    S.lesson = { ...S.lesson, c: Math.min(Math.max(0, n - 1), S.lesson.c + 1), cell: null }; drawLesson(); share();
   });
   $('#lesclose', el)?.addEventListener('click', () => { S.lesson = null; drawLesBar(); drawLesson(); share(); });
   $('#lestoc', el)?.addEventListener('click', () => { S.lesson = { id: '_toc', c: 0 }; drawLesson(); share(); });
   $('#lescard', el).addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o && isTeacher) { S.lesson = { id: o.dataset.open, c: 0 }; drawLesBar(); drawLesson(); share(); return; }
+    // l'enseignant touche une case du tableau : elle s'allume chez l'élève
+    const gc = e.target.closest('[data-gi]'); if (gc && isTeacher) { S.lesson = { ...S.lesson, cell: +gc.dataset.gi }; drawLesson(); share(); return; }
+    const cs = e.target.closest('[data-cs]'); if (cs) { lessonSound('cs-' + cs.dataset.cs, isTeacher); return; }
     const b2 = e.target.closest('[data-lw]'); if (b2) return lessonSound(b2.dataset.lw, isTeacher);
     if (e.target.closest('#lesread')) {
       const L = lessonsOf(path).find(l => l.id === S.lesson?.id); const n = L?.read?.surahs?.[0]; if (!n) return;

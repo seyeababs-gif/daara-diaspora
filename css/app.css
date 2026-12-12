@@ -826,3 +826,28 @@ button.lg-c:active { transform: scale(.95) }
 .vid .mini-v.me { transform: scaleX(-1) }
 .vid .mini-v[hidden] { display: none }
 .vid.has-v .ring > :not(video) { visibility: hidden }
+/* ===== Barre d'appel flottante : toujours visible pendant le cours, sans gêner ===== */
+.call-dock { position: fixed; z-index: 35; right: 10px; bottom: 16px; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 8px;
+  border-radius: 999px; background: color-mix(in srgb, #0b1f19 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 26px -10px #000a; color: #fff; max-width: calc(100vw - 20px); transition: opacity .2s }
+@media (max-width: 899px) { body.in-class .call-dock { bottom: calc(76px + env(safe-area-inset-bottom)) } }
+body.in-class #app { padding-bottom: 72px }
+.dk-st { width: 14px; height: 14px; min-width: 14px; padding: 0; border-radius: 50%; border: 2px solid #ffffff55; background: #e0a526; cursor: pointer }
+.dk-st.ok { background: #3fb48f } .dk-st.bad { background: #d9534f }
+.dk-b { position: relative; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 calc(var(--lv, 0) * 6px) #3fb48f80; transition: box-shadow .08s linear }
+.dk-b.speaking { outline: 2px solid #3fb48f; outline-offset: 1px }
+.dk-av { display: grid; place-items: center; width: 100%; height: 100% }
+.dk-av > * { width: 38px !important; height: 38px !important; font-size: 15px !important }
+.dk-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000 }
+.dk-v.me { transform: scaleX(-1) }
+.dk-v[hidden] { display: none }
+.dk-btn { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #ffffff1f; color: #fff; font-size: 17px; cursor: pointer; display: grid; place-items: center; line-height: 1 }
+.dk-btn small { position: absolute; bottom: -2px; left: 50%; translate: -50% 0; font-size: 8px; background: #0b1f19; padding: 0 3px; border-radius: 4px }
+.dk-btn.off { background: #d9534f; }
+.dk-btn#dkcam.off { background: #ffffff1f; opacity: .7 }
+.dk-btn.on { background: #e0a526; color: #1d1503 }
+.dk-btn:disabled { opacity: .5 }
+#dkhear { font-size: 13px }
+/* repliée : juste le point d'état et la bulle de l'autre personne */
+.call-dock.min .dk-btn { display: none }
+.call-dock.min { padding: 5px }

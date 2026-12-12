@@ -88,11 +88,14 @@ export default async function classroom(el, ctx, params) {
       btn.textContent = micError ? '🎙 Activer le micro' : S.autoMuted ? '🎧 Écoute en cours' : muted && S.cutByTeacher ? '🔇 Coupé par l\'enseignant · toucher pour rouvrir' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
       btn.className = 'btn ' + (micError || muted ? 'ghost' : '');
       btn.disabled = !micError && !!S.autoMuted;
+      const dm = $('#dkmic', el);
+      if (dm) { dm.textContent = micError || muted ? '🔇' : '🎙'; dm.classList.toggle('off', !!(micError || muted)); dm.disabled = !micError && !!S.autoMuted; dm.title = btn.textContent; }
       // l'élève dit à l'enseignant si son micro est ouvert (pour le bouton « Couper / rendre la parole »)
       if (!isTeacher && !S.autoMuted && muted !== S._lastMute) { S._lastMute = muted; chan.send({ micSt: { muted } }); }
       const ok = peers.filter(p => p.state === 'ok');
       const st = $('#callst', el);
       st.className = 'chip ' + (ok.length ? 'ok' : peers.some(p => p.state === 'echec') ? 'bad' : 'warn');
+      const dk = $('#dkst', el); if (dk) { dk.className = 'dk-st ' + (ok.length ? 'ok' : peers.some(p => p.state === 'echec') ? 'bad' : 'warn'); dk.title = ok.length ? 'En ligne' : 'En attente / connexion'; }
       st.textContent = ok.length ? `● En ligne (${ok.length + 1})` : peers.length ? 'Connexion…' : (isTeacher ? 'En attente de l\'élève' : 'En attente de l\'enseignant');
       el.querySelectorAll('#tiles .vid').forEach(t => {
         const role = t.dataset.role, mine = roleOf(me.role) === role;
@@ -112,6 +115,7 @@ export default async function classroom(el, ctx, params) {
       else { const p = callPeers().find(x => x.id === who); if (p) tile = el.querySelector(`#tiles .vid[data-role="${roleOf(p.role)}"]`); }
       tile?.style.setProperty('--lv', Math.min(1, v * 2.2).toFixed(2));
       tile?.classList.toggle('speaking', v > 0.06);
+      const dkb = tile && el.querySelector(`#dock .dk-b[data-role="${tile.dataset.role}"]`); if (dkb) { dkb.style.setProperty('--lv', Math.min(1, v * 2.2).toFixed(2)); dkb.classList.toggle('speaking', v > 0.06); }
     },
     needTap(fn) { tapFns.push(fn); const t = $('#tapsound', el); if (t) t.hidden = false; },
     // Petite vidéo ronde dans la bulle du participant (à la place de ses initiales)
@@ -120,8 +124,11 @@ export default async function classroom(el, ctx, params) {
       if (who === 'me') tile = el.querySelector(`#tiles .vid[data-role="${roleOf(me.role)}"]`);
       else { const p = callPeers().find(x => x.id === who); if (p) tile = el.querySelector(`#tiles .vid[data-role="${roleOf(p.role)}"]`); else { setTimeout(() => callUI.video(who, ms), 800); return; } }
       const v = tile?.querySelector('.mini-v'); if (!v) return;
-      if (ms) { if (v.srcObject !== ms) v.srcObject = ms; v.hidden = false; v.classList.toggle('me', who === 'me'); v.play().catch(() => {}); tile.classList.add('has-v'); }
-      else { v.hidden = true; v.srcObject = null; tile.classList.remove('has-v'); }
+      const dv = el.querySelector(`#dock .dk-b[data-role="${tile.dataset.role}"] .dk-v`);
+      for (const x of [v, dv]) { if (!x) continue;
+        if (ms) { if (x.srcObject !== ms) x.srcObject = ms; x.hidden = false; x.classList.toggle('me', who === 'me'); x.play().catch(() => {}); }
+        else { x.hidden = true; x.srcObject = null; } }
+      tile.classList.toggle('has-v', !!ms); dv?.parentElement.classList.toggle('has-v', !!ms);
     },
     camError(kind) { toast(kind === 'refused' ? 'La caméra est refusée : autorisez-la dans les réglages du navigateur.' : 'Aucune caméra trouvée sur cet appareil.', 'bad'); }
   };
@@ -205,6 +212,15 @@ export default async function classroom(el, ctx, params) {
     </div>
 
     <div class="stack">
+      <div class="call-dock" id="dock" role="region" aria-label="Appel en cours">
+        <button class="dk-st" id="dkst" title="Réduire / agrandir la barre d'appel" aria-label="Réduire ou agrandir la barre d'appel"></button>
+        <span class="dk-b" data-role="teacher" title="${esc(b.teacher_name)}"><span class="dk-av">${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 40)}</span><video class="dk-v" playsinline autoplay muted hidden></video></span>
+        <span class="dk-b" data-role="student" title="${esc(b.child_name)}"><span class="dk-av">${avatar(b.child_name, b.child_color || '#e0a526', 40)}</span><video class="dk-v" playsinline autoplay muted hidden></video></span>
+        <button class="dk-btn" id="dkmic" aria-label="Micro">🎙</button>
+        <button class="dk-btn off" id="dkcam" aria-label="Caméra">📷</button>
+        ${isTeacher ? '<button class="dk-btn" id="dkpmic" aria-label="Micro de l\'élève" title="Couper ou rouvrir le micro de l\'élève">🔇<small>élève</small></button>' : ''}
+        <button class="dk-btn" id="dkhear" aria-label="Je n'entends pas" title="Je n'entends pas">🔈?</button>
+      </div>
       <div class="card call-card">
         <div class="row between"><h3 style="margin:0">Appel</h3><span class="chip warn" id="callst">Connexion…</span></div>
         <div class="vids" id="tiles">
@@ -439,6 +455,7 @@ export default async function classroom(el, ctx, params) {
   function drawMicCtl() {
     const b2 = $('#pmic', el); if (!b2) return;
     b2.textContent = S.pupilMuted ? '🎙 Rouvrir le micro de l\'élève' : '🔇 Couper le micro de l\'élève';
+    const dp = $('#dkpmic', el); if (dp) { dp.innerHTML = (S.pupilMuted ? '🎙' : '🔇') + '<small>élève</small>'; dp.classList.toggle('on', !!S.pupilMuted); dp.title = b2.textContent; }
     b2.dataset.on = S.pupilMuted ? '1' : '0';
     b2.className = 'btn sm ' + (S.pupilMuted ? 'acc' : 'ghost');
   }
@@ -625,10 +642,20 @@ export default async function classroom(el, ctx, params) {
     chan.send({ micCtl: { on } }); S.pupilMuted = !on; drawMicCtl();
     toast(on ? 'Micro de l\'élève rouvert.' : 'Micro de l\'élève coupé. Il peut le rouvrir s\'il veut parler.');
   });
+  // La barre se replie en une seule pastille (toucher le point d'état) pour ne jamais gêner le cours ; le choix est retenu.
+  const dock = $('#dock', el);
+  try { if (localStorage.getItem('daara.dock.min') === '1') dock.classList.add('min'); } catch (e) { /* */ }
+  $('#dkst', el).onclick = () => { dock.classList.toggle('min'); try { localStorage.setItem('daara.dock.min', dock.classList.contains('min') ? '1' : '0'); } catch (e) { /* */ } };
+  $('#dkmic', el).onclick = () => $('#mic', el).click();
+  $('#dkcam', el).onclick = () => $('#cam', el).click();
+  $('#dkhear', el).onclick = () => $('#nohear', el).click();
+  $('#dkpmic', el)?.addEventListener('click', () => $('#pmic', el).click());
+  document.body.classList.add('in-class');
   $('#cam', el).onclick = async () => {
     if (!call) return toast('L\'appel n\'est pas encore lancé.');
     const b2 = $('#cam', el); b2.disabled = true;
     if (call.cam) call.stopCam(); else await call.startCam();
+    $('#dkcam', el).classList.toggle('off', !call.cam);
     b2.disabled = false; b2.textContent = call.cam ? '📷 Couper ma caméra' : '📷 Activer ma caméra'; b2.className = 'btn ' + (call.cam ? '' : 'ghost');
   };
   $('#nohear', el).onclick = () => {
@@ -708,5 +735,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { document.body.classList.remove('in-class'); window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

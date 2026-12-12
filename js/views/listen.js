@@ -17,7 +17,17 @@ export const LREC = [
   { id: 'minshawi', label: 'Mohamed Siddiq Al-Minshawi', qdc: 9 },
   { id: 'toure', label: 'Cheikh Mohamed El Hadi Touré', toure: true },
   { id: 'husary', label: 'Mahmoud Khalil Al-Husary', qdc: 6 },
-  { id: 'alafasy', label: 'Mishary Rashid Alafasy', qdc: 7 }
+  { id: 'husary_muallim', label: 'Al-Husary — mode enseignant (lent)', qdc: 12 },
+  { id: 'minshawi_kids', label: 'Al-Minshawi — répétition pour enfants', qdc: 168 },
+  { id: 'alafasy', label: 'Mishary Rashid Alafasy', qdc: 7 },
+  { id: 'abdulbaset', label: 'Abdul Basit Abdus-Samad', qdc: 2 },
+  { id: 'abdulbaset_mj', label: 'Abdul Basit Abdus-Samad (mujawwad)', qdc: 1 },
+  { id: 'sudais', label: 'Abdur-Rahman As-Sudais', qdc: 3 },
+  { id: 'shuraim', label: 'Saoud Ash-Shuraim', qdc: 10 },
+  { id: 'shatri', label: 'Abu Bakr Ash-Shatri', qdc: 4 },
+  { id: 'rifai', label: 'Hani Ar-Rifai', qdc: 5 },
+  { id: 'dussary', label: 'Yasser Ad-Dussary', qdc: 97 },
+  { id: 'tunaiji', label: 'Khalifa At-Tunaiji', qdc: 161 }
 ];
 /** Étoile à n branches (khatam) : chemin SVG. */
 const star = (r1, r2, n = 8, rot = 0) => Array.from({ length: n * 2 }, (_, i) => {
@@ -61,9 +71,9 @@ const loadTiming = (n, rec) => rec.toure ? loadToureTiming(n) : once(`a${n}:${re
   const verses = {};
   for (const t of f.verse_timings || []) {
     const vn = +String(t.verse_key).split(':')[1];
-    const seg = {};
-    for (const s of t.segments || []) if (s.length >= 3) seg[s[0]] = [s[s.length - 2], s[s.length - 1]];
-    verses[vn] = { from: t.timestamp_from, to: t.timestamp_to, seg };
+    const seg = {}, list = [];
+    for (const s of t.segments || []) if (s.length >= 3) { const a = s[s.length - 2], b = s[s.length - 1]; if (!seg[s[0]]) seg[s[0]] = [a, b]; list.push([s[0], a, b]); }
+    verses[vn] = { from: t.timestamp_from, to: t.timestamp_to, seg, list };
   }
   return { url: f.audio_url, verses };
 });
@@ -151,6 +161,11 @@ export default async function listen(el, ctx, params) {
   let liveRep = 0, liveGap = 0, gapOn = false, chan = null, unlocked = false;
   // La basmala est récitée avant le verset 1 (sauf Al-Fatiha, où elle est le verset 1, et At-Tawba).
   const hasBasmala = () => from === 1 && n !== 1 && n !== 9 && (T(1)?.from ?? 0) > 1500;
+  // Sinon on la fait réciter par le même récitateur, à partir de son enregistrement d'Al-Fatiha (verset 1 = basmala).
+  const pre = new Audio(); pre.preload = 'auto';
+  let preT = null, inPre = false;
+  const needPre = () => !!preT && from === 1 && n !== 1 && n !== 9 && !hasBasmala();
+  function endPre() { inPre = false; pre.pause(); }
   const lx = $('#lx', el), sparks = $('#lx-sparks', el);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* Frise des versets : un segment par verset, le verset en cours se remplit. */
@@ -202,6 +217,11 @@ export default async function listen(el, ctx, params) {
     }
     if (!alive) return;
     audio.src = tim.url;
+    preT = null; inPre = false; pre.pause();
+    if (n !== 1 && n !== 9 && !hasBasmala()) {
+      const r0 = rec;
+      loadTiming(1, rec).then(f => { if (!alive || rec !== r0 || !f.verses[1]) return; const t = f.verses[1]; preT = { from: t.from, to: t.to, list: t.list || Object.entries(t.seg).map(([p, x]) => [+p, ...x]) }; pre.src = f.url; }).catch(() => {});
+    }
     note('');
     if (tim.toure) {
       for (const [k, t] of Object.entries(tim.verses)) { const v = V(+k); if (v) approxWords(v, t); }
@@ -235,7 +255,7 @@ export default async function listen(el, ctx, params) {
   function showIntro() {
     if (intro) return;
     intro = true; cur = 0;
-    stage.innerHTML = `<div class="lx-v on ar lx-basmala enter" id="lx-cur">${BASMALA.split(' ').map((w, k) => `<span class="lx-w" style="--d:${k * 160}ms"><span class="ar lx-a">${w}</span></span>`).join('')}</div>`;
+    stage.innerHTML = `<div class="lx-v on ar lx-basmala enter" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${BASMALA.split(' ').map((w, k) => `<span class="lx-w" data-k="${k}" style="--d:${k * 160}ms"><span class="ar lx-a">${w}<span class="lx-f" aria-hidden="true">${w}</span></span></span>`).join('')}</div>`;
     const fr = $('#lx-fr', el); fr.classList.remove('in'); void fr.offsetWidth;
     fr.innerHTML = '« Au nom d\'Allah, le Tout Miséricordieux, le Très Miséricordieux »'; fr.classList.add('in');
     lx.classList.add('lx-open');
@@ -286,7 +306,7 @@ export default async function listen(el, ctx, params) {
   const tStart = () => (hasBasmala() ? 0 : (T(from)?.from ?? 0)) / 1000;
   const tEnd = () => (T(to)?.to ?? audio.duration * 1000) / 1000;
   function stop(silent = false) {
-    clipEnd = null; playing = false; liveRep = 0; gapOn = false; clearTimeout(liveGap); audio.pause(); cancelAnimationFrame(raf);
+    clipEnd = null; playing = false; liveRep = 0; gapOn = false; clearTimeout(liveGap); audio.pause(); endPre(); cancelAnimationFrame(raf);
     const b = $('#lx-play', el); if (b) { b.textContent = '▶'; b.classList.remove('on'); }
     if (!silent) paint();
   }
@@ -297,6 +317,11 @@ export default async function listen(el, ctx, params) {
     if (!cur) cur = from;
     if (!(t >= tStart() && t < tEnd() - 0.05)) audio.currentTime = cur === from ? tStart() : T(cur)?.from / 1000 || tStart();
     playing = true; $('#lx-play', el).textContent = '⏸'; $('#lx-play', el).classList.add('on');
+    if (needPre() && clipEnd == null && cur === from && Math.abs(audio.currentTime - tStart()) < 0.06) {
+      inPre = true; pre.currentTime = preT.from / 1000; showIntro();
+      try { await pre.play(); } catch (e) { inPre = false; stop(); toast('Touchez ▶ pour lancer la récitation.'); return; }
+      tick(); return;
+    }
     try { await audio.play(); } catch (e) { stop(); toast('Touchez ▶ pour lancer la récitation.'); return; }
     tick();
   }
@@ -304,6 +329,16 @@ export default async function listen(el, ctx, params) {
     cancelAnimationFrame(raf);
     const step = () => {
       if (!playing) return;
+      if (inPre) {
+        if (!audio.paused) endPre();
+        else if (pre.ended || pre.currentTime * 1000 >= preT.to - 30) { endPre(); audio.currentTime = tStart(); audio.play().catch(() => stop()); }
+        else {
+          showIntro();
+          const pm = pre.currentTime * 1000; let hit = null; for (const it of preT.list) if (pm >= it[1]) hit = it;
+          if (hit) moveHighlight(hit[0] - 1, Math.min(1, (pm - hit[1]) / Math.max(1, hit[2] - hit[1])));
+          raf = requestAnimationFrame(step); return;
+        }
+      }
       const ms = audio.currentTime * 1000;
       if (gapOn) { raf = requestAnimationFrame(step); return; }
       if (clipEnd != null && ms / 1000 >= clipEnd) {
@@ -328,7 +363,11 @@ export default async function listen(el, ctx, params) {
       const t = T(cur), v = V(cur);
       if (t && v) {
         let k = -1, frac = 0;
-        v.words.forEach((w, j) => { const sg = t.seg[w.pos]; if (sg && ms >= sg[0]) { k = j; frac = Math.min(1, (ms - sg[0]) / Math.max(1, sg[1] - sg[0])); } });
+        if (t.list?.length) {
+          // dernier mot commencé (gère aussi les mots répétés)
+          let hit = null; for (const it of t.list) if (ms >= it[1]) hit = it;
+          if (hit) { k = v.words.findIndex(w => w.pos === hit[0]); frac = Math.min(1, (ms - hit[1]) / Math.max(1, hit[2] - hit[1])); }
+        } else v.words.forEach((w, j) => { const sg = t.seg[w.pos]; if (sg && ms >= sg[0]) { k = j; frac = Math.min(1, (ms - sg[0]) / Math.max(1, sg[1] - sg[0])); } });
         wordIx = k; moveHighlight(k, frac);
       }
       progress(ms);

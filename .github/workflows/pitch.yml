@@ -9,6 +9,10 @@ on:
         description: "Sourates (ex. 1-114, 78-114)"
         default: "1-114"
         required: true
+      reciters:
+        description: "Récitateurs (liste JSON)"
+        default: '["husary","alafasy","minshawi","toure"]'
+        required: true
 
 jobs:
   pitch:
@@ -17,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        reciter: [husary, alafasy, minshawi, toure]
+        reciter: ${{ fromJSON(github.event.inputs.reciters) }}
     steps:
       - uses: actions/checkout@v5
       - name: Outils

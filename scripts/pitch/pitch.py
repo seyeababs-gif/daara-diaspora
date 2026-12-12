@@ -18,7 +18,8 @@ import numpy as np
 
 SR, HOP, WIN = 16000, 0.02, 0.048
 FMIN, FMAX = 65.0, 520.0
-QDC = {'husary': 6, 'alafasy': 7, 'minshawi': 9}
+QDC = {'husary': 6, 'alafasy': 7, 'minshawi': 9, 'husary_muallim': 12, 'minshawi_kids': 168, 'abdulbaset': 2,
+       'abdulbaset_mj': 1, 'sudais': 3, 'shuraim': 10, 'shatri': 4, 'rifai': 5, 'dussary': 97, 'tunaiji': 161}
 UA = {'User-Agent': 'DaaraDiaspora-pitch/1.0'}
 
 

@@ -75,6 +75,11 @@ const loadTiming = (n, rec) => rec.toure ? loadToureTiming(n) : once(`a${n}:${re
     for (const s of t.segments || []) if (s.length >= 3) { const a = s[s.length - 2], b = s[s.length - 1]; if (!seg[s[0]]) seg[s[0]] = [a, b]; list.push([s[0], a, b]); }
     verses[vn] = { from: t.timestamp_from, to: t.timestamp_to, seg, list };
   }
+  // Bornes des versets corrigées : chez certains récitateurs le premier mot commence avant le « début » officiel du verset,
+  // et le verset suivant avant sa « fin » officielle. On ne coupe jamais un mot et on ne déborde jamais sur le verset suivant.
+  const ks = Object.keys(verses).map(Number).sort((a, b) => a - b);
+  for (const k of ks) { const v = verses[k]; if (v.list.length) v.from = Math.min(v.from, ...v.list.map(x => x[1])); }
+  for (let i = 0; i < ks.length - 1; i++) { const v = verses[ks[i]]; v.to = Math.max(v.from + 1, Math.min(v.to, verses[ks[i + 1]].from)); }
   return { url: f.audio_url, verses };
 });
 
@@ -165,7 +170,22 @@ export default async function listen(el, ctx, params) {
   const pre = new Audio(); pre.preload = 'auto';
   let preT = null, inPre = false, unlocking = false, skipPre = false;
   const needPre = () => !!preT && from === 1 && n !== 1 && n !== 9 && !hasBasmala();
-  function endPre() { inPre = false; pre.pause(); }
+  let preTimer = 0, preLive = false;
+  function endPre() { inPre = false; preLive = false; clearTimeout(preTimer); pre.pause(); }
+  /* Basmala en cours ? Sinon on coupe tout de suite (jamais un mot d'Al-Fatiha) et la sourate enchaîne. */
+  function preStep() {
+    if (!inPre) return false;
+    if (!preLive) return true; // la basmala est en train de démarrer
+    if (!pre.ended && !pre.error && !pre.paused && pre.currentTime * 1000 < preT.end - 15) return true;
+    pre.pause();
+    if (unlocking) return true; // le lecteur de la sourate se prépare encore : un court silence
+    endPre(); audio.currentTime = tStart();
+    audio.play().catch(() => { skipPre = true; stop(); toast('Touchez ▶ pour continuer la récitation.'); });
+    return false;
+  }
+  // relais si l'écran est verrouillé ou l'onglet en arrière-plan (l'animation ne tourne plus)
+  pre.addEventListener('timeupdate', () => { if (playing && inPre) preStep(); });
+  pre.addEventListener('ended', () => { if (playing && inPre) preStep(); });
   const lx = $('#lx', el), sparks = $('#lx-sparks', el);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* Frise des versets : un segment par verset, le verset en cours se remplit. */
@@ -220,7 +240,20 @@ export default async function listen(el, ctx, params) {
     preT = null; inPre = false; pre.pause();
     if (n !== 1 && n !== 9 && !hasBasmala()) {
       const r0 = rec;
-      loadTiming(1, rec).then(f => { if (!alive || rec !== r0 || !f.verses[1]) return; const t = f.verses[1]; preT = { from: t.from, to: t.to, list: t.list || Object.entries(t.seg).map(([p, x]) => [+p, ...x]) }; pre.src = f.url; }).catch(() => {});
+      loadTiming(1, rec).then(f => {
+        if (!alive || rec !== r0 || !f.verses[1]) return;
+        const t = f.verses[1], nx = f.verses[2];
+        let list = (t.list || []).filter(x => Number.isFinite(x[1]) && Number.isFinite(x[2]));
+        // fin = dernier mot de la basmala + un souffle, jamais au-delà du début du verset 2
+        const segEnd = list.length ? Math.max(...list.map(x => x[2])) + 250 : t.to;
+        const end = Math.min(t.to, segEnd, nx ? nx.from - 40 : Infinity);
+        // minutage incomplet (un seul segment, Cheikh Touré…) : les 4 mots se partagent la durée
+        if (![1, 2, 3, 4].every(p => list.some(x => x[0] === p))) {
+          const a = list.length ? Math.min(...list.map(x => x[1])) : t.from, d = (end - 250 - a) / 4;
+          list = [0, 1, 2, 3].map(k => [k + 1, a + k * d, a + (k + 1) * d]);
+        }
+        preT = { from: t.from, end, list }; pre.src = f.url;
+      }).catch(() => {});
     }
     note('');
     if (tim.toure) {
@@ -326,6 +359,9 @@ export default async function listen(el, ctx, params) {
       unlocking = true; audio.muted = true;
       audio.play().then(() => audio.pause()).catch(() => {}).finally(() => { audio.muted = false; audio.currentTime = tStart(); unlocking = false; });
       try { await pre.play(); } catch (e) { inPre = false; stop(); toast('Touchez ▶ pour lancer la récitation.'); return; }
+      if (!inPre) return;
+      preLive = true; clearTimeout(preTimer);
+      preTimer = setTimeout(function again() { if (playing && preStep()) preTimer = setTimeout(again, 30); }, Math.max(0, preT.end - 15 - pre.currentTime * 1000));
       tick(); return;
     }
     try { await audio.play(); } catch (e) { stop(); toast('Touchez ▶ pour lancer la récitation.'); return; }
@@ -337,11 +373,7 @@ export default async function listen(el, ctx, params) {
       if (!playing) return;
       if (inPre) {
         if (!audio.paused && !unlocking) endPre();
-        else if (!unlocking && (pre.ended || pre.error || pre.paused || pre.currentTime * 1000 >= preT.to - 30)) {
-          endPre(); audio.currentTime = tStart();
-          audio.play().catch(() => { skipPre = true; stop(); toast('Touchez ▶ pour continuer la récitation.'); });
-        }
-        else {
+        else if (preStep()) {
           showIntro();
           const pm = pre.currentTime * 1000; let hit = null; for (const it of preT.list) if (pm >= it[1]) hit = it;
           if (hit) moveHighlight(hit[0] - 1, Math.min(1, (pm - hit[1]) / Math.max(1, hit[2] - hit[1])));

@@ -105,7 +105,14 @@ const W = (s, a, ar, tr, fr) => ({ s, a, ar, tr, fr });
 const letterLesson = (id, title, chars, extra = '') => ({
   id, course: 'lecture', unit: '1 · Les lettres', title,
   intro: `${chars.length} lettres. Pour chacune, trois étapes : 1. son nom, 2. son son (avec « a »), 3. un mot du Coran qui commence par elle. Touchez chaque 🔊 et répétez à voix haute. ${extra}`.trim(),
-  cards: chars.map(c => {
+  cards: [
+    // l'alphabet entier, au tout début du cours
+    ...(id === 'lec-1' ? [{ title: 'L\'alphabet : les 28 lettres', text: 'Voici toutes les lettres, de droite à gauche, avec leur nom. On les apprend quatre par quatre, en commençant par celles qui se ressemblent.',
+      grid: { head: [], rows: chunk(ALL.map(c => [c, L[c].name]), 4) } }] : []),
+    // les lettres de la leçon, d'un coup d'œil
+    { title: `Les ${chars.length} lettres de cette leçon`, text: 'Regardez-les bien : leur forme, leur nom et leur son (avec « a »). On les voit ensuite une par une.',
+      grid: { head: [], rows: [chars.map(c => [c, `${L[c].name} · ${c === 'ا' ? 'a' : L[c].tr + 'a'}`])] } },
+    ...chars.map(c => {
     const [s, a, ar, tr] = LETTER_WORD[c];
     const tips = [L[c].how, ZONE[c] ? `Le son naît : ${ZONE[c]}.` : '', HEAVY.has(c) ? 'Lettre lourde : son grave, bouche arrondie.' : ''].filter(Boolean).join(' ');
     return { big: c, title: L[c].name, text: tips, steps: true,
@@ -114,6 +121,10 @@ const letterLesson = (id, title, chars, extra = '') => ({
       speakLabel: `Son : « ${c === 'ا' ? 'a' : L[c].tr + 'a'} »`,
       w: W(s, a, ar, tr), example: true, la: c };
   }),
+    // récapitulatif : chaque lettre seule, au début, au milieu et à la fin d'un mot
+    { title: 'Récapitulatif : les formes de ces lettres', text: 'Chaque ligne : la lettre seule, puis au début, au milieu et à la fin d\'un mot (de droite à gauche).',
+      grid: { head: FORMS4.map(f => f.head), rows: chars.map(c => FORMS4.map(f => [f.ar(c), f.head === 'seule' ? L[c].name : ''])) } }
+  ],
   quiz: letterQuiz(chars)
 });
 

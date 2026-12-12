@@ -30,7 +30,12 @@ export default async function lesson(el, ctx, params) {
     <div class="card lesson" id="stage" style="margin-top:12px"></div></div>`;
   const stage = $('#stage', el);
   const steps = L.read ? ['Lire'] : ['Découvrir', 'S\'exercer', 'Résultat'];
-  const setStep = i => { $('#sb', el).innerHTML = steps.map((s, j) => `<span class="${j === i ? 'on' : j < i ? 'done' : ''}">${j < i ? '✓ ' : ''}${esc(s)}</span>`).join(''); };
+  const setStep = i => {
+    $('#sb', el).innerHTML = steps.map((s, j) => j === 0 && i > 0 && !L.read
+      ? `<button type="button" class="done sb-back" id="sbback">← Revoir les cartes</button>`
+      : `<span class="${j === i ? 'on' : j < i ? 'done' : ''}">${j < i ? '✓ ' : ''}${esc(s)}</span>`).join('');
+    const bk = $('#sbback', el); if (bk) bk.onclick = () => { audio.pause(); c = Math.max(0, L.cards.length - 1); showCards(); };
+  };
 
   // ----- Lecture d'une sourate verset par verset (dernière leçon du cours de lecture) -----
   if (L.read) {
@@ -74,12 +79,30 @@ export default async function lesson(el, ctx, params) {
     return `${gridHTML(k.grid, { on, seen, tall: total > 30 })}
       <p class="small mut lg-prog">${seen.size ? `✓ ${seen.size} / ${total} vue${seen.size > 1 ? 's' : ''}` : 'Touchez une case.'}</p>`;
   };
+  // Avancer ou reculer d'une carte (boutons, points, glisser du doigt, flèches du clavier)
+  const go = d => {
+    if (d < 0) { if (c > 0) { c--; showCards(); } return; }
+    if (c < L.cards.length - 1) { c++; showCards(); } else startQuiz();
+  };
+  let inCards = false, tx = 0, ty = 0;
+  stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (!inCards || e.target.closest('.lgrid, .lg-pop')) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1);   // glisser vers la gauche : carte suivante
+  }, { passive: true });
+  const onKey = e => { if (!inCards || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); };
+  document.addEventListener('keydown', onKey);
   const showCards = () => {
+    inCards = true;
     setStep(0);
     const k = L.cards[c];
     // Étapes sonores de la carte : le nom de la lettre, puis son son, puis un mot du Coran (récitateur).
     const n = k.steps ? [1, 2, 3] : [];
-    stage.innerHTML = `${k.big ? `<div class="glyph">${k.big}</div>` : ''}<h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>${k.grid ? (k.table ? `<div id="lgt">${tableHTML(k)}</div>` : gridHTML(k.grid)) : ''}
+    const nav = `<div class="card-nav"><button class="btn ghost sm" data-nav="-1" ${c ? '' : 'disabled'} aria-label="Carte précédente">‹ Précédent</button>
+      <span class="small mut">Carte ${c + 1} / ${L.cards.length}</span>
+      <button class="btn ghost sm" data-nav="1" aria-label="Carte suivante">${c < L.cards.length - 1 ? 'Suivant ›' : 'Exercice ›'}</button></div>`;
+    stage.innerHTML = `${nav}${k.big ? `<div class="glyph">${k.big}</div>` : ''}<h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>${k.grid ? (k.table ? `<div id="lgt">${tableHTML(k)}</div>` : gridHTML(k.grid)) : ''}
       ${k.sayLabel || k.speakLabel ? `<div class="lw-steps">${k.nameW
         ? `<button class="lw-step" id="nw"><span class="lw-play"><span>🔊</span></span><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}<small class="mut" style="display:block">${k.nameW.alone ? `Récité dans le Coran (${esc(surah(k.nameW.s).name)}, 1)` : `Récité dans le Coran : « ${esc(k.nameW.tr)} » (${esc(surah(k.nameW.s).name)}, ${k.nameW.a})`}</small></span></button>`
         : k.sayLabel ? `<div class="lw-step"><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}</span></div>` : ''}
@@ -87,14 +110,16 @@ export default async function lesson(el, ctx, params) {
       ${k.w ? `<div class="lw-word"><button class="lw-play" id="wp" aria-label="Écouter"><span>🔊</span></button><div><span class="ar">${k.w.ar}</span><small>${n.length ? '<b>3.</b> Dans un mot du Coran : ' : k.example ? 'Exemple : ' : ''}« ${esc(k.w.tr)} »${k.w.fr ? ' · ' + esc(k.w.fr) : ''}</small></div></div>` : ''}
       ${k.pair ? `<div class="lw-pair">${k.pair.map((p, j) => `<button class="lw-word" data-pw="${j}"><span class="lw-play"><span>🔊</span></span><div><b class="ar">${p.la}</b> <span class="ar">${p.ar}</span><small>« ${esc(p.tr)} »</small></div></button>`).join('')}</div>` : ''}
       <div class="row" style="justify-content:center">${k.ex ? `<button class="btn soft sm" id="ex">🔊 Écouter le verset (${esc(surah(k.ex[0]).name)}, ${k.ex[1]})</button>` : ''}</div>
-      <div class="dots">${L.cards.map((_, j) => `<i class="${j === c ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="row between"><button class="btn ghost" id="pv" ${c ? '' : 'disabled'}>Précédent</button><button class="btn" id="nx">${c < L.cards.length - 1 ? 'Suivant' : 'Passer à l\'exercice'}</button></div>`;
+      <div class="dots">${L.cards.map((_, j) => `<button type="button" class="${j === c ? 'on' : ''}" data-dot="${j}" aria-label="Carte ${j + 1}"></button>`).join('')}</div>
+      <div class="row between"><button class="btn ghost" id="pv" ${c ? '' : 'disabled'}>‹ Précédent</button><button class="btn" id="nx">${c < L.cards.length - 1 ? 'Suivant ›' : 'Passer à l\'exercice ›'}</button></div>`;
     $('#wp', stage)?.addEventListener('click', () => playWord(k.w));
     $('#nw', stage)?.addEventListener('click', () => playWord(k.nameW));
     stage.querySelectorAll('[data-pw]').forEach(b => b.addEventListener('click', () => playWord(k.pair[+b.dataset.pw])));
     $('#ex', stage)?.addEventListener('click', () => playAyah(k.ex[0], k.ex[1]));
-    $('#pv', stage).onclick = () => { c--; showCards(); };
-    $('#nx', stage).onclick = () => { if (c < L.cards.length - 1) { c++; showCards(); } else startQuiz(); };
+    $('#pv', stage).onclick = () => go(-1);
+    $('#nx', stage).onclick = () => go(1);
+    stage.querySelectorAll('[data-nav]').forEach(b => (b.onclick = () => go(+b.dataset.nav)));
+    stage.querySelectorAll('[data-dot]').forEach(b => (b.onclick = () => { c = +b.dataset.dot; showCards(); }));
     if (k.table) $('#lgt', stage).onclick = e => {
       const s2 = e.target.closest('[data-cs]'); if (s2) { const w = cellSound(k, onBy[c], s2.dataset.cs); if (w) playWord(w); return; }
       if (e.target.closest('[data-lgx]')) { onBy[c] = -1; $('#lgt', stage).querySelector('.lg-c.on')?.classList.remove('on'); cellPop($('#lgt', stage), k, -1); return; }
@@ -108,7 +133,7 @@ export default async function lesson(el, ctx, params) {
 
   // ----- 2. S'exercer -----
   let Q = [], q = 0, good = 0, skipped = 0;
-  const startQuiz = () => { Q = lessonQs(L); q = 0; good = 0; skipped = 0; ask(); };
+  const startQuiz = () => { inCards = false; Q = lessonQs(L); q = 0; good = 0; skipped = 0; ask(); };
   const ask = () => {
     setStep(1);
     if (q >= Q.length) return result();
@@ -138,5 +163,5 @@ export default async function lesson(el, ctx, params) {
   };
 
   showCards();
-  return () => { audio.pause(); try { speechSynthesis.cancel(); } catch (e) { /* */ } };
+  return () => { audio.pause(); document.removeEventListener('keydown', onKey); try { speechSynthesis.cancel(); } catch (e) { /* */ } };
 }

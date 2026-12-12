@@ -812,3 +812,10 @@ button.lg-c:active { transform: scale(.95) }
 .board .lg-c { background: color-mix(in srgb, var(--acc) 10%, var(--card)); border-color: color-mix(in srgb, var(--acc) 35%, transparent) }
 .board .lg-c .ar, .board .lgd-big, .board .lgd-forms .ar, .board .les-glyph { color: var(--ink) }
 .board .lg-c small { color: color-mix(in srgb, var(--ink) 70%, transparent) }
+/* Navigation des cartes : en haut, points cliquables, retour depuis l'exercice */
+.card-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 8px }
+.card-nav .btn:disabled { opacity: .35 }
+.dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--line); cursor: pointer; transition: width .2s }
+.dots button.on { background: var(--g); width: 24px; border-radius: 5px }
+.dots { flex-wrap: wrap }
+.sb-back { font: inherit; border: 0; background: none; color: var(--g, #1f6b4f); font-weight: 700; cursor: pointer; padding: 0 }

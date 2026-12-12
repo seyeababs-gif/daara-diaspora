@@ -147,7 +147,9 @@ export default async function classroom(el, ctx, params) {
   if (b.status !== 'done' && window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia) {
     call = audioCall(chan, { name: me.role === 'teacher' ? b.teacher_name : me.role === 'parent' ? me.full_name : b.child_name, role: me.role }, callUI);
   }
-  const beat = setInterval(() => { if (!document.hidden) { if (isTeacher) share(); else sharePupil(); } }, 3000);
+  // Chaque geste est envoyé tout de suite ; ce rappel toutes les 10 s ne sert qu'à rattraper un message perdu
+  // (moins de messages = beaucoup plus de classes en même temps dans le forfait Supabase).
+  const beat = setInterval(() => { if (!document.hidden) { if (isTeacher) share(); else sharePupil(); } }, 10000);
   const onVis = () => { if (!document.hidden) { if (isTeacher) { share(); chan.send({ hello: true }); } else { chan.send({ hello: true }); sharePupil(); } } };
   document.addEventListener('visibilitychange', onVis);
 

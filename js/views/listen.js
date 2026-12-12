@@ -138,7 +138,7 @@ export default async function listen(el, ctx, params) {
       <label class="lx-chk"><input type="checkbox" id="lx-rep"> En boucle</label>
       <button class="lx-pill gold" id="lx-clip" type="button">🎬 Créer un extrait</button>
     </div>
-    <div class="lx-mark" aria-hidden="true"><img src="assets/mokkal-mark.png" alt=""><span><b>Mokkal</b><small>Apprendre. Réciter. Mémoriser.</small></span></div>
+    <div class="lx-mark" aria-hidden="true"><img src="assets/alkabirou-mark.png" alt=""><span><b>Alkabirou</b><small>Apprendre. Réciter. Mémoriser.</small></span></div>
     <div class="lx-cover" id="lx-cover" hidden></div>
     <p class="lx-note" id="lx-note"></p>
     <div class="lx-fix" id="lx-fix" hidden></div>
@@ -465,7 +465,7 @@ export default async function listen(el, ctx, params) {
     const a0 = cur || from, b0 = Math.min(S.ayahs, a0 + 2);
     const res = await modal({
       title: '🎬 Créer un extrait',
-      body: `<p class="mut">Une vidéo verticale (9:16) pour TikTok, Instagram ou WhatsApp : le texte animé, la mélodie et le logo Mokkal. Gardez l'extrait court : 1 à 5 versets.</p>
+      body: `<p class="mut">Une vidéo verticale (9:16) pour TikTok, Instagram ou WhatsApp : le texte animé, la mélodie et le logo Alkabirou. Gardez l'extrait court : 1 à 5 versets.</p>
         <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">Versets <select id="cf" style="width:auto">${opts.map(i => `<option ${i === a0 ? 'selected' : ''}>${i}</option>`).join('')}</select>
           à <select id="ct" style="width:auto">${opts.map(i => `<option ${i === b0 ? 'selected' : ''}>${i}</option>`).join('')}</select></div>
         <p class="small mut" style="margin:6px 0">Récitateur : ${esc(rec.label)}${rec.toure ? ' (minutage à vérifier ; demandez l\'accord de la famille avant de publier)' : ''}</p>
@@ -516,7 +516,7 @@ export default async function listen(el, ctx, params) {
     // Le navigateur de l'ordinateur n'autorise le son qu'après un clic : on le demande une fois.
     showCover(`<div class="lx-cover-in"><b>Tableau du live</b>
       <div class="lx-code">${esc(liveCode)}</div>
-      <ol><li>Sur votre téléphone, ouvrez Mokkal → <b>Live TikTok</b> → <b>Télécommande</b> et entrez ce code.</li>
+      <ol><li>Sur votre téléphone, ouvrez Alkabirou → <b>Live TikTok</b> → <b>Télécommande</b> et entrez ce code.</li>
       <li>Dans TikTok LIVE Studio, ajoutez une <b>capture de fenêtre</b> sur ce navigateur.</li></ol>
       <span class="lx-cover-tap">Cliquez ici pour activer le son</span></div>`, 'ready live');
     cover.onclick = e => {

@@ -18,7 +18,7 @@ export default async function live(el, ctx, params) {
     try { localStorage.setItem('daara.live.code', code); } catch (e) { /* */ }
     el.innerHTML = `
     <div class="page-head"><div><h2>Donner un cours en live sur TikTok</h2>
-      <p class="mut">Le tableau Mokkal s'affiche sur votre ordinateur et TikTok le diffuse. Vous le pilotez depuis votre téléphone : verset, mot surligné, récitation.</p></div></div>
+      <p class="mut">Le tableau Alkabirou s'affiche sur votre ordinateur et TikTok le diffuse. Vous le pilotez depuis votre téléphone : verset, mot surligné, récitation.</p></div></div>
     <div class="live-code card"><span class="small mut">Code de votre live</span><b>${esc(code)}</b><button class="btn ghost sm" id="new">Nouveau code</button></div>
     <div class="live-steps">
       <section class="card"><span class="live-n">1</span><h3>Sur l'ordinateur : le tableau</h3>
@@ -29,7 +29,7 @@ export default async function live(el, ctx, params) {
         <p class="mut">Ajoutez une source <b>Capture de fenêtre</b> sur le navigateur du tableau, en format portrait. Ajoutez votre caméra dans un coin si vous le souhaitez.</p>
         <p class="small mut">LIVE Studio fonctionne sur ordinateur Windows et n'est pas encore ouvert à tous les comptes. Vérifiez votre accès dans l'application TikTok.</p></section>
       <section class="card"><span class="live-n">3</span><h3>Sur votre téléphone : la télécommande</h3>
-        <p class="mut">Ouvrez Mokkal sur votre téléphone → <b>Live TikTok</b>, entrez le code <b>${esc(code)}</b>, ou ouvrez cette adresse :</p>
+        <p class="mut">Ouvrez Alkabirou sur votre téléphone → <b>Live TikTok</b>, entrez le code <b>${esc(code)}</b>, ou ouvrez cette adresse :</p>
         <code class="live-url">${esc(base())}#/live/telecommande/${esc(code)}</code>
         <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn acc" href="#/live/telecommande/${esc(code)}">Ouvrir la télécommande ici</a><button class="btn ghost" data-copy="${esc(base())}#/live/telecommande/${esc(code)}">Copier l'adresse</button></div></section>
     </div>

@@ -171,6 +171,15 @@ export default async function listen(el, ctx, params) {
   let preT = null, inPre = false, unlocking = false, skipPre = false;
   const needPre = () => !!preT && from === 1 && n !== 1 && n !== 9 && !hasBasmala();
   let preTimer = 0, preLive = false;
+  /* iPhone : un lecteur audio ne peut démarrer seul (après un compte à rebours, après la basmala) que s'il a déjà été
+     lancé une fois par un toucher. On « réveille » donc les deux lecteurs en silence au toucher qui lance l'extrait ou le live. */
+  function unlockAudio() {
+    for (const a of [audio, pre]) {
+      if (a._ok || !a.paused || !a.src) continue;
+      a._ok = true; a.muted = true;
+      a.play().then(() => { if (!playing || (a === pre) !== inPre) a.pause(); }).catch(() => { a._ok = false; }).finally(() => { a.muted = false; });
+    }
+  }
   function endPre() { inPre = false; preLive = false; clearTimeout(preTimer); pre.pause(); }
   /* Basmala en cours ? Sinon on coupe tout de suite (jamais un mot d'Al-Fatiha) et la sourate enchaîne. */
   function preStep() {
@@ -180,7 +189,11 @@ export default async function listen(el, ctx, params) {
     pre.pause();
     if (unlocking) return true; // le lecteur de la sourate se prépare encore : un court silence
     endPre(); audio.currentTime = tStart();
-    audio.play().catch(() => { skipPre = true; stop(); toast('Touchez ▶ pour continuer la récitation.'); });
+    audio.play().catch(() => {
+      skipPre = true; stop();
+      if (clip) showCover('<div class="lx-cover-in"><span class="lx-cover-tap">Touchez pour continuer</span></div>', 'resume');
+      else toast('Touchez ▶ pour continuer la récitation.');
+    });
     return false;
   }
   // relais si l'écran est verrouillé ou l'onglet en arrière-plan (l'animation ne tourne plus)
@@ -529,7 +542,8 @@ export default async function listen(el, ctx, params) {
   cover.addEventListener('click', e => {
     e.stopPropagation();
     if (e.target.closest('[data-quit]')) return clipOff();
-    if (cover.classList.contains('ready')) countdown();
+    if (cover.classList.contains('ready')) { unlockAudio(); countdown(); }
+    else if (cover.classList.contains('resume')) { cover.hidden = true; start(); }
     else if (cover.classList.contains('done')) clipOff();
   });
   // Pendant l'extrait, un toucher fait apparaître « Quitter » quelques secondes (rien d'autre n'est affiché).
@@ -601,7 +615,7 @@ export default async function listen(el, ctx, params) {
       <span class="lx-cover-tap">Cliquez ici pour activer le son</span></div>`, 'ready live');
     cover.onclick = e => {
       e.stopPropagation();
-      audio.muted = true; audio.play().then(() => { audio.pause(); audio.muted = false; }).catch(() => { audio.muted = false; });
+      unlockAudio();
       unlocked = true; cover.hidden = true; liveState();
     };
     chan = ctx.api.classChannel('live-' + liveCode, liveCmd, () => {});

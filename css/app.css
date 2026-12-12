@@ -819,3 +819,10 @@ button.lg-c:active { transform: scale(.95) }
 .dots button.on { background: var(--g); width: 24px; border-radius: 5px }
 .dots { flex-wrap: wrap }
 .sb-back { font: inherit; border: 0; background: none; color: var(--g, #1f6b4f); font-weight: 700; cursor: pointer; padding: 0 }
+/* Petite vidéo ronde dans la bulle du participant */
+.vid .ring { position: relative; width: 64px; height: 64px }
+.vid.has-v .ring { width: 88px; height: 88px; margin-top: -10px }
+.vid .mini-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: #000; transform: none }
+.vid .mini-v.me { transform: scaleX(-1) }
+.vid .mini-v[hidden] { display: none }
+.vid.has-v .ring > :not(video) { visibility: hidden }

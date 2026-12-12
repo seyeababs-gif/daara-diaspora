@@ -10,6 +10,7 @@ export function audioCall(chan, me, ui) {
   const id = Math.random().toString(36).slice(2, 10);
   const peers = new Map();                    // id distant -> { pc, audio, name, role, state, timer }
   let stream = null, muted = false, closed = false, actx = null;
+  let cam = null;                              // caméra facultative : petite vidéo dans la bulle du participant
   const send = m => chan.send({ rtc: { ...m, from: id } });
   const emit = () => ui.update({ peers: [...peers.values()].map(p => ({ id: p.id, name: p.name, role: p.role, state: p.state })), muted, mic: !!stream, micError: ui._micError || null });
 
@@ -38,6 +39,33 @@ export function audioCall(chan, me, ui) {
       if (tr.sender.track !== track) { tr.sender.replaceTrack(track).catch(() => {}); try { tr.sender.setStreams?.(stream); } catch (e) { /* */ } }
       if (tr.direction !== 'sendrecv') tr.direction = 'sendrecv';           // relance la négociation si besoin
     }
+  }
+  // ----- Vidéo (facultative, petite : 320 px, 15 images/s, pour garder l'appel léger) -----
+  function attachCam(p) {
+    if (p.pc.signalingState === 'closed') return;
+    const vt = p.pc.getTransceivers().filter(x => !x.stopped && (x.receiver.track?.kind === 'video' || x.sender.track?.kind === 'video'));
+    const track = cam?.getVideoTracks()[0] || null;
+    if (!vt.length) { if (track) p.pc.addTrack(track, cam); return; }
+    for (const tr of vt) {
+      if (tr.sender.track !== track) tr.sender.replaceTrack(track).catch(() => {});
+      if (track && tr.direction !== 'sendrecv') tr.direction = 'sendrecv';
+    }
+  }
+  async function startCam() {
+    if (cam) return true;
+    try {
+      cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 }, frameRate: { max: 15 } }, audio: false });
+    } catch (e) { ui.camError?.(e.name === 'NotAllowedError' ? 'refused' : 'missing'); return false; }
+    ui.video?.('me', cam);
+    for (const p of peers.values()) attachCam(p);
+    send({ t: 'cam', on: true });
+    return true;
+  }
+  function stopCam() {
+    if (!cam) return;
+    cam.getTracks().forEach(t => t.stop()); cam = null;
+    for (const p of peers.values()) attachCam(p);
+    ui.video?.('me', null); send({ t: 'cam', on: false });
   }
   // Le son de l'autre doit vraiment jouer : les téléphones (iPhone surtout) mettent parfois en pause
   // l'audio reçu (autre son joué, micro qui démarre, écran verrouillé). On le relance sans cesse.
@@ -72,7 +100,16 @@ export function audioCall(chan, me, ui) {
     peers.set(rid, p);
     if (stream) stream.getTracks().forEach(t => pc.addTrack(t, stream));
     else pc.addTransceiver('audio', { direction: 'sendrecv' });
+    if (cam) cam.getTracks().forEach(t => pc.addTrack(t, cam));
     pc.ontrack = e => {
+      if (e.track.kind === 'video') {
+        const vs = new MediaStream([e.track]); p.vstream = vs;
+        if (p.camOn !== false) ui.video?.(rid, vs);
+        e.track.onmute = () => ui.video?.(rid, null);
+        e.track.onunmute = () => { if (p.camOn !== false) ui.video?.(rid, p.vstream); };
+        e.track.onended = () => ui.video?.(rid, null);
+        return;
+      }
       const ms = e.streams[0] || new MediaStream([e.track]);
       if (audio.srcObject !== ms) { audio.srcObject = ms; meter(ms, rid); }
       audio.play().catch(() => ui.needTap?.(() => resumeAll()));
@@ -108,10 +145,12 @@ export function audioCall(chan, me, ui) {
       const known = peers.has(m.from);
       peer(m.from, { name: m.name, role: m.role });
       if (!known) send({ to: m.from, t: 'join', name: me.name, role: me.role });
+      if (cam) send({ to: m.from, t: 'cam', on: true });
       return;
     }
     if (m.t === 'leave') return drop(m.from);
     if (m.t === 'repair') { repair(true); return; }
+    if (m.t === 'cam') { const p2 = peers.get(m.from); if (p2) { p2.camOn = !!m.on; ui.video?.(m.from, m.on ? p2.vstream || null : null); } return; }
     const p = peer(m.from);
     try {
       if (m.t === 'sdp') {
@@ -119,7 +158,7 @@ export function audioCall(chan, me, ui) {
         p.ignore = !p.polite && collision;
         if (p.ignore) return;
         await p.pc.setRemoteDescription(d);
-        if (d.type === 'offer') { attachMic(p); await p.pc.setLocalDescription(); send({ to: m.from, t: 'sdp', d: { type: p.pc.localDescription.type, sdp: p.pc.localDescription.sdp } }); }
+        if (d.type === 'offer') { attachMic(p); if (cam) attachCam(p); await p.pc.setLocalDescription(); send({ to: m.from, t: 'sdp', d: { type: p.pc.localDescription.type, sdp: p.pc.localDescription.sdp } }); }
       } else if (m.t === 'ice') {
         try { await p.pc.addIceCandidate(m.c); } catch (e) { if (!p.ignore) console.warn(e); }
       }
@@ -163,11 +202,15 @@ export function audioCall(chan, me, ui) {
     get muted() { return muted; },
     repair,
     resumeAll,
+    startCam,
+    stopCam,
+    get cam() { return !!cam; },
     close() {
       closed = true; clearInterval(again); clearInterval(watch); send({ t: 'leave' });
       document.removeEventListener('pointerdown', unlock); document.removeEventListener('visibilitychange', unlock);
       for (const rid of [...peers.keys()]) drop(rid);
       stream?.getTracks().forEach(t => t.stop()); stream = null;
+      cam?.getTracks().forEach(t => t.stop()); cam = null;
       try { actx?.close(); } catch (e) { /* */ }
     }
   };

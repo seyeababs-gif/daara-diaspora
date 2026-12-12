@@ -102,7 +102,7 @@ export default async function classroom(el, ctx, params) {
       const parent = peers.filter(x => x.role !== 'teacher').length > 1 ? peers.find(x => x.role === 'parent') : null;
       $('#callnote', el).textContent = micError === 'refused' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur (icône de cadenas), puis touchez « Activer le micro ».'
         : micError ? 'Aucun micro trouvé sur cet appareil.'
-        : peers.some(p => p.state === 'echec') ? 'Le réseau bloque l\'appel direct : utilisez « Ajouter la vidéo » en secours.'
+        : peers.some(p => p.state === 'echec') ? 'Le réseau bloque l\'appel direct : utilisez la « Visio de secours ».'
         : parent ? `${parent.name} (parent) écoute aussi la séance.` : 'Le micro s\'active tout seul : parlez normalement, le texte reste synchronisé.';
       if (!isTeacher && ok.some(p => p.role === 'teacher') && !tick) $('#tbtn', el)?.click();
     },
@@ -113,7 +113,17 @@ export default async function classroom(el, ctx, params) {
       tile?.style.setProperty('--lv', Math.min(1, v * 2.2).toFixed(2));
       tile?.classList.toggle('speaking', v > 0.06);
     },
-    needTap(fn) { tapFns.push(fn); const t = $('#tapsound', el); if (t) t.hidden = false; }
+    needTap(fn) { tapFns.push(fn); const t = $('#tapsound', el); if (t) t.hidden = false; },
+    // Petite vidéo ronde dans la bulle du participant (à la place de ses initiales)
+    video(who, ms) {
+      let tile = null;
+      if (who === 'me') tile = el.querySelector(`#tiles .vid[data-role="${roleOf(me.role)}"]`);
+      else { const p = callPeers().find(x => x.id === who); if (p) tile = el.querySelector(`#tiles .vid[data-role="${roleOf(p.role)}"]`); else { setTimeout(() => callUI.video(who, ms), 800); return; } }
+      const v = tile?.querySelector('.mini-v'); if (!v) return;
+      if (ms) { if (v.srcObject !== ms) v.srcObject = ms; v.hidden = false; v.classList.toggle('me', who === 'me'); v.play().catch(() => {}); tile.classList.add('has-v'); }
+      else { v.hidden = true; v.srcObject = null; tile.classList.remove('has-v'); }
+    },
+    camError(kind) { toast(kind === 'refused' ? 'La caméra est refusée : autorisez-la dans les réglages du navigateur.' : 'Aucune caméra trouvée sur cet appareil.', 'bad'); }
   };
   let lastPeers = [];
   const callPeers = () => lastPeers;
@@ -196,20 +206,21 @@ export default async function classroom(el, ctx, params) {
 
     <div class="stack">
       <div class="card call-card">
-        <div class="row between"><h3 style="margin:0">Appel audio</h3><span class="chip warn" id="callst">Connexion…</span></div>
+        <div class="row between"><h3 style="margin:0">Appel</h3><span class="chip warn" id="callst">Connexion…</span></div>
         <div class="vids" id="tiles">
-          <div class="vid" data-role="teacher">${ctx.CONFIG.RECORDING ? '<span class="rec">● Enregistré</span>' : ''}<span class="ring">${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 64)}</span><b>${esc(b.teacher_name)}</b><span class="small mut st">${isTeacher ? 'Vous' : 'En attente'}</span></div>
-          <div class="vid" data-role="student">${avatar(b.child_name, b.child_color || '#e0a526', 64).replace(/^/, '<span class="ring">') + '</span>'}<b>${esc(b.child_name)}</b><span class="small mut st">${!isTeacher ? 'Vous' : 'En attente'}</span></div>
+          <div class="vid" data-role="teacher">${ctx.CONFIG.RECORDING ? '<span class="rec">● Enregistré</span>' : ''}<span class="ring">${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 64)}<video class="mini-v" playsinline autoplay muted hidden></video></span><b>${esc(b.teacher_name)}</b><span class="small mut st">${isTeacher ? 'Vous' : 'En attente'}</span></div>
+          <div class="vid" data-role="student"><span class="ring">${avatar(b.child_name, b.child_color || '#e0a526', 64)}<video class="mini-v" playsinline autoplay muted hidden></video></span><b>${esc(b.child_name)}</b><span class="small mut st">${!isTeacher ? 'Vous' : 'En attente'}</span></div>
         </div>
         <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn" id="mic">🎙 Micro activé</button>
+          <button class="btn ghost" id="cam">📷 Activer ma caméra</button>
           <button class="btn ghost" id="tapsound" hidden>🔈 Toucher pour entendre</button>
           <button class="btn ghost sm" id="nohear" title="Relance le son et la connexion des deux côtés">🔈 Je n'entends pas</button>
           ${isTeacher ? '<button class="btn sm ghost" id="pmic" data-on="0">🔇 Couper le micro de l\'élève</button>' : ''}
         </div>
         <p class="small listen-note" id="listennote" hidden>🎧 Écoute en cours : les micros sont en pause pour éviter l'écho, ils reviennent à la fin.</p>
         <p class="small mut" id="callnote" style="margin:8px 0 0">Le micro s'active tout seul : parlez normalement, le texte reste synchronisé ci-contre.</p>
-        <div id="video"><button class="btn ghost sm" id="join" style="margin-top:10px">Ajouter la vidéo (facultatif)</button></div></div>
+        <div id="video"><button class="btn ghost sm" id="join" style="margin-top:10px">Visio de secours (Jitsi, si l'appel ne passe pas)</button></div></div>
         <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
       </div>
       <div class="card row between">
@@ -614,6 +625,12 @@ export default async function classroom(el, ctx, params) {
     chan.send({ micCtl: { on } }); S.pupilMuted = !on; drawMicCtl();
     toast(on ? 'Micro de l\'élève rouvert.' : 'Micro de l\'élève coupé. Il peut le rouvrir s\'il veut parler.');
   });
+  $('#cam', el).onclick = async () => {
+    if (!call) return toast('L\'appel n\'est pas encore lancé.');
+    const b2 = $('#cam', el); b2.disabled = true;
+    if (call.cam) call.stopCam(); else await call.startCam();
+    b2.disabled = false; b2.textContent = call.cam ? '📷 Couper ma caméra' : '📷 Activer ma caméra'; b2.className = 'btn ' + (call.cam ? '' : 'ghost');
+  };
   $('#nohear', el).onclick = () => {
     if (!call) return toast('L\'appel n\'est pas encore lancé.');
     call.repair();

@@ -801,3 +801,14 @@ button.lg-c:active { transform: scale(.95) }
 .lgd-forms small { color: var(--mut); font-size: 11px }
 .lgd-snd { display: grid; gap: 6px }
 .lgd-snd .btn { justify-content: flex-start; text-align: start }
+/* Tableaux et fiche en popover (à côté de la case touchée) */
+.lg-pop { position: absolute; z-index: 40; max-width: calc(100vw - 16px) }
+.lg-pop[hidden] { display: none }
+.lg-pop .lg-detail { margin: 0; box-shadow: 0 16px 44px -12px #0008; position: relative; background: var(--card); animation: none }
+.lg-pop::before { content: ''; position: absolute; left: calc(var(--ax, 50%) - 9px); top: -10px; border: 9px solid transparent; border-top: 0; border-bottom: 10px solid var(--acc); z-index: 1 }
+.lg-pop.above::before { top: auto; bottom: -10px; border-bottom: 0; border-top: 10px solid var(--acc) }
+.lgd-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer }
+/* Dans la classe (fond sombre), lettres bien lisibles */
+.board .lg-c { background: color-mix(in srgb, var(--acc) 10%, var(--card)); border-color: color-mix(in srgb, var(--acc) 35%, transparent) }
+.board .lg-c .ar, .board .lgd-big, .board .lgd-forms .ar, .board .les-glyph { color: var(--ink) }
+.board .lg-c small { color: color-mix(in srgb, var(--ink) 70%, transparent) }

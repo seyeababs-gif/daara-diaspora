@@ -2,7 +2,7 @@
 // questions écrites, écoute (on entend le récitateur, on choisit) et lecture à voix haute.
 import { $, esc, toast } from './dom.js';
 import { wordAudio, verseAudio, letterInfo, gridCell } from '../data/lessons.js';
-import { surah } from '../data/surahs.js';
+import { placeLoupe } from './mushaf.js';
 
 export const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -82,16 +82,32 @@ export function cellDetailHTML(card, i) {
   const cell = gridCell(card.grid, i); if (!cell) return '';
   if (card.alpha) {
     const x = letterInfo(cell[0]); if (!x) return '';
-    return `<div class="lg-detail"><div class="lgd-top"><span class="ar lgd-big">${x.c}</span><div><b>${esc(x.name)}</b><span>Son : « ${esc(x.sound)} »${x.heavy ? ' · lettre lourde' : ''}</span></div></div>
+    return `<div class="lg-detail"><button class="lgd-x" data-lgx aria-label="Fermer">✕</button><div class="lgd-top"><span class="ar lgd-big">${x.c}</span><div><b>${esc(x.name)}</b><span>Son : « ${esc(x.sound)} »${x.heavy ? ' · lettre lourde' : ''}</span></div></div>
       <p>${esc(x.how)}${x.zone ? ` Le son naît : ${esc(x.zone)}.` : ''}${x.joins ? '' : ' Elle ne s\'attache pas à la lettre suivante.'}</p>
       <div class="lgd-forms">${x.forms.map(([h, ar]) => `<div><span class="ar">${ar}</span><small>${esc(h)}</small></div>`).join('')}</div>
       <div class="lgd-snd">${x.nameW ? `<button class="btn soft sm" data-cs="nw">🔊 Son nom, récité : ${x.nameW.ar}${x.nameW.alone ? '' : ` (« ${esc(x.nameW.tr)} »)`}</button>` : ''}
         <button class="btn soft sm" data-cs="w">🔊 Dans un mot du Coran : ${x.w.ar} « ${esc(x.w.tr)} »</button></div></div>`;
   }
-  return `<div class="lg-detail center"><span class="ar lgd-big">${cell[0]}</span>${cell[1] ? `<b class="lgd-tr">« ${esc(cell[1])} »</b>` : ''}<span class="small mut">Lisez-la à voix haute.</span></div>`;
+  return `<div class="lg-detail center"><button class="lgd-x" data-lgx aria-label="Fermer">✕</button><span class="ar lgd-big">${cell[0]}</span>${cell[1] ? `<b class="lgd-tr">« ${esc(cell[1])} »</b>` : ''}<span class="small mut">Lisez-la à voix haute.</span></div>`;
 }
 /** Son d'une fiche d'alphabet : nom récité (nw) ou mot du Coran (w). */
 export function cellSound(card, i, key) {
   const cell = card?.alpha && gridCell(card.grid, i); if (!cell) return null;
   const x = letterInfo(cell[0]); return key === 'nw' ? x?.nameW : x?.w;
+}
+
+/** Ouvre la fiche d'une case juste à côté de la case (comme la loupe des mots), dans `host`. i < 0 : ferme. */
+export function cellPop(host, card, i) {
+  let pop = host.querySelector(':scope > .lg-pop');
+  if (i == null || i < 0) { if (pop) pop.hidden = true; return; }
+  if (!pop) { pop = document.createElement('div'); pop.className = 'lg-pop'; host.appendChild(pop); }
+  pop.innerHTML = cellDetailHTML(card, i); pop.hidden = false;
+  const cell = host.querySelector(`.lgrid [data-gi="${i}"]`), grid = host.querySelector('.lgrid');
+  const place = () => { if (!pop.hidden) placeLoupe(pop, cell, 'cell-' + i); };
+  // la case doit être visible dans le tableau qui défile, puis la fiche se place contre elle
+  // (les défilements faits ici ne doivent pas refermer la fiche)
+  if (grid) grid._lock = Date.now() + 400;
+  if (cell && grid) { const g = grid.getBoundingClientRect(), c = cell.getBoundingClientRect(); if (c.top < g.top || c.bottom > g.bottom) grid.scrollTop += c.top - g.top - (g.height - c.height) / 2; }
+  place();
+  if (grid && !grid._popScroll) { grid._popScroll = true; grid.addEventListener('scroll', () => { if (Date.now() < (grid._lock || 0)) return; const p2 = host.querySelector(':scope > .lg-pop'); if (p2 && !p2.hidden) p2.hidden = true; }, { passive: true }); }
 }

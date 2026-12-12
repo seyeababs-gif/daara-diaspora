@@ -1,7 +1,7 @@
 // Lecteur de leçon : découvrir (cartes), s'exercer (quiz), résultat.
 import { $, esc, toast, confetti } from '../lib/dom.js';
 import { lessonById, COURSES, nextLesson, gridHTML, gridCount } from '../data/lessons.js';
-import { wordPlayer, lessonQs, showQuestion, cellDetailHTML, cellSound } from '../lib/drill.js';
+import { wordPlayer, lessonQs, showQuestion, cellPop, cellSound } from '../lib/drill.js';
 import { getSurahText, audioUrl, arabicDigits, BASMALA } from '../data/quran.js';
 import { surah } from '../data/surahs.js';
 import { setQuest } from './kids.js';
@@ -72,8 +72,7 @@ export default async function lesson(el, ctx, params) {
   const tableHTML = k => {
     const seen = seenBy[c] || (seenBy[c] = new Set()), on = onBy[c] ?? -1, total = gridCount(k.grid);
     return `${gridHTML(k.grid, { on, seen, tall: total > 30 })}
-      <p class="small mut lg-prog">${seen.size ? `✓ ${seen.size} / ${total} vue${seen.size > 1 ? 's' : ''}` : 'Touchez une case.'}</p>
-      <div id="lgd">${on >= 0 ? cellDetailHTML(k, on) : ''}</div>`;
+      <p class="small mut lg-prog">${seen.size ? `✓ ${seen.size} / ${total} vue${seen.size > 1 ? 's' : ''}` : 'Touchez une case.'}</p>`;
   };
   const showCards = () => {
     setStep(0);
@@ -98,11 +97,12 @@ export default async function lesson(el, ctx, params) {
     $('#nx', stage).onclick = () => { if (c < L.cards.length - 1) { c++; showCards(); } else startQuiz(); };
     if (k.table) $('#lgt', stage).onclick = e => {
       const s2 = e.target.closest('[data-cs]'); if (s2) { const w = cellSound(k, onBy[c], s2.dataset.cs); if (w) playWord(w); return; }
+      if (e.target.closest('[data-lgx]')) { onBy[c] = -1; $('#lgt', stage).querySelector('.lg-c.on')?.classList.remove('on'); cellPop($('#lgt', stage), k, -1); return; }
       const cell = e.target.closest('[data-gi]'); if (!cell) return;
       const i = +cell.dataset.gi; onBy[c] = i; seenBy[c].add(i);
       const box = $('#lgt', stage), sc = box.querySelector('.lgrid')?.scrollTop || 0;
-      box.innerHTML = tableHTML(k); const g = box.querySelector('.lgrid'); if (g) g.scrollTop = sc;
-      box.querySelector('#lgd')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      box.innerHTML = tableHTML(k); const g = box.querySelector('.lgrid'); if (g) { g._popScroll = false; g.scrollTop = sc; }
+      cellPop(box, k, i);
     };
   };
 

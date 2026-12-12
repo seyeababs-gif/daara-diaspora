@@ -165,14 +165,15 @@ const LONG3 = [
   { head: '« oû »', ar: c => (c === 'ا' ? 'أُو' : c + DAMMA + 'و'), tr: c => trOf(c) + 'oû' }
 ];
 const TAN3 = [
-  { head: '« an »', ar: c => c + TANWIN_F + (c === 'ة' ? '' : 'ا'), tr: c => trOf(c) + 'an' },
-  { head: '« in »', ar: c => c + TANWIN_K, tr: c => trOf(c) + 'in' },
-  { head: '« oun »', ar: c => c + TANWIN_D, tr: c => trOf(c) + 'oun' }
+  { head: '« an »', ar: c => c + TANWIN_F + (c === 'ء' ? '' : 'ا'), tr: c => (c === 'ء' ? '\'' : trOf(c)) + 'an' },
+  { head: '« in »', ar: c => c + TANWIN_K, tr: c => (c === 'ء' ? '\'' : trOf(c)) + 'in' },
+  { head: '« oun »', ar: c => c + TANWIN_D, tr: c => (c === 'ء' ? '\'' : trOf(c)) + 'oun' }
 ];
+const HAMZA_SUK = { 0: ['رَأْ', 'ra\''], 1: ['بِئْ', 'bi\''], 2: ['مُؤْ', 'mou\''] };
 const SUK3 = [
-  { head: 'a + lettre', ar: c => 'أَ' + c + SUKUN, tr: c => 'a' + trOf(c) },
-  { head: 'i + lettre', ar: c => 'إِ' + c + SUKUN, tr: c => 'i' + trOf(c) },
-  { head: 'ou + lettre', ar: c => 'أُ' + c + SUKUN, tr: c => 'ou' + trOf(c) }
+  { head: 'a + lettre', ar: c => (c === 'ء' ? HAMZA_SUK[0][0] : 'أَ' + c + SUKUN), tr: c => (c === 'ء' ? HAMZA_SUK[0][1] : 'a' + trOf(c)) },
+  { head: 'i + lettre', ar: c => (c === 'ء' ? HAMZA_SUK[1][0] : 'إِ' + c + SUKUN), tr: c => (c === 'ء' ? HAMZA_SUK[1][1] : 'i' + trOf(c)) },
+  { head: 'ou + lettre', ar: c => (c === 'ء' ? HAMZA_SUK[2][0] : 'أُ' + c + SUKUN), tr: c => (c === 'ء' ? HAMZA_SUK[2][1] : 'ou' + trOf(c)) }
 ];
 const SHAD3 = [
   { head: 'chadda + a', ar: c => 'أَ' + c + SHADDA + FATHA, tr: c => `a${trOf(c)}-${trOf(c)}a` },
@@ -286,6 +287,7 @@ const READING_ALL = [
     intro: 'Les voyelles sont de petits signes posés sur les lettres. D\'abord les trois signes, puis un exemple, puis le tableau complet des 28 lettres, et enfin de vrais mots du Coran.',
     cards: [
       { big: 'ـَ   ـِ   ـُ', title: 'Les trois voyelles courtes', text: 'La fatḥa est un petit trait au-dessus : « a ». La kasra, un petit trait en dessous : « i ». La ḍamma, un petit wāw au-dessus : « ou ». Seules, elles ne se lisent pas : il leur faut une lettre.' },
+      { big: 'أَ  إِ  أُ', title: 'Avec l\'alif : « a · i · ou »', text: 'L\'alif porte la voyelle grâce à la hamza : « a », « i », « ou ». (La kasra se met sous la hamza : إِ.)' },
       { big: 'بَ  بِ  بُ', title: 'Avec la lettre bā : « ba · bi · bou »', text: 'La lettre donne la consonne (« b »), le signe donne la voyelle. On lit les deux d\'un seul coup, de droite à gauche : « ba », « bi », « bou ».' },
       fullTable('Les trois voyelles sur les 28 lettres', ALL, V3, 'Chaque ligne : une lettre avec fatḥa, kasra et ḍamma. L\'alif porte la voyelle grâce à la hamza (أَ إِ أُ). ' + HEAVY_NOTE),
       { big: 'خَ + لَ + قَ', title: 'Lire un mot, syllabe par syllabe', text: '« kha » + « la » + « qa » = « khalaqa » : « il a créé ».', w: W(113, 2, 'خَلَقَ', 'khalaqa', 'il a créé') },
@@ -299,7 +301,8 @@ const READING_ALL = [
     intro: 'Le tanwīn est une voyelle doublée en fin de mot : elle ajoute un son « n ». Deux fatḥa donnent « an », deux kasra « in », deux ḍamma « oun ».',
     cards: [
       { big: 'بً  بٍ  بٌ', title: 'Le tanwīn : « ban · bin · boun »', text: 'La voyelle est doublée en fin de mot : on ajoute un « n ». Deux fatḥa donnent « an » (écrit avec un alif muet), deux kasra « in », deux ḍamma « oun ».' },
-      fullTable('Le tanwīn sur les lettres', NOALIF, TAN3, 'Chaque lettre avec « an », « in », « oun ».'),
+      { big: 'ءً  ءٍ  ءٌ', title: 'Avec l\'alif (hamza) : « an · in · oun »', text: 'La hamza peut porter le tanwīn, comme dans مَاءً (mâ\'an, « de l\'eau »).' },
+      fullTable('Le tanwīn sur les 28 lettres', ['ء', ...NOALIF], TAN3, 'Chaque lettre avec « an », « in », « oun ». Première ligne : l\'alif, sous sa forme de hamza (ءً ءٍ ءٌ), car l\'alif seul ne porte pas de voyelle.'),
       { big: 'أَ + حَ + دٌ', title: 'Dans un mot : « a-ḥa-doun »', text: 'Deux ḍamma sur le dāl. (Al-Ikhlas, verset 1)', w: W(112, 1, 'أَحَدٌ', 'aḥadoun', 'Unique') },
       { big: 'أَ + بَ + دًا', title: '« a-ba-dan »', text: 'Deux fatḥa : l\'alif final ne se prononce pas.', w: W(98, 8, 'أَبَدًا', 'abadan', 'pour toujours') },
       { big: 'حَا + سِ + دٍ', title: '« ḥâ-si-din »', text: 'Deux kasra sous la dernière lettre. (Al-Falaq, verset 5)', w: W(113, 5, 'حَاسِدٍ', 'ḥâsidin', 'un envieux') }
@@ -312,6 +315,7 @@ const READING_ALL = [
     intro: 'Une voyelle suivie de sa lettre longue s\'allonge sur deux temps : fatḥa + alif = « â », kasra + yā = « î », ḍamma + wāw = « oû ». La lettre longue ne porte aucun signe. Deux temps, c\'est le temps de plier deux doigts.',
     cards: [
       { big: 'بَا  بِي  بُو', title: 'Allonger la voyelle : « bâ · bî · boû »', text: 'Après une fatḥa, un alif sans signe allonge le « a ». Après une kasra, un yā sans signe allonge le « i ». Après une ḍamma, un wāw sans signe allonge le « ou ». On tient le son deux temps (le temps de plier deux doigts).' },
+      { big: 'آ  إِي  أُو', title: 'Avec l\'alif : « â · î · oû »', text: 'Le « â » long de l\'alif s\'écrit avec une madda : آ. Puis إِي (î) et أُو (oû).' },
       fullTable('Les voyelles longues sur les 28 lettres', ALL, LONG3, 'Chaque lettre allongée en « â », « î », « oû ».'),
       { big: 'إِ + ذَا', title: 'Dans un mot : « i-dhâ »', text: 'Le « â » est long : fatḥa + alif. (An-Nasr, verset 1)', w: W(110, 1, 'إِذَا', 'idhâ', 'quand') },
       { big: 'دِي + نِ', title: '« dî-ni »', text: 'Le « î » est long : kasra + yā. (Al-Kafirun, verset 6)', w: W(109, 6, 'دِينِ', 'dîni', 'ma religion') },
@@ -325,7 +329,7 @@ const READING_ALL = [
     intro: 'Un wāw ou un yā qui porte un soukoun, après une fatḥa, ne s\'allonge pas : il glisse. Fatḥa + wāw donne « aw » (comme « ciao »), fatḥa + yā donne « ay » (comme « ail »).',
     cards: [
       { big: 'بَوْ  بَيْ', title: 'Les lettres douces : « aw · ay »', text: 'Un wāw ou un yā avec soukoun, après une fatḥa, ne s\'allonge pas : il glisse. « baw » comme dans « ciao », « bay » comme dans « ail ».' },
-      fullTable('Les lettres douces sur les lettres', NOALIF.filter(c => c !== 'و' && c !== 'ي'), SOFT2, 'Chaque lettre suivie de « aw » puis de « ay ».'),
+      fullTable('Les lettres douces sur les lettres', NOALIF.filter(c => c !== 'و' && c !== 'ي'), SOFT2, 'Chaque lettre suivie de « aw » puis de « ay ». L\'alif ne peut pas commencer une syllabe douce : le tableau commence donc par bā.'),
       { big: 'يَوْ + مِ', title: '« yaw-mi »', text: 'Fatḥa + wāw sans voyelle. (Al-Fatiha)', w: W(1, 4, 'يَوْمِ', 'yawmi', 'du Jour') },
       { big: 'سَوْ + فَ', title: '« saw-fa »', text: '« Bientôt ».', w: W(102, 3, 'سَوْفَ', 'sawfa', 'bientôt') },
       { big: 'عَ + لَيْ + هِمْ', title: '« ʿa-lay-him »', text: 'Fatḥa + yā sans voyelle.', w: W(1, 7, 'عَلَيْهِمْ', 'ʿalayhim', 'sur eux') },
@@ -339,7 +343,7 @@ const READING_ALL = [
     intro: 'Le soukoun est un petit rond au-dessus de la lettre : la lettre se prononce sans voyelle et ferme la syllabe d\'avant.',
     cards: [
       { big: 'ـْ   أَبْ', title: 'Le soukoun : « ab »', text: 'Un petit rond au-dessus de la lettre : elle n\'a pas de voyelle. Elle ne se lit jamais seule, elle ferme la syllabe d\'avant : « a » + « b » = « ab ».' },
-      fullTable('Le soukoun sur les lettres', NOALIF, SUK3, 'La lettre au soukoun ferme la syllabe : « ab », « ib », « oub ». Avec و et ي après « a », on obtient « aw » et « ay ».'),
+      fullTable('Le soukoun sur les 28 lettres', ['ء', ...NOALIF], SUK3, 'La lettre au soukoun ferme la syllabe : « ab », « ib », « oub ». Première ligne : la hamza au soukoun, posée sur la lettre qui correspond à la voyelle d\'avant (رَأْ comme dans رَأْس, بِئْ comme dans بِئْر, مُؤْ comme dans مُؤْمِن). Avec و et ي après « a », on obtient « aw » et « ay ».'),
       { big: 'قُلْ', title: '« qoul »', text: '« Dis ! », premier mot de plusieurs sourates courtes.', w: W(112, 1, 'قُلْ', 'qoul', 'dis') },
       { big: 'لَمْ', title: '« lam »', text: 'Comme dans « lam yalid » (Al-Ikhlas).', w: W(112, 3, 'لَمْ', 'lam', 'ne… pas') },
       { big: 'يَ + لِدْ', title: '« ya-lid »', text: 'Le dāl porte le soukoun.', w: W(112, 3, 'يَلِدْ', 'yalid', 'il n\'a pas engendré') },
@@ -353,7 +357,7 @@ const READING_ALL = [
     intro: 'La chadda (petit « w » au-dessus) double la lettre : on la prononce deux fois, la première sans voyelle, la seconde avec. Sur le nūn et le mīm, on tient en plus une résonance du nez (ghunna).',
     cards: [
       { big: 'ـّ   بّ = بْ + بَ', title: 'La chadda : la lettre doublée', text: 'Un petit « w » au-dessus de la lettre : on la dit deux fois, une fois sans voyelle (soukoun), une fois avec : أَبَّ = « ab-ba ». Sur le nūn et le mīm, on garde en plus une résonance dans le nez.' },
-      fullTable('La chadda sur les lettres', NOALIF, SHAD3, 'Chaque lettre doublée, avec « a », « i » puis « ou ».'),
+      fullTable('La chadda sur les lettres', NOALIF, SHAD3, 'Chaque lettre doublée, avec « a », « i » puis « ou ». L\'alif ne porte jamais de chadda : le tableau commence donc par bā.'),
       { big: 'رَبْ + بِ', title: '« rab-bi »', text: 'Le bā est doublé. (Al-Fatiha, verset 2)', w: W(1, 2, 'رَبِّ', 'rabbi', 'Seigneur') },
       { big: 'ثُمْ + مَ', title: '« thoum-ma »', text: 'Le mīm est doublé, avec la résonance du nez.', w: W(102, 4, 'ثُمَّ', 'thoumma', 'ensuite') },
       { big: 'شَرْ + رِ', title: '« char-ri »', text: 'Le rā est doublé.', w: W(113, 2, 'شَرِّ', 'charri', 'le mal') },

@@ -5,7 +5,7 @@ import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
 import { COURSES, verseAudio, nextLesson, gridHTML, isPassed } from '../data/lessons.js';
-import { wordPlayer, cellDetailHTML, cellSound } from '../lib/drill.js';
+import { wordPlayer, cellPop, cellSound } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
@@ -368,7 +368,7 @@ export default async function classroom(el, ctx, params) {
     box.hidden = false;
     const prevScroll = box.querySelector('.lgrid')?.scrollTop || 0;
     box.innerHTML = `<div class="les-head"><span class="small mut">${esc(L.unit)}</span><b>${esc(L.title)}</b></div>` + (k
-      ? `${k.big ? `<div class="les-glyph ar">${k.big}</div>` : ''}<h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>${k.grid ? gridHTML(k.grid, { on: S.lesson.cell ?? -1, tall: k.grid.rows.length > 8 }) + (k.table && S.lesson.cell != null ? cellDetailHTML(k, S.lesson.cell) : '') : ''}
+      ? `${k.big ? `<div class="les-glyph ar">${k.big}</div>` : ''}<h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>${k.grid ? gridHTML(k.grid, { on: S.lesson.cell ?? -1, tall: k.grid.rows.length > 8 })  : ''}
         <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
           ${k.nameW ? `<button class="btn soft sm" data-lw="nw">🔊 ${k.steps ? '1. ' : ''}${esc(k.sayLabel)} · ${k.nameW.ar}</button>` : k.sayLabel ? `<span class="chip line">${k.steps ? '1. ' : ''}${esc(k.sayLabel)}</span>` : ''}
           ${k.speakLabel ? `<span class="chip line">${k.steps ? '2. ' : ''}${esc(k.speakLabel.replace(/^Écouter /, 'Se lit '))}</span>` : ''}
@@ -379,7 +379,9 @@ export default async function classroom(el, ctx, params) {
       : `<p class="mut">${esc(L.intro || '')}</p>`);
     // la case montrée par l'enseignant reste visible (chez l'élève, le tableau défile tout seul jusqu'à elle)
     const g = box.querySelector('.lgrid'); if (g) g.scrollTop = prevScroll;
-    const on = box.querySelector('.lg-c.on'); if (on && g && !isTeacher) on.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const on = box.querySelector('.lg-c.on'); if (on && g && !isTeacher) on.scrollIntoView({ block: 'nearest' });
+    // la fiche de la case s'ouvre juste à côté d'elle, chez l'enseignant comme chez l'élève
+    if (k?.table) cellPop(box, k, S.lesson.cell ?? -1);
   }
   // un son de leçon : joué chez l'enseignant et chez l'élève
   function lessonSound(key, fromTeacher) {
@@ -587,6 +589,7 @@ export default async function classroom(el, ctx, params) {
     // l'enseignant touche une case du tableau : elle s'allume chez l'élève
     const gc = e.target.closest('[data-gi]'); if (gc && isTeacher) { S.lesson = { ...S.lesson, cell: +gc.dataset.gi }; drawLesson(); share(); return; }
     const cs = e.target.closest('[data-cs]'); if (cs) { lessonSound('cs-' + cs.dataset.cs, isTeacher); return; }
+    if (e.target.closest('[data-lgx]')) { if (isTeacher) { S.lesson = { ...S.lesson, cell: null }; drawLesson(); share(); } else $('#lescard .lg-pop', el)?.setAttribute('hidden', ''); return; }
     const b2 = e.target.closest('[data-lw]'); if (b2) return lessonSound(b2.dataset.lw, isTeacher);
     if (e.target.closest('#lesread')) {
       const L = lessonsOf(path).find(l => l.id === S.lesson?.id); const n = L?.read?.surahs?.[0]; if (!n) return;

@@ -99,7 +99,29 @@ function renderChrome(active = '') {
   $('#reset-demo')?.addEventListener('click', async () => { await api.resetDemo(); await api.signOut(); ctx.me = null; ctx.go(''); toast('Démonstration réinitialisée.'); });
 }
 
+// Une page peut demander confirmation avant d'être quittée (ex. la classe : l'appel serait coupé).
+// ctx.leaveGuard = async () => true/false ; remis à zéro à chaque changement de page.
+// Chaque entrée d'historique porte un numéro : si l'on refuse de quitter, on annule le déplacement
+// (retour ou avance) au lieu d'empiler des doublons dans l'historique.
+let lastHash = location.hash, guarding = false, ignoreNext = false, idx = history.state?.i ?? 0;
 async function route() {
+  if (ignoreNext) { ignoreNext = false; if (location.hash === lastHash) return; }
+  const st = history.state;
+  if (ctx.leaveGuard && !guarding && location.hash !== lastHash) {
+    guarding = true;
+    const ok = await ctx.leaveGuard().catch(() => true);
+    guarding = false;
+    if (!ok) {
+      ignoreNext = true;
+      if (st?.i == null || st.i > idx) history.back();   // lien ou avance : on revient
+      else history.forward();                             // retour arrière : on revient en avant
+      return;
+    }
+    ctx.leaveGuard = null;
+  }
+  idx = st?.i ?? idx + 1;
+  try { history.replaceState({ ...(history.state || {}), i: idx }, ''); } catch (e) { /* */ }
+  lastHash = location.hash; ctx.leaveGuard = null;
   const [name = '', ...params] = location.hash.replace(/^#\/?/, '').split('/');
   const key = ROUTES[name] ? name : '';
   if (cleanup) { try { cleanup(); } catch (e) { /* */ } cleanup = null; }

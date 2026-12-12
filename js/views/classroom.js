@@ -1,6 +1,6 @@
 // Classe virtuelle : visio, mushaf partagé en temps réel, évaluation verset par verset,
 // écoute d'un récitateur, compte-rendu et clôture du cours.
-import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
+import { $, esc, toast, modal, avatar, empty, confetti, confirmBox } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
@@ -139,7 +139,8 @@ export default async function classroom(el, ctx, params) {
   el.innerHTML = `
   <div class="page-head"><div><h2>${me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${isAkh ? ' · Al-Akhdari' : ''}${b.child_is_adult && me.role !== 'student' ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
     <p class="mut">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}${tz !== DAKAR ? ` (${esc(fTime(b.starts_at, DAKAR))} à Dakar)` : ''} · avec ${esc(b.teacher_name)}</p></div>
-    <span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span></div>
+    <div class="row" style="gap:8px"><span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span>
+      <button class="btn ghost sm" id="leave">Quitter la classe</button></div></div>
   <div class="room">
     <div class="stack">
       <div class="board" id="board">
@@ -203,6 +204,7 @@ export default async function classroom(el, ctx, params) {
         <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn" id="mic">🎙 Micro activé</button>
           <button class="btn ghost" id="tapsound" hidden>🔈 Toucher pour entendre</button>
+          <button class="btn ghost sm" id="nohear" title="Relance le son et la connexion des deux côtés">🔈 Je n'entends pas</button>
           ${isTeacher ? '<button class="btn sm ghost" id="pmic" data-on="0">🔇 Couper le micro de l\'élève</button>' : ''}
         </div>
         <p class="small listen-note" id="listennote" hidden>🎧 Écoute en cours : les micros sont en pause pour éviter l'écho, ils reviennent à la fin.</p>
@@ -414,7 +416,7 @@ export default async function classroom(el, ctx, params) {
     sel.value = S.surah;
     return false;
   }
-  const reload = () => { stop(); stopFull(); setTimeout(() => ctx.go(location.hash.slice(2) || 'classe/' + b.id), 50); };
+  const reload = () => { stop(); stopFull(); ctx.leaveGuard = null; setTimeout(() => ctx.go(location.hash.slice(2) || 'classe/' + b.id), 50); };
 
   // ---------- Micros ----------
   // L'enseignant coupe ou rouvre le micro de l'élève ; l'élève garde la main et peut le rouvrir lui-même.
@@ -433,7 +435,7 @@ export default async function classroom(el, ctx, params) {
   function listenMute(on) {
     if (!call) return;
     if (on && !S.autoMuted) { S.prevMuted = call.muted; S.autoMuted = true; call.setMuted(true); }
-    else if (!on && S.autoMuted) { S.autoMuted = false; call.setMuted(!!S.prevMuted); }
+    else if (!on && S.autoMuted) { S.autoMuted = false; call.setMuted(!!S.prevMuted); call.resumeAll?.(); }
     const n = $('#listennote', el); if (n) n.hidden = !S.autoMuted;
   }
   // Son demandé par l'enseignant : joué en même temps chez l'enseignant et chez l'élève
@@ -551,7 +553,7 @@ export default async function classroom(el, ctx, params) {
         const oks = Object.values(S.evals).filter(g => g === 'ok').length;
         await api.bump(b.child_id, { stars: 5 + oks });
         await api.updateBooking(b.id, { status: 'done' });
-        confetti(); toast('Compte-rendu envoyé. Cours terminé.', 'good'); ctx.go('enseignant');
+        confetti(); toast('Compte-rendu envoyé. Cours terminé.', 'good'); ctx.leaveGuard = null; ctx.go('enseignant');
       } catch (e) { btn.disabled = false; toast(e.message, 'bad'); }
     };
   } else {
@@ -612,6 +614,17 @@ export default async function classroom(el, ctx, params) {
     chan.send({ micCtl: { on } }); S.pupilMuted = !on; drawMicCtl();
     toast(on ? 'Micro de l\'élève rouvert.' : 'Micro de l\'élève coupé. Il peut le rouvrir s\'il veut parler.');
   });
+  $('#nohear', el).onclick = () => {
+    if (!call) return toast('L\'appel n\'est pas encore lancé.');
+    call.repair();
+    toast('Son et connexion relancés des deux côtés. Si vous n\'entendez toujours rien, vérifiez le volume du téléphone et qu\'il n\'est pas en silencieux.', 'good');
+  };
+  // Quitter la classe : toujours avec confirmation (bouton, menus, retour arrière, fermeture de la page)
+  const askLeave = () => confirmBox('Quitter la classe ?', isTeacher ? 'L\'appel sera coupé pour vous et l\'élève ne verra plus ce que vous montrez.' : 'L\'appel sera coupé et votre écran ne suivra plus celui de l\'enseignant.', 'Quitter la classe', true);
+  ctx.leaveGuard = askLeave;
+  const onUnload = e => { e.preventDefault(); e.returnValue = ''; };
+  window.addEventListener('beforeunload', onUnload);
+  $('#leave', el).onclick = () => { location.hash = isTeacher ? '#/enseignant' : '#/eleve'; };
   $('#tapsound', el).onclick = () => { tapFns.splice(0).forEach(f => f()); $('#tapsound', el).hidden = true; };
   // Le cours démarre automatiquement quand l'enseignant entre dans la salle
   if (isTeacher && b.status !== 'done') setTimeout(() => { if (!tick) $('#tbtn', el)?.click(); }, 0);
@@ -678,5 +691,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

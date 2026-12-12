@@ -19,11 +19,7 @@ export function audioCall(chan, me, ui) {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       ui._micError = null;
       meter(stream, 'me');
-      const track = stream.getAudioTracks()[0];
-      for (const p of peers.values()) {
-        const tr = p.pc.getTransceivers().find(x => x.receiver.track?.kind === 'audio' && !x.sender.track);
-        if (tr) { tr.sender.replaceTrack(track); try { tr.sender.setStreams?.(stream); } catch (e) { /* */ } } else p.pc.addTrack(track, stream);
-      }
+      for (const p of peers.values()) attachMic(p);
     } catch (e) {
       ui._micError = e.name === 'NotAllowedError' ? 'refused' : 'missing';
     }
@@ -31,6 +27,25 @@ export function audioCall(chan, me, ui) {
     return stream;
   }
 
+  // Chaque canal audio vers un participant doit porter notre micro ET être en émission-réception.
+  // Un canal resté « réception seule » donne un appel à sens unique : l'autre ne nous entend pas.
+  function attachMic(p) {
+    if (!stream || p.pc.signalingState === 'closed') return;
+    const track = stream.getAudioTracks()[0];
+    const trs = p.pc.getTransceivers().filter(x => !x.stopped && (x.receiver.track?.kind === 'audio' || x.sender.track?.kind === 'audio'));
+    if (!trs.length) { p.pc.addTrack(track, stream); return; }
+    for (const tr of trs) {
+      if (tr.sender.track !== track) { tr.sender.replaceTrack(track).catch(() => {}); try { tr.sender.setStreams?.(stream); } catch (e) { /* */ } }
+      if (tr.direction !== 'sendrecv') tr.direction = 'sendrecv';           // relance la négociation si besoin
+    }
+  }
+  // Le son de l'autre doit vraiment jouer : les téléphones (iPhone surtout) mettent parfois en pause
+  // l'audio reçu (autre son joué, micro qui démarre, écran verrouillé). On le relance sans cesse.
+  function resume(p) {
+    const a = p.audio; if (!a.srcObject) return;
+    if (a.paused || a.muted) { a.muted = false; a.play().catch(() => ui.needTap?.(() => resumeAll())); }
+  }
+  function resumeAll() { for (const p of peers.values()) resume(p); try { actx?.resume(); } catch (e) { /* */ } }
   function meter(s, who) {
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -58,9 +73,10 @@ export function audioCall(chan, me, ui) {
     if (stream) stream.getTracks().forEach(t => pc.addTrack(t, stream));
     else pc.addTransceiver('audio', { direction: 'sendrecv' });
     pc.ontrack = e => {
-      audio.srcObject = e.streams[0] || new MediaStream([e.track]);
-      audio.play().catch(() => ui.needTap?.(() => audio.play()));
-      meter(audio.srcObject, rid);
+      const ms = e.streams[0] || new MediaStream([e.track]);
+      if (audio.srcObject !== ms) { audio.srcObject = ms; meter(ms, rid); }
+      audio.play().catch(() => ui.needTap?.(() => resumeAll()));
+      e.track.onunmute = () => resume(p);
     };
     pc.onicecandidate = e => { if (e.candidate) send({ to: rid, t: 'ice', c: e.candidate.toJSON() }); };
     // négociation « polie » : évite les collisions quand les deux côtés proposent en même temps
@@ -95,6 +111,7 @@ export function audioCall(chan, me, ui) {
       return;
     }
     if (m.t === 'leave') return drop(m.from);
+    if (m.t === 'repair') { repair(true); return; }
     const p = peer(m.from);
     try {
       if (m.t === 'sdp') {
@@ -102,16 +119,41 @@ export function audioCall(chan, me, ui) {
         p.ignore = !p.polite && collision;
         if (p.ignore) return;
         await p.pc.setRemoteDescription(d);
-        if (d.type === 'offer') { await p.pc.setLocalDescription(); send({ to: m.from, t: 'sdp', d: { type: p.pc.localDescription.type, sdp: p.pc.localDescription.sdp } }); }
+        if (d.type === 'offer') { attachMic(p); await p.pc.setLocalDescription(); send({ to: m.from, t: 'sdp', d: { type: p.pc.localDescription.type, sdp: p.pc.localDescription.sdp } }); }
       } else if (m.t === 'ice') {
         try { await p.pc.addIceCandidate(m.c); } catch (e) { if (!p.ignore) console.warn(e); }
       }
     } catch (e) { console.warn('Appel :', e); }
   }
 
+  // « Je n'entends pas » : on relance le son chez soi, on renégocie et on demande à l'autre d'en faire autant.
+  function repair(fromRemote = false) {
+    resumeAll();
+    for (const p of peers.values()) {
+      attachMic(p);
+      try { p.pc.restartIce(); } catch (e) { /* */ }
+    }
+    if (!fromRemote) send({ t: 'repair' });
+  }
   const join = () => send({ t: 'join', name: me.name, role: me.role });
   (async () => { await startMic(); join(); })();
   const again = setInterval(() => { if (!closed && ![...peers.values()].some(p => p.state === 'ok')) join(); }, 6000);
+  // Surveillance toutes les 3 s : son reçu en pause → relancé ; plus aucun son reçu depuis 8 s alors que
+  // l'appel est « connecté » (piste muette côté réseau) → on renégocie automatiquement.
+  const watch = setInterval(() => {
+    if (closed) return;
+    for (const p of peers.values()) {
+      resume(p);
+      if (stream) attachMic(p);
+      const tr = p.audio.srcObject?.getAudioTracks?.()[0];
+      if (p.state === 'ok' && tr && tr.muted) { p.silent = (p.silent || 0) + 3; if (p.silent >= 8) { p.silent = 0; try { p.pc.restartIce(); } catch (e) { /* */ } send({ to: p.id, t: 'repair' }); } }
+      else p.silent = 0;
+    }
+  }, 3000);
+  // Le premier toucher sur la page débloque le son (règle des navigateurs mobiles).
+  const unlock = () => resumeAll();
+  document.addEventListener('pointerdown', unlock, { passive: true });
+  document.addEventListener('visibilitychange', unlock);
 
   return {
     handle,
@@ -119,8 +161,11 @@ export function audioCall(chan, me, ui) {
     startMic,
     setMuted(v) { muted = v; stream?.getAudioTracks().forEach(t => { t.enabled = !v; }); emit(); },
     get muted() { return muted; },
+    repair,
+    resumeAll,
     close() {
-      closed = true; clearInterval(again); send({ t: 'leave' });
+      closed = true; clearInterval(again); clearInterval(watch); send({ t: 'leave' });
+      document.removeEventListener('pointerdown', unlock); document.removeEventListener('visibilitychange', unlock);
       for (const rid of [...peers.keys()]) drop(rid);
       stream?.getTracks().forEach(t => t.stop()); stream = null;
       try { actx?.close(); } catch (e) { /* */ }

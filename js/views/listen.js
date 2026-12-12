@@ -163,7 +163,7 @@ export default async function listen(el, ctx, params) {
   const hasBasmala = () => from === 1 && n !== 1 && n !== 9 && (T(1)?.from ?? 0) > 1500;
   // Sinon on la fait réciter par le même récitateur, à partir de son enregistrement d'Al-Fatiha (verset 1 = basmala).
   const pre = new Audio(); pre.preload = 'auto';
-  let preT = null, inPre = false;
+  let preT = null, inPre = false, unlocking = false, skipPre = false;
   const needPre = () => !!preT && from === 1 && n !== 1 && n !== 9 && !hasBasmala();
   function endPre() { inPre = false; pre.pause(); }
   const lx = $('#lx', el), sparks = $('#lx-sparks', el);
@@ -317,8 +317,14 @@ export default async function listen(el, ctx, params) {
     if (!cur) cur = from;
     if (!(t >= tStart() && t < tEnd() - 0.05)) audio.currentTime = cur === from ? tStart() : T(cur)?.from / 1000 || tStart();
     playing = true; $('#lx-play', el).textContent = '⏸'; $('#lx-play', el).classList.add('on');
-    if (needPre() && clipEnd == null && cur === from && Math.abs(audio.currentTime - tStart()) < 0.06) {
+    const usePre = !skipPre && needPre() && clipEnd == null && cur === from && Math.abs(audio.currentTime - tStart()) < 0.06;
+    skipPre = false;
+    if (usePre) {
       inPre = true; pre.currentTime = preT.from / 1000; showIntro();
+      // Sur iPhone, chaque lecteur audio doit être lancé une première fois par le toucher de l'utilisateur :
+      // on « réveille » en silence celui de la sourate en même temps que la basmala, sinon il refuse de démarrer après.
+      unlocking = true; audio.muted = true;
+      audio.play().then(() => audio.pause()).catch(() => {}).finally(() => { audio.muted = false; audio.currentTime = tStart(); unlocking = false; });
       try { await pre.play(); } catch (e) { inPre = false; stop(); toast('Touchez ▶ pour lancer la récitation.'); return; }
       tick(); return;
     }
@@ -330,8 +336,11 @@ export default async function listen(el, ctx, params) {
     const step = () => {
       if (!playing) return;
       if (inPre) {
-        if (!audio.paused) endPre();
-        else if (pre.ended || pre.currentTime * 1000 >= preT.to - 30) { endPre(); audio.currentTime = tStart(); audio.play().catch(() => stop()); }
+        if (!audio.paused && !unlocking) endPre();
+        else if (!unlocking && (pre.ended || pre.error || pre.paused || pre.currentTime * 1000 >= preT.to - 30)) {
+          endPre(); audio.currentTime = tStart();
+          audio.play().catch(() => { skipPre = true; stop(); toast('Touchez ▶ pour continuer la récitation.'); });
+        }
         else {
           showIntro();
           const pm = pre.currentTime * 1000; let hit = null; for (const it of preT.list) if (pm >= it[1]) hit = it;

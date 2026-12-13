@@ -33,7 +33,7 @@ export function stage(chan, me, ui, opts) {
   const pulled = new Map();                    // « session:piste » -> { s, tr, name, pid, mid, audio }
   const key = x => x.s + ':' + x.tr;
   let ops = Promise.resolve();
-  const q = fn => (ops = ops.then(() => (closed ? null : fn())).catch(e => { console.warn('Direct :', e); fail(e); }));
+  const q = fn => (ops = ops.then(() => (closed ? null : fn())).catch(e => { console.warn('Direct :', e); log('ERREUR', e?.message || e); fail(e); }));
 
   // ----- État de la scène -----
   // Professeur : il tient l'état ; élèves : ils le reçoivent.
@@ -42,8 +42,10 @@ export function stage(chan, me, ui, opts) {
   const hands = new Map();                     // (professeur) id élève -> { name, at }
   let myHand = false, speaking = false, wantSpeak = false, lastLive = 0, hiAt = 0;
 
-  const send = m => chan.send({ rtc: { ...m, from: id } });
-  const sendTo = (to, m) => (chan.sendTo ? chan.sendTo(to, { rtc: { ...m, from: id, to } }) : chan.send({ rtc: { ...m, from: id, to } }));
+  // Petit journal des 60 derniers événements (diagnostic d'un direct qui ne répond pas : window.__stageLog).
+  const log = (...a) => { try { const L = (window.__stageLog = window.__stageLog || []); L.push(new Date().toISOString().slice(11, 23) + ' ' + a.join(' ')); if (L.length > 60) L.shift(); } catch (e) { /* */ } };
+  const send = m => { log('→ tous', m.t); chan.send({ rtc: { ...m, from: id } }); };
+  const sendTo = (to, m) => (log('→', to, m.t), chan.sendTo ? chan.sendTo(to, { rtc: { ...m, from: id, to } }) : chan.send({ rtc: { ...m, from: id, to } }));
   const listening = Promise.resolve(chan.listen?.(id)).catch(() => {});
 
   // ----- Serveur de diffusion -----
@@ -200,6 +202,7 @@ export function stage(chan, me, ui, opts) {
   // ----- Messages -----
   async function handleOne(m) {
     if (closed || !m || m.from === id || (m.to && m.to !== id)) return;
+    log('←', m.from, m.t, m.to ? '(perso)' : '');
     if (isT) {
       const a = audience.get(m.from) || { name: m.name || 'Élève', first: Date.now() };
       if (m.name) a.name = m.name; if (m.place) a.place = m.place; a.seen = Date.now(); audience.set(m.from, a);

@@ -18,7 +18,7 @@ def until(fn, limit):
     return None
 def watch(pg, who):
     pg.on('pageerror', lambda e: errs.append(f'{who} pageerror: {e}'))
-    pg.on('console', lambda m: errs.append(f'{who} console.{m.type}: {m.text[:300]}') if m.type == 'error' and 'favicon' not in m.text and '404' not in m.text else None)
+    pg.on('console', lambda m: errs.append(f'{who} console.{m.type}: {m.text[:300]} @ {m.location.get("url","")}:{m.location.get("lineNumber","")}') if m.type in ('error', 'warning') and 'favicon' not in m.text and '404' not in m.text else None)
 def login(pg, role, name=None):
     pg.goto(B + '#/connexion'); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1200)
     pg.click(f'[data-demo={role}]'); pg.wait_for_timeout(1200)
@@ -53,6 +53,11 @@ with sync_playwright() as p:
     g = until(lambda: 'Vous avez la parole' in S[1][1].locator('#stagebox').inner_text(), 30)
     check('Binta (Safari) reçoit la parole', g is not None, S[1][1].locator('#stagebox').inner_text()[:100].replace('\n', ' '))
     S[1][1].screenshot(path='stage_eleve.png', full_page=True)
+    t.locator('#stagebox .stg-row', has_text='Awa').locator('[data-give]').first.click()
+    g2 = until(lambda: 'Vous avez la parole' in S[0][1].locator('#stagebox').inner_text(), 30)
+    check('Awa (Chrome) reçoit la parole', g2 is not None)
+    for nm, s2 in [('PROF', t), ('Binta', S[1][1]), ('Awa', S[0][1])]:
+        print('--- journal', nm); print('\n'.join(s2.evaluate("window.__stageLog || []")[-25:]))
     time.sleep(8)
     br_errs = [e for e in errs]
     check('aucune erreur dans les pages', not br_errs, len(br_errs))

@@ -1,0 +1,292 @@
+560|No teacher matches
+561|Try widening the filters.
+562|Create an account to book.
+563|Booking is done from a student account.
+564|Student profile not found.
+565|This teacher only teaches children.
+566|This teacher only teaches adults.
+567|Book this class
+568|Free class
+569|, offered by a volunteer teacher.
+570|{} in Dakar for the teacher · 45 minutes{}
+571|For
+572|Surah to work on (optional)
+573|Let the teacher choose
+574|Confirm the booking
+575|Class booked! You'll find it on your dashboard.
+576|Mon
+577|Tue
+578|Wed
+579|Thu
+580|Fri
+581|Sat
+582|Sun
+583|Serer
+584|Italian
+585|Spanish
+586|✓ Verified profile
+587|Being verified
+588|Dakar, Thiès, Touba…
+589|What families see before booking.
+590|Introduction
+591|City
+592|Introduction (your background, your method with children)
+593|Years of experience
+594|Subjects
+595|I teach
+596|Children
+597|Adults
+598|I teach voluntarily
+599|Your classes are free for families. You don't receive any payment.
+600|I have an ijaza (will be verified)
+601|Specialities
+602|Teaching languages
+603|My profile colour
+604|Weekly availability
+605|Dakar time. Tap a box to open or close it: each box is a 45-minute session.
+606|Payouts
+607|Receive my payments via
+608|Number or IBAN
+609|Save my profile
+610|{} session{} per week
+611|, offered voluntarily.
+612|, i.e. about {} FCFA per month if fully booked.
+613|Tick at least one audience: children or adults.
+614|Profile saved.
+615|Choose a new password
+616|New password (8 characters minimum)
+617|Change password
+618|Sign out
+619|Active
+620|Trial
+621|My plan
+622|No commitment: you can change or stop whenever you want.
+623|Born in
+624|My children
+625|Identity-verified teachers, no private messages between teacher and child, you can attend every class.
+626|Identity-verified teachers. Your exchanges go through the platform.
+627|your children's data
+628|your data
+629|Safety
+630|{} A problem? The team replies within 24 h.
+631|You can ask the team to delete your account and all {} at any time.
+632|My account
+633|My details
+634|I live in (times are shown in this time zone)
+635|Save
+636|Comfort
+637|Larger text
+638|Enlarges the whole display, handy on a phone.
+639|See the welcome guide again
+640|Saved.
+641|8 characters minimum.
+642|Password changed.
+643|Text enlarged.
+644|Normal size.
+645|Your message goes directly to the team. In case of immediate danger, call your country's emergency services.
+646|Transfer
+647|Mark as handled
+648|Reports to handle ({})
+649|· ijaza declared
+650|No introduction.
+651|{} · {} years{}
+652|Validate the profile
+653|No pending applications.
+654|Suspend
+655|{} sessions
+656|{} FCFA
+657|Mark as paid
+658|No pending requests.
+659|with {}
+660|{} · {} Dakar
+661|Platform overview.
+662|children · {} adults
+663|verified teachers · {} volunteers
+664|upcoming classes · {} given
+665|Teacher applications {}
+666|Before validating: video interview, ID, references, recitation and teaching test with a child.
+667|Active teachers
+668|Payouts to make
+669|Upcoming classes
+670|Teacher validated: now visible to families.
+671|Suspend this profile?
+672|It will no longer be visible to families. Classes already booked still need handling.
+673|Profile suspended.
+674|Confirm the payout?
+675|To do after sending the money by the chosen method.
+676|It's paid
+677|Payout recorded.
+678|Report handled.
+679|Start
+680|Class finished
+681|No learner
+682|First add a child from the dashboard.
+683|Continue
+684|MashaAllah!
+685|Read again
+686|introduction
+687|Explanation
+688|Surah
+689|Review the chapters
+691|Review the lesson
+692|Best score: {}%
+693|Next lesson
+694|Review
+695|Chapter {} · {}
+696|Prepare the chapter before the class, then review it afterwards with your teacher's explanations.
+697|All chapters
+698|Path completed
+699|All the chapters of the Akhdari have been studied.
+700|With your teacher
+701|The Akhdari is very concise: each chapter is studied in class with a teacher, who explains and gives examples. Book a class by choosing the subject “Al-Akhdari”.
+702|Find a teacher
+703|Lesson {} of {} · {}
+704|{} the lesson
+705|or move on to tajwid
+706|Move on to the tajwid path
+707|All the lessons of “{}” are passed. Continue with your teacher{}.
+708|Your teacher
+709|The teacher
+710|Your progress
+711|lessons passed
+712|Each lesson ends with an exercise: 70% correct answers to pass it. {} sees the passed lessons and goes over what is still difficult in class.
+713|{} surah{} out of {} · next step
+714|{} verses. The guide has you listen, read then recite each verse from memory, and chain them.
+715|Memorise with the guide
+716|All the surahs of the path are memorised. Keep them with today's revisions.
+717|Memorised
+718|In progress
+719|Memorise
+720|{} verses
+721|The first 40 steps are shown. The full map is in “Progress”.
+722|The surahs of the path
+723|The basics
+724|Solid memorisation requires correct reading. These lessons are here if needed.
+725|The path of
+726|Qaida
+727|{} to review
+728|Practise · 5 min
+729|Mixed questions from your passed lessons{}
+730|Recite from memory
+731|Recite aloud: the app spots forgotten or different words
+732|Path updated.
+733|{}'s path
+734|{} · lesson {} of {}
+735|Read as
+736|Read
+737|Back to the path
+739|← Path
+740|Discover
+741|Practise
+742|Result
+743|← Review the cards
+744|The text could not be loaded. Check your connection.
+745|{} · verse {} · {} of {}
+746|Tap a word to see its letters
+747|Listen to the reciter
+748|I read this verse aloud
+749|You read
+750|You read
+751|Well done, continue with the next lesson.
+752|The reading course is complete.
+753|Read in front of a teacher
+754|{} Now read in front of {} teacher so they can correct the last details.
+755|✓ {0} / {1} seen
+756|Tap a box.
+757|Next ›
+758|Exercise ›
+759|Previous card
+760|Next card
+761|‹ Previous
+762|Card {} / {}
+763|Listen to this word
+764|✓ {} / {} words checked
+765|First read the word on your own, aloud. Then tap it: the reciter reads it and the pronunciation appears.
+766|Recited in the Quran ({}, 1)
+767|Recited in the Quran: “{}” ({}, {})
+768|In a word from the Quran:
+769|Example:
+770|🔊 Listen to the verse ({}, {})
+771|Card {}
+772|Go to the exercise ›
+773|✓ All {} words are checked. Well done!
+774|Question {} of {}
+775|{0} correct answer{2}
+776|Perfect!
+777|Lesson passed!
+778|Just a little more effort
+779|You need {}% to pass: read the cards again then try again.
+780|Review the cards
+781|Redo the exercise
+782|{0} correct answer{2} out of {3}. {4}
+783|Well done!
+784|← Home
+785|{} lesson{} to work on
+786|5 minutes a day
+787|Practise
+788|Mixed questions from your passed lessons: read, listen, recognise. What you miss comes back tomorrow, then less and less often.
+789|Pass a lesson first
+790|Practice mixes the lessons you have already passed. Start with the first lesson of your path.
+791|Go to my lessons
+792|to review
+793|Practice makes progress
+794|The {0} missed question{1} will come back tomorrow.
+795|{0} item{1} in revision in total.
+796|Nothing to review: everything is learned for now.
+797|{0} correct answer{2} out of {3}. {4} {5}
+798|Another round
+799|Back to home
+800|Verse {}
+801|No students
+802|Your students will appear here after their first booking.
+803|My progress
+804|Progress of
+805|Open the path
+806|Passed independently by the student between classes.
+807|All up to date. Well done!
+808|Show the rest of the Quran (surahs 2 to 66)
+809|{} surahs memorised · {} verses out of {}
+810|of Juz Amma
+811|{} surahs out of 37
+812|Built-in lessons
+813|Have the surah recited from memory, then say how it went. The next revision is scheduled automatically.
+814|Learning
+815|To revise
+816|Not started
+817|Tap a surah to see the verse-by-verse detail and change its status.
+818|· next revision {}
+819|Teacher's assessments, verse by verse
+820|{} mastered · {} to review · {} tajwid mistakes
+821|Not assessed in class yet.
+822|{} verses{}
+823|Status
+824|Progress updated.
+826|Record myself
+827|Memorise a surah
+828|The guide helps you verse by verse: listen, read, recite from memory, chain.
+830|Listen and repeat
+831|The reciter reads each verse several times. Repeat after him!
+833|Put it in order
+834|The verses are mixed up. Tap them in the right order.
+836|The next verse
+837|Read a verse and find the one that comes right after.
+839|Record yourself
+840|Recite and send your recording to your teacher.
+842|No child yet
+843|Add your child from the dashboard.
+844|Listen to {} in full
+845|Revise {} by putting the verses in order
+846|Win a game of “Put it in order”
+847|Find 5 next verses
+848|{} more stars to become {}
+849|You've reached the highest level. MashaAllah!
+850|Purification and prayer, chapter by chapter
+851|· next:
+852|· well done, all finished!
+853|{} lessons passed out of {}{}
+854|Salam {}!
+855|★ {} stars
+856|🔥 {} day{}
+857|My quests for today
+858|My current surah
+859|· {} verses

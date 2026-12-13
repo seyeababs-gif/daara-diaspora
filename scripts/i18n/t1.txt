@@ -1,0 +1,206 @@
+0|Alkabirou: learn, recite and memorise the Quran, on your own with animated listening and guided memorisation, or live with a teacher from Senegal.
+1|Alkabirou — the Quran, within everyone's reach
+3|Main navigation
+4|Loading
+6|Dashboard
+7|Lessons
+8|Animated listening
+9|Teachers
+10|Progress
+11|Kids' space
+12|Account
+13|Home
+14|With a teacher
+15|Listen
+16|Learn alone
+17|My sessions
+18|Student progress
+19|TikTok Live
+20|My profile
+21|Administration
+22|Child
+23|Classes
+24|Learn
+25|Sessions
+26|Students
+27|Profile
+28|Help
+29|Admin
+30|Sign in
+31|Our teachers
+32|Sign out
+33|Sign in
+34|Free trial
+35|Navigation
+36|See you soon!
+37|Switch space
+38|Reset
+39|Leave the demo
+40|Demo mode: data stays in this browser.
+41|Demo reset.
+42|Something went wrong
+43|Reload
+44|A small problem occurred. If something stops responding, reload the page.
+45|Could not reach the server, please try again.
+49|Discovery
+50|2 classes a week, ideal to get started
+51|Regular
+52|3 classes a week, the recommended pace
+53|Intensive hifz
+54|5 classes a week for memorisation
+55|Essential
+56|2 classes a week, evenings or weekends
+57|3 classes a week to progress fast
+58|Intensive
+59|5 classes a week, ideal for hifz or ijaza
+60|The Quran, step by step
+61|Understand your practice
+62|Read the Quran
+63|Learn to read the Quran
+64|From the Arabic alphabet to fluent reading, with the Qaida Nooraniyya.
+65|Tajwid
+66|Perfect your recitation
+67|The rules of tajwid applied verse by verse with your teacher.
+68|Juz Amma
+69|Memorise Juz Amma
+70|The 37 short surahs recited in prayer.
+71|Essential surahs
+72|The essential surahs
+73|Ijaza
+74|Aim for an ijaza
+75|Complete memorisation and recitation validated by a qualified teacher.
+76|Study Al-Akhdari
+77|Basic Maliki fiqh as taught in the daara: purification and prayer.
+84|Live sync unavailable
+86|France
+89|Canada
+91|Alkabirou team
+95|French
+96|Wolof
+97|Arabic
+98|Hafiz, ijaza in the Warsh reading. Patient with children aged 8 to 14, specialist in regular revision.
+101|Specialist for little ones: Arabic alphabet, Qaida Nooraniyya and first surahs, with lots of games.
+104|English
+105|Also teaches in English. Supports many adults learning to read or perfecting their tajwid, in the evening.
+108|Hafiza trained in the daara. Progressive memorisation programme, very attentive to pronunciation. Teaches children and adult women.
+111|Young teacher, application being verified.
+112|Senegal
+117|Very good session. Aïcha recites Al-Ikhlas without mistakes. We are now working on ص and ض in Al-Fatiha; she is progressing fast.
+118|Recite Al-Fatiha 3 times a day with the teacher-mode audio.
+119|Verses 15 to 22 of Al-Fajr, and revision of Ad-Duha.
+120|Listen to Al-Mulk 1 to 12 in teacher mode and prepare verses 9 to 12.
+121|Revision of Ad-Duha: a few hesitations at verse 6. To review before the next session.
+125|Hafiza. I teach voluntarily, for the love of Allah, children and adult beginners alike.
+127|Demo account not found. Use the “Try as” buttons.
+128|This e-mail is already in use.
+129|Me
+130|An adult student account cannot add a child.
+131|This slot is too soon, please choose another one.
+132|This teacher does not teach adults.
+133|This teacher does not teach children.
+134|This slot has just been booked by another student. Please choose another one.
+135|To leave room for everyone, at most {} upcoming free classes per student.
+136|This teacher does not teach this subject.
+137|Incorrect e-mail or password.
+138|Please confirm your address first: click the link you received by e-mail.
+139|An account already exists with this e-mail. Please sign in.
+140|The password must be at least 8 characters long.
+141|Too many attempts. Try again in a few minutes.
+142|Could not sign in. Check your internet connection and try again.
+143|This teacher is not available yet.
+144|Action not allowed.
+150|At most {} upcoming free classes per student.
+160|Close
+162|Confirm
+163|Cancel
+165|France / Belgium
+166|Italy
+167|Spain
+168|Germany
+169|United States (East)
+170|United States (Central)
+171|United States (West)
+172|Canada (Montreal, Toronto)
+173|Ivory Coast
+174|Morocco
+175|Emirates
+177|{} min
+178|in {}
+179|{} ago
+180|Step {}
+181|Any time
+182|My path
+183|⇄ Change path
+184|Seed
+185|Sprout
+186|Shrub
+187|Young baobab
+188|Great baobab
+189|First surah
+190|Memorise a first surah
+191|The Mother of the Book
+192|Memorise Al-Fatiha
+193|The three Quls
+194|Ten surahs
+195|Memorise 10 surahs
+196|Complete Juz Amma
+197|The 37 surahs of Juz Amma
+198|A faithful week
+199|7 days in a row
+200|A month of consistency
+201|30 days in a row
+202|Keen player
+203|Win 10 games
+204|Guardian of memory
+205|20 revisions done
+206|Attentive ear
+207|Listen to 50 verses
+208|Forgotten
+209|to go over again with the teacher
+210|Hesitant
+211|a few mistakes
+212|Perfect
+213|no mistakes
+217|Participant
+218|Call:
+219|Tap a letter to see it
+220|Audio unavailable, check your connection.
+221|Listen to this word. Which letter does it start with?
+222|Listen, then tap the word you heard.
+223|Listen. Which letter do you hear at the start of the word?
+224|Read this word aloud
+225|I've read it, check
+226|🔊 Listen again
+227|Did you read it like the reciter?
+228|Not yet
+229|Yes, I read it correctly
+230|Skip this question (audio unavailable)
+231|· heavy letter
+232|Where the sound comes from: {}.
+233|It does not join the next letter.
+234|🔊 In a word from the Quran: {} “{}”
+235|Read it aloud.
+236|Akhdari
+237|Teacher
+238|Student
+239|Create my account
+240|Choose my path
+241|Today's plan
+242|Every day, two or three simple things to do: a lesson, a few verses, a revision.
+243|Built-in lessons
+244|Learn to read (Qaida Nooraniyya) and the rules of tajwid step by step, listening to every letter. And the chapters of the Akhdari with their explanation.
+245|Revision at the right time
+246|Each surah you learn comes back just before it is forgotten: your muraja'a is organised for you.
+247|Animated listening
+248|The text follows the reciter's voice word by word, with the translation and the melody of the voice.
+249|Verified teachers
+250|Identity, references, recitation and teaching test. Teachers who hold an ijaza are marked.
+251|A live class, simply
+252|The audio call and the synced text are on the same page: nothing to install.
+253|Free classes
+254|Volunteer teachers give classes for €0, so that no one is left without learning.
+255|Fair to teachers
+256|Paid teachers in Senegal are paid every month via Wave or Orange Money, in FCFA.
+257|Can I learn without a teacher?
+258|Yes. Choose a path: the site guides you with lessons, verse-by-verse memorisation, revision and animated listening. You add classes with a teacher whenever you like.
+259|How does a class work?

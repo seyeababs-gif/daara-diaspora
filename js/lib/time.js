@@ -1,4 +1,5 @@
 // Fuseaux horaires : les familles voient leur heure locale, les enseignants l'heure de Dakar.
+import { LOCALE } from './i18n.js';
 export const DAKAR = 'Africa/Dakar';
 export const DAY = 864e5;
 
@@ -14,7 +15,7 @@ export const guessTz = () => {
   catch (e) { return 'Europe/Paris'; }
 };
 
-const fmt = (o, tz) => { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: tz, ...o }); } catch (e) { return new Intl.DateTimeFormat('fr-FR', o); } };
+const fmt = (o, tz) => { try { return new Intl.DateTimeFormat(LOCALE, { timeZone: tz, ...o }); } catch (e) { return new Intl.DateTimeFormat(LOCALE, o); } };
 export const fTime = (d, tz) => fmt({ hour: '2-digit', minute: '2-digit' }, tz).format(new Date(d));
 export const fDay = (d, tz) => fmt({ weekday: 'short', day: 'numeric', month: 'short' }, tz).format(new Date(d));
 export const fLong = (d, tz) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }, tz).format(new Date(d));

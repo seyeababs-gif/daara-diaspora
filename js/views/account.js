@@ -4,6 +4,7 @@ import { TIMEZONES, fDay } from '../lib/time.js';
 import { PLANS, PLANS_ADULT } from '../config.js';
 import { addChildDialog } from './parent.js';
 import { getBigText, applyBigText, maybeTour } from '../lib/help.js';
+import { LANG, setLang } from '../lib/i18n.js';
 
 export default async function account(el, ctx) {
   const api = ctx.api, me = ctx.me, tz = ctx.tz;
@@ -31,6 +32,8 @@ export default async function account(el, ctx) {
       <div class="card">
         <h3>Confort</h3>
         <label class="switch"><input type="checkbox" id="big" ${getBigText() ? 'checked' : ''}><span><b>Texte plus grand</b><br><span class="small mut">Agrandit tout l'affichage, pratique sur téléphone.</span></span></label>
+        <label class="f" for="lang" style="margin-top:14px">Langue · Language</label>
+        <select id="lang" data-noi18n><option value="fr" ${LANG === 'fr' ? 'selected' : ''}>Français</option><option value="en" ${LANG === 'en' ? 'selected' : ''}>English</option></select>
         <div class="row" style="margin-top:14px"><button class="btn ghost" id="tour">Revoir le guide de bienvenue</button><a class="btn ghost" href="#/aide">Aide</a></div>
         <hr class="sep"><button class="btn ghost block" id="out">${ctx.CONFIG.DESIGN_MODE ? 'Changer d\'espace' : 'Se déconnecter'}</button>
       </div>
@@ -60,6 +63,7 @@ export default async function account(el, ctx) {
     if (v.length < 8) return toast('8 caractères minimum.', 'bad');
     try { await api.setPassword(v); sessionStorage.removeItem('daara.recovery'); $('#np', el).value = ''; toast('Mot de passe changé.', 'good'); } catch (x) { toast(x.message, 'bad'); }
   });
+  $('#lang', el).addEventListener('change', e => setLang(e.target.value));
   $('#big', el).addEventListener('change', e => { applyBigText(e.target.checked); toast(e.target.checked ? 'Texte agrandi.' : 'Taille normale.'); });
   $('#out', el).addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(ctx.CONFIG.DESIGN_MODE ? 'connexion' : ''); toast('À bientôt !'); });
   $('#tour', el).addEventListener('click', () => maybeTour(me.role, true));

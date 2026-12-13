@@ -1,4 +1,5 @@
 // Tableau de bord des élèves adultes : parcours, prochain cours, révisions, exercices.
+import { LOCALE } from '../lib/i18n.js';
 import { $, esc, toast, modal, confirmBox, avatar, empty } from '../lib/dom.js';
 import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
@@ -72,7 +73,7 @@ export default async function student(el, ctx) {
   <div class="choose">
     <section class="card choice main">
       <span class="choice-k">Avec un enseignant · recommandé</span>
-      ${next ? `<div class="next-row"><div class="next-date"><b>${new Date(next.starts_at).toLocaleDateString('fr-FR', { day: 'numeric', timeZone: tz })}</b><small>${esc(new Date(next.starts_at).toLocaleDateString('fr-FR', { month: 'short', timeZone: tz }))}</small></div>
+      ${next ? `<div class="next-row"><div class="next-date"><b>${new Date(next.starts_at).toLocaleDateString(LOCALE, { day: 'numeric', timeZone: tz })}</b><small>${esc(new Date(next.starts_at).toLocaleDateString(LOCALE, { month: 'short', timeZone: tz }))}</small></div>
           <div><b>Prochain cours · ${esc(fTime(next.starts_at, tz))}</b><div class="small mut">${esc(next.teacher_name)} · ${esc(relative(next.starts_at))}</div></div></div>
         <a class="btn block" href="#/classe/${next.id}" style="margin-top:12px">Entrer en classe</a>`
       : `<h3>Apprendre avec un enseignant</h3><p class="mut small">Un enseignant vous fait lire et vous corrige, en direct, ici.</p>

@@ -1,4 +1,5 @@
 // Profil enseignant et disponibilités hebdomadaires (grille en heure de Dakar).
+import { LOCALE } from '../lib/i18n.js';
 import { $, $$, esc, toast } from '../lib/dom.js';
 import { SPEC } from './teachers.js';
 
@@ -54,7 +55,7 @@ export default async function teacherProfile(el, ctx) {
     </div>
   </form>`;
 
-  const count = () => { $('#cnt', el).textContent = `${on.size} séance${on.size > 1 ? 's' : ''} par semaine` + ($('#vol', el).checked ? ', offertes bénévolement.' : `, soit environ ${(on.size * 4 * ctx.CONFIG.TEACHER_RATE_FCFA).toLocaleString('fr-FR')} FCFA par mois si tout est réservé.`); };
+  const count = () => { $('#cnt', el).textContent = `${on.size} séance${on.size > 1 ? 's' : ''} par semaine` + ($('#vol', el).checked ? ', offertes bénévolement.' : `, soit environ ${(on.size * 4 * ctx.CONFIG.TEACHER_RATE_FCFA).toLocaleString(LOCALE)} FCFA par mois si tout est réservé.`); };
   $('#vol', el).addEventListener('change', count);
   count();
   $('.avail', el).addEventListener('click', e => {

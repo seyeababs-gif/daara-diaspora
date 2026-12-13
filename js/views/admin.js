@@ -1,4 +1,5 @@
 // Administration : validation des enseignants, versements, signalements, activité.
+import { LOCALE } from '../lib/i18n.js';
 import { esc, toast, avatar, confirmBox, empty } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SPEC } from './teachers.js';
@@ -35,7 +36,7 @@ export default async function admin(el, ctx) {
     <div class="stack">
       <div class="card">
         <h3>Versements à effectuer</h3>
-        ${toPay.length ? `<table class="stack-t"><thead><tr><th>Enseignant</th><th>Mode</th><th class="num">Montant</th><th></th></tr></thead><tbody>${toPay.map(p => `<tr><td data-l="Enseignant">${esc(p.teacher_name)}<div class="small mut">${p.sessions} séances</div></td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${p.amount_fcfa.toLocaleString('fr-FR')} FCFA</td><td data-l=""><button class="btn sm" data-pay="${p.id}">Marquer versé</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">Aucune demande en attente.</p>'}
+        ${toPay.length ? `<table class="stack-t"><thead><tr><th>Enseignant</th><th>Mode</th><th class="num">Montant</th><th></th></tr></thead><tbody>${toPay.map(p => `<tr><td data-l="Enseignant">${esc(p.teacher_name)}<div class="small mut">${p.sessions} séances</div></td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${p.amount_fcfa.toLocaleString(LOCALE)} FCFA</td><td data-l=""><button class="btn sm" data-pay="${p.id}">Marquer versé</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">Aucune demande en attente.</p>'}
       </div>
       <div class="card">
         <h3>Prochains cours</h3>

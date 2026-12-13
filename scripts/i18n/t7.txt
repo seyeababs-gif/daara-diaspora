@@ -1,0 +1,271 @@
+1800|ٱلْفَلَقِ ← al-falaq
+1801|The final vowel drops
+1802|It is written “al-falaqi” but you stop on “al-falaq”. Listen to the end of the verse.
+1803|أَحَدٌ ← aḥad
+1804|The tanwīn “un” or “in” also drops
+1805|“Aḥadun” becomes “aḥad” when stopping.
+1806|أَفْوَاجًا ← afwājā
+1807|The tanwīn “an” becomes “ā”
+1808|It's the only tanwīn that leaves a trace: a long “ā”.
+1809|ٱلْقَارِعَةُ ← al-qāriʿah
+1810|The tā marbūṭa becomes “h”
+1811|When stopping, ة is read as a light “h”.
+1812|The stop signs
+1813|م: compulsory stop. لا: do not stop. ج: stop allowed. ۖ: better to continue. ۗ: better to stop. The circle with the verse number (﴿١﴾) also marks a pause.
+1814|When stopping, you read…
+1825|This small sign above the text means…
+1826|do not stop
+1827|compulsory stop
+1828|stop allowed
+1829|end of surah
+1830|This small sign means…
+1831|silent letter
+1832|4 · Reading the Quran
+1833|The words of Al-Fatiha
+1834|You can now read all the signs. Read the words of Al-Fatiha, the surah recited in every prayer: listen, then read aloud.
+1835|In the name
+1839|the Most Gracious
+1840|the Most Merciful
+1842|of the worlds
+1844|of Judgement
+1845|Meaning: {}.
+1846|Read the whole of Al-Fatiha
+1847|Read Al-Fatiha verse by verse. First listen to the reciter, then read aloud. Tap a word to see its letters.
+1848|Read Al-Ikhlas, Al-Falaq and An-Nas
+1849|The three protective surahs, short and recited every day. Read each verse on your own first, then check with the reciter.
+1850|Spot the long letter (ا ي و without a sign): hold the sound for two counts. Read on your own, then tap the word.
+1851|The tanwīn is always on the last letter: “an”, “in” or “un”.
+1852|The letter with sukūn closes the previous syllable: “qad”, “min”, “la-hum”.
+1853|Fatḥa + wāw or yā with sukūn: “aw”, “ay”. It glides, it doesn't lengthen.
+1854|The letter with shadda is said twice: “in-na”, “rab-bi”.
+1855|Before these letters, the lām is clearly heard: “al-ḥamdu”, “al-yawma”.
+1856|Before these letters, the lām is silent and the next letter is doubled: “an-nās”, “ad-dīn”.
+1857|The article “al”: sun and moon letters
+1858|Before 14 “sun” letters, the lām of “al” isn't pronounced and the next letter is doubled (shadda). Before the 14 “moon” letters, the lām is pronounced.
+1859|Sun: “an-nās”
+1860|The lām disappears, the nūn is doubled.
+1861|Moon: “al-falaq”
+1862|All the other letters are moon letters.
+1865|Sun or moon letter?
+1866|Nūn sākina and tanwīn
+1867|The four rules of nūn sākin
+1868|A nūn without a vowel (or a tanwīn) is pronounced in four ways depending on the following letter.
+1869|Iẓhār: pronounced clearly
+1870|Before the 6 throat letters (ء ه ع ح غ خ), the nūn is pronounced clearly.
+1871|Idghām with ghunna: nasal merging
+1872|Before ي ن م و, the nūn merges into the next letter with a nasal resonance.
+1873|Idghām without ghunna
+1874|Before ل and ر, the nūn merges completely, without resonance.
+1875|Iqlāb: becomes “m”
+1876|Before ب, the nūn turns into a hidden mīm, with ghunna. A small mīm (ۢ) shows it.
+1877|Ikhfā: hidden
+1878|Before the 15 other letters, the nūn is half hidden, with a nasal resonance.
+1879|ن followed by ع
+1880|Idghām with ghunna
+1881|ن followed by ي
+1882|ن followed by ل
+1883|Iqlāb
+1884|ن followed by ب
+1885|Ikhfā
+1886|ن followed by ش
+1887|ن followed by خ
+1888|Which rule for the nūn?
+1889|Mīm sākina
+1890|The three rules of mīm sākin
+1891|A mīm without a vowel follows three rules depending on the letter that comes after.
+1892|Ikhfā shafawī
+1893|Before ب, the mīm is hidden between the lips, with ghunna.
+1894|Idghām shafawī
+1895|Before another م, the two mīms merge with ghunna.
+1896|Iẓhār shafawī
+1897|Before all other letters, the mīm is pronounced clearly, without ghunna.
+1898|Which rule for the mīm?
+1899|Ghunna and qalqala
+1900|Ghunna and qalqala
+1901|Ghunna is a two-count nasal resonance on doubled nūn and mīm. Qalqala is a slight bounce on five letters (ق ط ب ج د) when they carry a sukūn.
+1902|Ghunna on the doubled nūn
+1903|Hold the nasal resonance for two counts.
+1904|The qalqala letters
+1905|Memory aid: “quṭb jad”.
+1906|Qalqala on the dāl
+1907|The dāl without a vowel bounces slightly.
+1908|Strong qalqala at the end of a verse
+1909|When you stop on the qāf, the bounce is stronger.
+1912|أَحَدٌ (when stopping)
+1913|ٱلْفَلَقِ (when stopping)
+1914|Ghunna or qalqala?
+1915|Elongations (madd)
+1916|The madds
+1917|Long vowels are prolonged for more or less time. We count in “counts” (ḥaraka), roughly the time to fold a finger.
+1918|Natural madd: 2 counts
+1919|Long vowel with no hamza or sukūn after it.
+1920|Joined madd (muttaṣil): 4 or 5 counts
+1921|Hamza right after the long vowel, in the same word.
+1922|Separated madd (munfaṣil): 4 or 5 counts
+1923|Hamza at the start of the next word.
+1924|Compulsory madd (lāzim): 6 counts
+1925|Long vowel followed by a doubled letter. The ~ sign (madda) warns of an elongation.
+1926|Natural madd (2 counts)
+1927|Joined madd (4 or 5 counts)
+1928|Separated madd (4 or 5 counts)
+1929|Compulsory madd (6 counts)
+1930|Which madd?
+1931|The lām of the name of Allah
+1932|The lām of the word “Allah” is heavy (tafkhīm) after a fatḥa or a ḍamma, and light (tarqīq) after a kasra.
+1933|Heavy: at the start or after “a”, “u”
+1934|The mouth rounds, the sound is deep.
+1935|Light: after a kasra
+1936|The lām stays light, like an ordinary “l”.
+1938|Heavy
+1939|Is the lām of Allah heavy or light?
+1940|Tajwid
+1944|{} · pages {} of the book
+1945|All the chapters are studied. Revise them with your teacher.
+1946|Pages {0} · {1} sentence{2}
+1947|Basic Maliki fiqh: purification then prayer, chapter by chapter.
+1948|{0} chapter{1} studied out of {3}
+1949|The Akhdari is studied with a teacher: the text is very concise and needs explaining. The lessons here are for preparing and revising the classes.
+1950|Text and explanation to be validated by a teacher before launch.
+1951|Tap a word to see its letters.
+1952|Read the French translation ↗
+1953|Text online soon
+1954|This chapter is on pages {} of the book. Your teacher studies it with you in class; the text and its explanation will be added here.
+1955|← Previous
+1956|✓ Chapter studied
+1957|I've studied this chapter
+1958|Next →
+1959|← Contents
+1960|{} · chapter {}
+1961|Already marked as studied.
+1962|Chapter marked as studied.
+1964|Purification
+1965|Prayer
+1966|Forgetfulness in prayer
+1967|Faith, repentance and good conduct
+1968|The author begins by recalling the first obligation of every responsible person (the mukallaf: having reached puberty and of sound mind): to have correct faith, then to learn what is needed to fulfil one's personal obligations, such as prayer, purification and fasting.
+1969|He asks us to respect the limits set by Allah and to repent without delay. Repentance has three conditions: regretting the wrong, intending never to return to it, and stopping the wrong immediately if one is committing it.
+1970|The believer guards his tongue (no hurtful words or insults), his gaze and all his limbs. He loves and hates for the sake of Allah, encourages good and discourages evil.
+1971|There follows a list of faults to avoid: lying, backbiting, pride, envy, mockery, taking others' property without their consent, delaying prayer… One does not seek to please people by displeasing Allah.
+1972|Finally, one does not act before knowing Allah's ruling: one asks the scholars and follows those who follow the Sunna of the Prophet ﷺ.
+1973|Basmala and praise
+1974|The first obligations
+1975|The conditions of repentance
+1976|Guarding the tongue, the gaze and the limbs
+1977|The prohibitions
+1978|Asking the scholars and following the Sunna
+1979|Purification and purifying water
+1980|There are two purifications: from the state of ritual impurity (hadath), restored by ablutions or the full bath, and from impure filth (khabath) on the body, clothes or place.
+1981|Both are done with pure and purifying water: water whose colour, taste and smell have not changed because of something that can be separated from it (oil, soap, grease, dirt…). Earth, mud or salt from the ground are not a problem.
+1982|Types of purification and purifying water
+1983|Purifying from filth (khabath)
+1984|If you know where the filth is, you wash that place; if you don't know, you wash the whole garment.
+1985|If you doubt that filth has touched you, you sprinkle water; if you doubt that the thing is impure, you have nothing to do.
+1986|Whoever remembers some filth during the prayer stops it, unless he fears the time will pass. If he remembers it after the prayer, he repeats it as long as the time has not passed.
+1987|Removing impurities
+1988|Ablutions (wuduu'): obligations, sunnas and meritorious acts
+1989|Ablutions have seven obligations: the intention, washing the face, washing the arms up to the elbows, passing wet hands over the head, washing the feet up to the ankles, rubbing, and doing the actions in succession without a long pause.
+1990|The sunnas: washing the hands up to the wrists at the start, rinsing the mouth, drawing water into the nose then expelling it, wiping the head back again, wiping the ears with fresh water, and respecting the order of the obligations.
+1991|If you forget an obligation and remember soon, you do it along with what follows it; if long afterwards, you do it alone and repeat the prayers already performed. A forgotten sunna is made up without repeating the prayer. A small unwashed part is washed on its own, with the intention.
+1992|The meritorious acts: saying “Bismillah”, the siwak, washing a second and third time, starting the head from the front, little water, starting with the right. Water is passed between the fingers (obligatory) and between the toes (recommended); a light beard is penetrated with water, a thick beard only during the full bath.
+1993|The obligations of ablutions
+1994|The sunnas of ablutions
+1995|The meritorious acts of ablutions
+1996|What breaks ablutions
+1997|What breaks ablutions is of two kinds. First, what comes out of the body: urine, stools, wind, madhy (fluid released with slight arousal) and wadi (thick fluid after urine).
+1998|Then causes: deep sleep, fainting, intoxication, insanity, kissing, touching a woman while seeking or feeling pleasure, and touching one's private part with the inside of the hand or fingers.
+1999|Whoever doubts whether he has lost his ablutions renews them, unless he suffers from obsessive doubts (waswas). After madhy, the whole private part is washed, without the testicles.
+2000|What is forbidden without ablutions
+2001|Without ablutions, one does not pray, does not perform tawaf and does not touch the Quran or its cover, even with a stick, except the part one is currently learning.
+2002|The student who is learning and the master who corrects may touch the tablet (alluha) without ablutions. A child is like an adult regarding the Quran: the fault lies with whoever hands it to him.
+2003|Deliberately praying without ablutions is an extremely serious act: the author compares it to disbelief.
+2004|What makes the full bath (ghusl) obligatory
+2005|What makes the full bath obligatory
+2006|The full bath (ghusl) is obligatory for three reasons: janaba, the end of menstruation and the end of postnatal bleeding.
+2007|Janaba comes from two things: the emission of sperm with the usual pleasure, asleep or awake, and sexual intercourse even without ejaculation.
+2008|A dream without discharge requires nothing. If you find a dry trace on your garment without knowing when it came, you bathe and repeat the prayers since your last sleep in that garment.
+2009|The full bath: obligations, sunnas and meritorious acts
+2010|The obligations of the full bath
+2011|The sunnas of the full bath
+2012|The meritorious acts of the full bath
+2013|The full bath has four obligations: the intention at the start, continuing without a long pause, rubbing, and making the water reach the whole body.
+2014|Its sunnas resemble those of ablutions (hands, mouth, nose) with in addition the ear canal; the outside and inside of the outer ear must be washed.
+2015|The recommended order: first remove any filth, wash the private parts while forming the intention, do the limbs of ablution once, then the upper body, the head three times, the right side before the left, with little water.
+2016|A forgotten spot is washed as soon as you remember it, even a month later, and the prayers performed in the meantime are repeated; if you delay after remembering it, the bath must be redone. If that spot was washed in the meantime during ablutions, that is enough.
+2017|What is forbidden in the state of janaabah
+2018|What is forbidden in the state of janaba
+2019|In the state of janaba, one does not enter the mosque and does not recite the Quran, except a verse or two for protection.
+2020|Whoever cannot bear cold water should not have relations with his wife before arranging a way to heat water; a nocturnal emission, however, is not held against anyone.
+2021|Tayammum (dry purification)
+2022|Who may perform tayammum
+2023|The obligations of tayammum
+2024|The sunnas and meritorious acts of tayammum
+2025|What breaks tayammum and its rules
+2026|Tayammum replaces water. The traveller (whose journey is not sinful) and the sick person do it for every prayer. A healthy resident does it only for an obligatory prayer whose time risks passing, not for a voluntary prayer, nor Friday prayer, nor the funeral prayer (unless it falls to him personally).
+2027|Its obligations: the intention, pure earth (sa'id), wiping the face, wiping the hands up to the wrists, the first strike on the ground, continuity, the time having begun and praying straight after. Earth, stone, raw brick, snow and mud are suitable; not baked plaster, a mat, wood or grass.
+2028|Sunnas: a second strike for the forearms up to the elbows, and the order. Meritorious acts: “Bismillah”, the right before the left, the top of the forearm before the underside.
+2029|It is broken like ablutions. One tayammum serves only one obligatory prayer, but then allows voluntary prayers and reading if they follow straight on. Tayammum for janaba is done with the intention of janaba.
+2030|Menstruation
+2031|The duration of menstruation
+2032|What is forbidden during menstruation
+2033|The text distinguishes three cases: the girl at her first period, the woman with a habit, and the pregnant woman.
+2034|Periods last at most 15 days for a beginner. A woman with a habit keeps her usual duration; if the blood continues, she adds up to 3 days without exceeding 15. For a pregnant woman, the duration increases with the number of months. If the blood stops intermittently, the days of blood are added together.
+2035|During menstruation: no prayer, no fasting, no tawaf, no touching the Quran, no mosque. The fast is made up, not the prayer; recitation is allowed. Relations are only permitted after the full bath.
+2036|Postnatal bleeding (after childbirth)
+2037|The rules of postnatal bleeding
+2038|Postnatal bleeding (blood after childbirth) forbids the same things as menstruation; it lasts at most 60 days.
+2039|If the blood stops earlier, even on the day of birth, the woman bathes and prays. If it returns after 15 days or more, it is menstruation; before that, it is still part of the postnatal bleeding.
+2040|The prayer times
+2041|The times of each prayer
+2042|The times when voluntary prayer is forbidden
+2043|Each prayer has a time of choice and a time of necessity. Dhuhr: from the sun's decline until the shadow equals the object; Asr: from then until the sun turns yellow; for both, necessity extends until sunset.
+2044|Maghrib: the time to pray it after preparing for it. Isha: from the disappearance of the red twilight to the end of the first third of the night; necessity until dawn. Subh: from dawn until daylight, necessity until sunrise. After these limits, it is a make-up prayer.
+2045|Deliberately letting the time pass is a major sin, except through forgetfulness or sleep.
+2046|No voluntary prayer after Subh until the sun rises, after Asr until Maghrib, after dawn (except the wird missed while asleep), while the Friday imam is on the minbar, and after Friday prayer while still in the mosque.
+2047|The conditions for the validity of prayer
+2048|The conditions of prayer
+2049|Conditions of prayer: being purified, having a clean body, garment and place, covering one's 'awra, facing the qibla, not speaking, not making many movements.
+2050|A man's 'awra is from the navel to the knee; a woman covers everything except the face and hands. Praying in trousers alone is disliked without another garment on top.
+2051|Whoever has only a dirty garment and neither water nor another garment prays in it, if he fears the time will pass. Prayer is never delayed for lack of purification; with nothing to cover oneself, one prays naked.
+2052|A mistake in the qibla is made up within the time. These repetitions “within the time” are recommended and concern neither make-up prayers nor voluntary prayers.
+2053|Prayer: obligations, sunnas, meritorious acts and disliked acts
+2054|The obligations of prayer
+2055|The sunnas of prayer
+2056|The meritorious acts of prayer
+2057|What is disliked in prayer
+2058|The obligations of prayer: the intention for the specific prayer (at the opening takbir), the opening takbir standing, the Fatiha standing, bowing and rising from it, prostration on the forehead and rising from it, standing straight, calm, the order, the salam and the sitting that accompanies it.
+2059|The sunnas: the iqama, the surah after the Fatiha, reciting quietly or aloud according to the prayer, “Sami'a Allahu liman hamidah”, the takbirs (except the first), the two tashahhuds and their sittings, the prayer upon the Prophet ﷺ, the sutra in front of whoever prays alone or leads.
+2060|The meritorious acts: raising the hands at the opening takbir, “Rabbana wa laka l-hamd”, saying “Amin”, glorifying Allah when bowing, supplicating in prostration, reciting longer at Subh and shorter at Asr and Maghrib, the qunut at Subh, moving the index finger during the tashahhud.
+2061|Disliked: turning around, closing the eyes, saying the basmala and the formula of protection in the obligatory prayer, standing on one foot, having in the mouth or on oneself what distracts, and thinking about worldly affairs.
+2062|Humility (khushuu') in prayer
+2063|Humility in prayer
+2064|Prayer is a light that illuminates the hearts of those who pray, but only the humble obtain it.
+2065|Before praying, one empties one's heart of this world and remembers before Whom one stands: standing, bowing and prostrating are gestures of humility, and the takbirs and dhikr are words that glorify Allah.
+2066|The author advises protecting one's prayer, the greatest of acts of worship, and not letting Satan distract the heart. It is through humility that prayer keeps one away from indecency and evil; one asks for Allah's help.
+2067|Standing and what replaces it
+2068|The positions of the obligatory prayer
+2069|The obligatory prayer is done in an order of seven positions. The first four are obligatory in this order: standing without support, standing with support, sitting without support, sitting with support. Praying in a lower position when one can do better invalidates the prayer.
+2070|The next three are recommended in this order, for whoever cannot even sit: lying on the right side, then on the left, then on the back.
+2071|The support that invalidates is one without which one would fall. For voluntary prayer, one may pray sitting even if able to stand, with half the reward.
+2072|Making up missed prayers (qadaa')
+2073|Making up missed prayers
+2074|Missed prayers must be made up without negligence; whoever makes up the equivalent of five days each day is not negligent.
+2075|They are made up as they were missed: complete if they were a resident's, shortened if they were a traveller's.
+2076|Up to four missed prayers are prayed before the current prayer, even if its time passes. Whoever has prayers to make up does not do voluntary prayers, except shaf' and witr, the two rak'as of dawn, the Eids, the eclipse and the prayer for rain. If one no longer knows how many one owes, one prays until no doubt remains.
+2077|Forgetfulness in prayer (prostrations of forgetfulness)
+2078|The rules of the prostration of forgetfulness
+2079|Cases that require prostration
+2080|What does not require prostration
+2081|Mistakes in recitation
+2082|Laughter and humility
+2083|Standing up after two units without sitting
+2084|Various cases
+2085|Forgetfulness of the one following the imam
+2086|Killing a scorpion, doubting during witr
+2087|The latecomer (masbuq)
+2088|Forgetting a pillar
+2089|Forgetfulness in voluntary prayer
+2090|The imam's lapses
+2091|The prostration of forgetfulness is a sunna. For an omission: two prostrations before the salam. For an addition: two prostrations after the salam, with a new tashahhud and salam. Omission and addition together: before the salam.
+2092|One only prostrates before the salam for forgetting at least two sunnas, or for the quiet or loud voice. A forgotten obligation is not repaired by prostration: the act must be done. Doubt about an omission counts as an omission, except for someone with obsessive doubts.
+2093|The chapter then details many cases: recitation mistakes, laughter (which invalidates), standing after two rak'as, movements, yawning, forgetting a bow or a prostration, praying behind an imam, the latecomer (masbuq), voluntary prayer.
+2094|It ends with what to do when the imam makes a mistake: one alerts him by saying “Subhana Allah” and follows him or not depending on the case.

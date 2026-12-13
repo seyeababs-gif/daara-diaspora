@@ -1,11 +1,12 @@
 // Tableau de bord des enseignants (heure de Dakar, revenus en FCFA).
+import { LOCALE } from '../lib/i18n.js';
 import { $, esc, toast, modal, avatar, empty, confirmBox } from '../lib/dom.js';
 import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah } from '../data/surahs.js';
 import { maybeTour } from '../lib/help.js';
 
 const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement bancaire' };
-const fcfa = n => n.toLocaleString('fr-FR') + ' FCFA';
+const fcfa = n => n.toLocaleString(LOCALE) + ' FCFA';
 
 export default async function teacher(el, ctx) {
   const api = ctx.api, rate = ctx.CONFIG.TEACHER_RATE_FCFA, now = Date.now();

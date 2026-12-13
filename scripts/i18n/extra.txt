@@ -1,0 +1,51 @@
+Alkabirou — apprendre, réciter et mémoriser le Coran|Alkabirou — learn, recite and memorise the Quran
+Alkabirou · Apprendre. Réciter. Mémoriser.|Alkabirou · Learn. Recite. Memorise.
+Texte coranique : alquran.cloud · Récitations : everyayah.com|Quranic text: alquran.cloud · Recitations: everyayah.com
+Cette application a besoin de JavaScript.|This app needs JavaScript.
+Version de conception : accès libre sans mot de passe, données d'exemple gardées dans ce navigateur.|Design version: free access without a password, sample data kept in this browser.
+Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi'a, Al-Mulk, As-Sajda et les dernières sourates.|Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi'a, Al-Mulk, As-Sajda and the last surahs.
+: il voit tout ce que je montre et ne peut pas changer de sourate.|: they see everything I show and can't change surah.
+Couper ou rouvrir le micro de l'élève|Mute or unmute the student's microphone
+Micro de l'élève|Student's microphone
+🔇 Couper le micro de l'élève|🔇 Mute the student's microphone
+L'enseignant guide votre écran : il vous montre où lire.|The teacher guides your screen: they show you where to read.
+Synchronisation avec l'enseignant…|Syncing with the teacher…
+: vous entendrez {} tout en suivant le Coran ici.|: you'll hear {} while following the Quran here.
+: vous entendrez|: you'll hear
+tout en suivant le Coran ici.|while following the Quran here.
+La visio s'est ouverte dans un nouvel onglet : revenez ici pour suivre le Coran pendant le cours.|The video call opened in a new tab: come back here to follow the Quran during the class.
+Leçon suivante : {}|Next lesson: {}
+Leçon du jour : {}|Today's lesson: {}
+Leçon : {}|Lesson: {}
+Au programme : {}|On the programme: {}
+Commencer : {}|Start: {}
+Continuer : {}|Continue: {}
+Détail : {}|Details: {}
+Récitateur : {}|Reciter: {}
+Récitateur : {} (minutage à vérifier ; demandez l'accord de la famille avant de publier)|Reciter: {} (timing to be checked; ask the family's permission before publishing)
+{} (minutage à vérifier)|{} (timing to be checked)
+{} (à vérifier)|{} (to be checked)
+: un compte à rebours démarre, puis la récitation.|: a countdown starts, then the recitation.
+Code à 6 chiffres|6-digit code
+Al-Minshawi — répétition pour enfants|Al-Minshawi — repetition for children
+Déjà réservé|Already booked
+Dakar, Thiès, Touba…|Dakar, Thiès, Touba…
+Bravo ! Attention au madd du verset 3…|Well done! Watch the madd in verse 3…
+Profils d'exemple pendant la conception.|Sample profiles during design.
+Profils d'exemple en mode démonstration.|Sample profiles in demo mode.
+Élève adulte · {}|Adult student · {}
+{} séance{} par semaine, soit environ {} FCFA par mois si tout est réservé.|{0} session{1} per week, i.e. about {2} FCFA per month if fully booked.
+{} séance{} par semaine, offertes bénévolement.|{0} session{1} per week, offered voluntarily.
+{} · {} ({} à Dakar) · avec {}|{} · {} ({} in Dakar) · with {}
+{} · {} · avec {}|{} · {} · with {}
+{} j|{} d
+{} h|{} h
+Équipe|Team
+Al-Mulk versets 1 à 8 : lecture fluide. Bon travail sur l'idgham. Il reste à stabiliser la qalqala aux versets 3 et 4.|Al-Mulk verses 1 to 8: fluent reading. Good work on idgham. The qalqala in verses 3 and 4 still needs work.
+Révision d'Ad-Duha : quelques hésitations au verset 6. À revoir avant la prochaine séance.|Revision of Ad-Duha: a few hesitations at verse 6. To review before the next session.
+Passer en français|Passer en français
+{} · dans {}|{} · in {}
+Mes cours ({}) · dernier retour|My classes ({}) · latest feedback
+Mes cours · dernier retour|My classes · latest feedback
+Mes cours ({})|My classes ({})
+{} à {}|{} at {}

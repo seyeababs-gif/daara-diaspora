@@ -1,0 +1,247 @@
+1489|back of the tongue
+1490|middle of the tongue
+1491|lips
+1492|lip and teeth
+1497|1 · The letters
+1498|The alphabet: the 28 letters
+1499|Here are all the letters, from right to left, with their names. We learn them four by four, starting with those that look alike.
+1500|The {} letters of this lesson
+1501|Look at them carefully: their shape, their name and their sound (with “a”). Then we see them one by one.
+1502|Heavy letter: deep sound, rounded mouth.
+1503|Sound: “{}”
+1504|Summary: the forms of these letters
+1505|Each line: the letter alone, then at the start, in the middle and at the end of a word (from right to left).
+1507|Read: fatḥa only
+1508|Read: fatḥa and kasra
+1509|Read: the three vowels
+1510|Read: the long vowels
+1511|Read: tanwīn
+1512|Read: sukūn
+1513|Read: the soft letters
+1514|Read: shadda
+1515|Read: “al” that is pronounced
+1516|Read: silent “al”
+1517|Reading exercise
+1518|Read a whole verse
+1519|All the signs in this verse are already known. Read it on your own, slowly, then listen to the reciter to check.
+1521|How is this Quran word read?
+1522|The heavy letters (خ ص ض غ ط ق ظ) are said with a rounded mouth: their “a” sounds deeper.
+1523|Tap a box to enlarge it.
+1524|{} · chart {} of {}
+1525|Read each line from right to left, aloud, without rushing.
+1528|“ū”
+1529|“an”
+1530|“in”
+1531|“un”
+1535|a + letter
+1536|i + letter
+1537|u + letter
+1538|shadda + a
+1539|shadda + i
+1540|shadda + u
+1541|a{}-{}u
+1542|“aw”
+1543|“ay”
+1544|start
+1545|How is this syllable read?
+1546|Which letter is in the middle of this word?
+1547|{} or {}
+1548|The whole alphabet in one chart. Tap a letter: you see its name, its sound, where it comes from, its forms in a word, and you hear it in a word from the Quran. Go line by line, at your own pace.
+1549|How Arabic is written
+1550|We read from right to left. There are 28 letters; many look alike and differ only by their dots. In a word, letters join together and change shape slightly.
+1552|Tap each letter, listen to it and repeat its name and sound aloud. Tapped boxes are marked ✓.
+1553|The six letters that don't join to the left
+1554|They join the letter before, never the one after: after them, the word breaks. Example: دَار (dār), وَرْد (ward).
+1556|Bā, Tā and Thā have the same shape: only the dots change.
+1558|Same shape, different dots: one dot below, no dot, one dot above.
+1560|These four letters never join the letter that follows.
+1562|Ṣād and Ḍād are heavy letters.
+1564|Fā has one dot, Qāf has two.
+1565|3 · Special letters and signs
+1566|Hamza, tā marbūṭa and lām-alif
+1567|Three forms you see everywhere in the Quran. The hamza (ء) is a small glottal stop, like between the two vowels of “uh-oh”. It sits alone or on a carrier: alif, wāw or a yā without dots.
+1568|The hamza
+1569|Alone (ء), on the alif (أ, with the vowel “a” or “u”) or under the alif (إ, vowel “i”). The sound is always the same small stop in the throat.
+1571|Hamza on wāw or on yā
+1572|The wāw or yā is then only a carrier: only the hamza is read. The carrier yā loses its dots.
+1574|that day
+1575|The tā marbūṭa
+1576|A closed hā with two dots, always at the end of a word. It is read “t” when continuing, and “h” when stopping.
+1578|the Calamity
+1579|Lām-alif: “lā”
+1580|A lām followed by an alif is written in one stroke, shaped like a V. It is the very frequent word “no”.
+1582|How is this letter read when you stop?
+1583|It isn't read
+1584|What do you read here?
+1585|A hamza (small stop)
+1586|A long alif “ā”
+1587|An ʿayn
+1589|How is this word read?
+1590|This yā without dots carries…
+1591|a hamza
+1592|a long vowel
+1593|a shadda
+1594|Which vowel?
+1595|Sounds not to confuse
+1596|This is where the real difficulty lies: these pairs sound alike, but swapping one for the other changes the meaning of the word. Listen to each pair several times and repeat.
+1597|Hā: a light breath, as if fogging up a window. Ḥā: a strong breath that rubs in the middle of the throat.
+1598|The hamza is a simple stop. The ʿayn squeezes the middle of the throat, like a choked “a”.
+1599|Kāf: an ordinary “k”. Qāf: much further back, against the uvula, deep sound.
+1600|Sīn: a clear “s”. Ṣād: the tongue hollows, the sound becomes deep and full.
+1601|Tā: a light “t”. Ṭā: a heavy “t”, rounded mouth.
+1602|Dāl: an ordinary “d”. Ḍād: the side of the tongue presses on the molars, heavy sound.
+1603|Dhāl: “th” as in “this”. Ẓā: the same, but heavy. Never read them as “z”.
+1604|Khā: a voiceless scrape, like the Scottish “loch”. Ghayn: voiced, like the French “r”.
+1605|Which letter is it?
+1606|The joined forms
+1607|In a word, letters join together and change shape slightly: at the start, in the middle and at the end of the word. Six letters (ا د ذ ر ز و) never join the next one.
+1608|1. A letter changes shape
+1609|Alone, at the start, in the middle or at the end of a word, the letter keeps its “heart” (here the dot of bā) but joins its neighbours with a stroke.
+1610|2. The six letters that don't join to the left
+1611|They join the letter before, never the one after: after them, the word breaks.
+1612|The 28 letters
+1613|Each line: the letter alone, at the start, in the middle and at the end of a word (from right to left).
+1614|2 · The vowels
+1615|Fatḥa, kasra, ḍamma
+1616|Vowels are small signs placed on the letters. We learn them one by one: fatḥa, then kasra, then ḍamma. After each one, we immediately read real Quran words that only use what we already know.
+1617|The three short vowels
+1618|Fatḥa is a small stroke above: “a”. Kasra, a small stroke below: “i”. Ḍamma, a small wāw above: “u”. On their own they aren't read: they need a letter. We start with fatḥa.
+1619|1. Fatḥa: “ba · ta · tha · ja”
+1620|The letter gives the consonant, fatḥa gives “a”. We read both in one go. With alif, the hamza carries the vowel: أَ = “a”.
+1621|Only fatḥas: each letter is read “…a”. Read the word on your own, aloud, then tap it to check with the reciter.
+1622|2. Kasra: “bi · ti · thi · ji”
+1623|The small stroke goes under the letter: “i”. With alif, the kasra goes under the hamza: إِ = “i”.
+1624|Fatḥas and kasras mixed: look carefully whether the stroke is above (“a”) or below (“i”).
+1625|3. Ḍamma: “bu · tu · thu · ju”
+1626|A small wāw above the letter: “u”. With alif: أُ = “u”.
+1627|The three vowels mixed. Take your time: one syllable after another, from right to left.
+1628|The three vowels on the 28 letters
+1629|To revise: each line, one letter with fatḥa, kasra and ḍamma. Read the lines, then the columns, then in random order. The alif carries the vowel thanks to the hamza (أَ إِ أُ).
+1630|Tanwīn
+1631|Tanwīn is a doubled vowel at the end of a word: it adds an “n” sound. Two fatḥas give “an”, two kasras “in”, two ḍammas “un”.
+1632|Tanwīn: “ban · bin · bun”
+1633|The vowel is doubled at the end of the word: we add an “n”. Two fatḥas give “an” (written with a silent alif), two kasras “in”, two ḍammas “un”.
+1634|With alif (hamza): “an · in · un”
+1635|The hamza can carry tanwīn, as in مَاءً (mā'an, “water”).
+1636|Tanwīn on the 28 letters
+1637|Each letter with “an”, “in”, “un”. First line: alif, in its hamza form (ءً ءٍ ءٌ), because alif alone carries no vowel.
+1638|In a word: “a-ḥa-dun”
+1639|Two ḍammas on the dāl. (Al-Ikhlas, verse 1)
+1641|“a-ba-dan”
+1642|Two fatḥas: the final alif isn't pronounced.
+1643|forever
+1644|“ḥā-si-din”
+1645|Two kasras under the last letter. (Al-Falaq, verse 5)
+1646|an envier
+1647|The long vowels
+1648|A vowel followed by its long letter is held for two counts: fatḥa + alif = “ā”, kasra + yā = “ī”, ḍamma + wāw = “ū”. The long letter carries no sign. Two counts is the time to fold two fingers.
+1649|Lengthen the vowel: “bā · bī · bū”
+1650|After a fatḥa, an alif without a sign lengthens the “a”. After a kasra, a yā without a sign lengthens the “i”. After a ḍamma, a wāw without a sign lengthens the “u”. Hold the sound for two counts (the time to fold two fingers).
+1651|With alif: “ā · ī · ū”
+1652|The long “ā” of alif is written with a madda: آ. Then إِي (ī) and أُو (ū).
+1653|The long vowels on the 28 letters
+1654|Each letter lengthened as “ā”, “ī”, “ū”.
+1655|In a word: “i-dhā”
+1656|The “ā” is long: fatḥa + alif. (An-Nasr, verse 1)
+1657|“dī-ni”
+1658|The “ī” is long: kasra + yā. (Al-Kafirun, verse 6)
+1660|my religion
+1661|“ya-qū-lu”
+1662|The “ū” is long: ḍamma + wāw. (Al-Qiyama, verse 10)
+1664|he will say
+1665|The soft letters: “aw” and “ay”
+1666|A wāw or yā carrying a sukūn, after a fatḥa, isn't lengthened: it glides. Fatḥa + wāw gives “aw” (as in “now”), fatḥa + yā gives “ay” (as in “my”).
+1667|The soft letters: “aw · ay”
+1668|A wāw or yā with sukūn, after a fatḥa, isn't lengthened: it glides. “baw” as in “now”, “bay” as in “buy”.
+1669|The soft letters on the letters
+1670|Each letter followed by “aw” then “ay”. Alif can't start a soft syllable, so the chart starts with bā.
+1671|“yaw-mi”
+1672|Fatḥa + wāw without a vowel. (Al-Fatiha)
+1673|of the Day
+1674|“saw-fa”
+1675|“Soon”.
+1676|soon
+1677|“ʿa-lay-him”
+1678|Fatḥa + yā without a vowel.
+1679|upon them
+1680|“qu-ray-shin”
+1681|The tribe of Quraysh.
+1695|Sukūn
+1696|Sukūn is a small circle above the letter: the letter is pronounced without a vowel and closes the previous syllable.
+1697|Sukūn: “ab”
+1698|A small circle above the letter: it has no vowel. It is never read alone, it closes the previous syllable: “a” + “b” = “ab”.
+1699|Sukūn on the 28 letters
+1700|The letter with sukūn closes the syllable: “ab”, “ib”, “ub”. First line: hamza with sukūn, placed on the letter matching the previous vowel (رَأْ as in رَأْس, بِئْ as in بِئْر, مُؤْ as in مُؤْمِن). With و and ي after “a”, you get “aw” and “ay”.
+1701|“qul”
+1702|“Say!”, the first word of several short surahs.
+1703|“lam”
+1704|As in “lam yalid” (Al-Ikhlas).
+1705|not
+1706|“ya-lid”
+1707|The dāl carries the sukūn.
+1708|he did not beget
+1709|“an-ʿam-ta”
+1710|Two sukūns: on the nūn and on the mīm. (Al-Fatiha, verse 7)
+1712|You have favoured
+1717|Shadda
+1718|Shadda (a small “w” above) doubles the letter: it is pronounced twice, first without a vowel, then with one. On nūn and mīm, a nasal resonance (ghunna) is also held.
+1719|Shadda: the doubled letter
+1720|A small “w” above the letter: say it twice, once without a vowel (sukūn), once with: أَبَّ = “ab-ba”. On nūn and mīm, also keep a resonance in the nose.
+1721|Shadda on the letters
+1722|Each letter doubled, with “a”, “i” then “u”. Alif never carries a shadda, so the chart starts with bā.
+1723|“rab-bi”
+1724|The bā is doubled. (Al-Fatiha, verse 2)
+1726|“thum-ma”
+1727|The mīm is doubled, with the nasal resonance.
+1728|“shar-ri”
+1729|The rā is doubled.
+1730|the evil
+1731|“fa-ṣal-li”
+1732|The lām is doubled: “pray”.
+1733|so pray
+1734|The connecting alif and the article “al”
+1735|An alif with a small ṣād (ٱ) is only pronounced if you start with it. In the middle of a sentence, you skip it and carry on. Before the “sun” letters, the lām of “al” is silent and the next letter is doubled.
+1736|At the start: “al-ḥamdu”
+1737|We start with this word: the alif is read “a”.
+1739|praise
+1740|Connected: “bismi-llāhi”
+1741|The connecting alif disappears: go straight from “mi” to “llāh”.
+1742|Sun letter: “an-nās”
+1743|The lām isn't pronounced, the nūn is doubled.
+1745|mankind
+1746|Moon letter: “al-falaq”
+1747|The lām carries a sukūn and is pronounced.
+1749|The 14 sun letters
+1750|After “al”, these letters take a shadda and the lām is silent: “ash-shams”, “an-nās”.
+1751|The 14 moon letters
+1752|After “al”, these letters let the lām be pronounced, with a sukūn: “al-qamar”, “al-falaq”.
+1766|How is this word read at the start of a sentence?
+1767|The small signs of the Quran
+1768|The Mushaf adds small signs that guide reading. Once you know them, nothing can stop you.
+1769|The small alif (ٰ): “ā”
+1770|An alif written small above the letter: lengthen to “ā”.
+1772|The small wāw (ۥ): “ū”
+1773|After the hā of the pronoun, a small wāw lengthens to “ū”: “lahū”.
+1774|The madda (~): prolong
+1775|This wavy stroke asks you to hold the vowel longer (4 to 6 counts).
+1776|came
+1777|The small circle (۟): silent letter
+1778|A letter topped with a small oval circle isn't pronounced: “falyaʿbudū”.
+1780|so let them worship
+1783|This small alif above a letter…
+1784|lengthens to “ā”
+1785|isn't read
+1786|doubles the letter
+1787|stops the reading
+1788|The madda (~) asks you to…
+1789|prolong the vowel
+1790|stop
+1791|not read the letter
+1792|double the letter
+1793|The alif with the small circle…
+1794|isn't pronounced
+1795|is read “ā”
+1796|is read “a”
+1797|doubles the wāw
+1798|Stopping at the end of a verse
+1799|When you stop, the last vowel drops: you end on a consonant. Exceptions: the tanwīn “an” becomes “ā”, and the tā marbūṭa (ة) becomes “h”. The small signs above the text show where to stop.

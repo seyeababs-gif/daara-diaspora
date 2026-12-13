@@ -5,6 +5,7 @@ import { guessTz } from './lib/time.js';
 import { CONFIG, hasBackend, setDemo } from './config.js';
 import { applyBigText, showGlossary } from './lib/help.js';
 import { setPath, restorePath } from './lib/path.js';
+import { startI18n, LANG, setLang } from './lib/i18n.js';
 
 const ROUTES = {
   '': () => import('./views/home.js'),
@@ -85,11 +86,12 @@ function renderChrome(active = '') {
   $('#nav').innerHTML = me ? NAV[me.role].map(([p, l]) => `<a href="#/${p}" class="${active === p ? 'on' : ''}">${esc(l)}</a>`).join('') :
     `<a href="#/" class="${active === '' ? 'on' : ''}">Accueil</a><a href="#/ecoute" class="${active === 'ecoute' ? 'on' : ''}">Écoute animée</a><a href="#/enseignants" class="${active === 'enseignants' ? 'on' : ''}">Nos enseignants</a>`;
   $('#user').innerHTML = me
-    ? `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
-    : `<a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${CONFIG.DESIGN_MODE ? '<a class="btn acc sm" href="#/connexion">Entrer</a>' : '<a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>'}`;
+    ? `<button class="lang-btn" id="lang-btn" type="button" data-noi18n aria-label="${LANG === 'en' ? 'Passer en français' : 'Switch to English'}" title="${LANG === 'en' ? 'Français' : 'English'}">${LANG === 'en' ? 'FR' : 'EN'}</button><a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
+    : `<button class="lang-btn" id="lang-btn" type="button" data-noi18n aria-label="${LANG === 'en' ? 'Passer en français' : 'Switch to English'}" title="${LANG === 'en' ? 'Français' : 'English'}">${LANG === 'en' ? 'FR' : 'EN'}</button><a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${CONFIG.DESIGN_MODE ? '<a class="btn acc sm" href="#/connexion">Entrer</a>' : '<a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">Essai gratuit</a>'}`;
   let tb = $('#tabbar'); if (!tb) { tb = document.createElement('nav'); tb.id = 'tabbar'; tb.className = 'tabbar'; tb.setAttribute('aria-label', 'Navigation'); document.body.appendChild(tb); }
   tb.innerHTML = TABS[me ? me.role : 'guest'].map(([p, l, i]) => `<a href="#/${p}" class="${active === p ? 'on' : ''} ${p === 'ecoute' ? 'tab-main' : ''}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[i]}</svg><span>${esc(l)}</span></a>`).join('');
   $('#help-btn')?.classList.toggle('on', active === 'aide');
+  $('#lang-btn')?.addEventListener('click', () => setLang(LANG === 'en' ? 'fr' : 'en'));
   $('#logout')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
   $('#demo-bar').innerHTML = api.mode === 'demo'
     ? (CONFIG.DESIGN_MODE
@@ -163,6 +165,7 @@ addEventListener('error', e => { if (e.error) oops(e.error); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-term]'); if (t) { e.preventDefault(); showGlossary(t.dataset.term); } });
 
 (async () => {
+  await startI18n();
   try {
     await api.init(); ctx.me = await api.me();
     // Espace parent masqué pour l'instant : une ancienne session de démonstration « parent » passe en élève.

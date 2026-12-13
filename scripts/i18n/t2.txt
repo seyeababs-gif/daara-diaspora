@@ -1,0 +1,294 @@
+260|At the scheduled time, you enter the class: the audio call starts and your screen follows the teacher's, who highlights the verse, the word or the letter. Video is optional.
+261|What is the Akhdari?
+262|A short treatise of Maliki fiqh studied in the daaras of Senegal: purification, prayer and forgetfulness in prayer. The full Arabic text is on the site, with a simple explanation of each chapter. It is studied with a teacher.
+263|Which languages do the teachers speak?
+264|Mostly French and Wolof, some also Pulaar, Diola, English or Arabic. You filter by your language.
+265|What about the time difference?
+266|Senegal is on GMT all year round: one or two hours' difference with Europe. Slots are always shown in your own time.
+267|Are there free classes?
+268|Yes. In the list of teachers, tick “Free classes”. So that everyone benefits, a student can have 2 upcoming free classes at a time.
+269|Can I stop whenever I want?
+270|Yes, the subscription has no commitment and is managed from your account.
+271|A Quran tablet shared between a teacher in Senegal and a student in Europe: the teacher's verse in blue, the student's in gold, and the magnifier on the letters
+272|Thiès, 17:00
+273|Paris, 18:00
+274|Class preview: the teacher's verse in blue, the student's in gold, and the magnifier on a word
+275|The teacher shows a letter
+276|Free classes
+277|{} · {} years
+278|Sample profiles during design.
+279|Our first teachers are arriving very soon.
+280|Choose
+281|Learn. Recite. Memorise.
+282|The Quran, within everyone's reach: on your own or with a teacher from Senegal.
+283|Learn live with a teacher from Senegal: you choose a slot, they guide you verse by verse. Between classes, or if you prefer, progress on your own with the lessons, guided memorisation and animated listening.
+284|Choose my teacher
+285|🎧 Listen
+286|First class free · Free classes with volunteers · No commitment
+287|Two ways to learn
+288|Recommended · with a teacher from Senegal
+289|Learn with a teacher
+290|Choose a teacher, tap a slot, confirm. The class happens here, live: the audio call and the synced text on the same page.
+291|On my own, at my pace
+292|Learn independently
+293|Choose a path (reading, tajwid, memorising, Akhdari…): every day, the site suggests the next step. Lessons, guided memorisation, revision and animated listening.
+294|Start on my own
+295|Do you teach in Senegal?
+296|Join the team
+297|A class like in the daara, remotely
+298|The same text on both screens.
+299|The teacher highlights in
+300|; the student follows and can show their own verse in
+301|gold
+302|From verse to letter.
+303|A double tap goes from the verse to the word, then to the letter. The magnifier opens next to the word, with each letter and its vowels.
+304|Built-in audio call.
+305|The microphone turns on when you enter the class, no app to install. Video stays optional.
+306|A report after every session.
+307|Verses mastered, to review, tajwid mistakes and homework for next time.
+308|Animated listening.
+309|Between classes, the text follows the recitation word by word, with transliteration, translation and the melody of the voice.
+310|Try animated listening
+311|A path for everyone
+312|You start where you are. The Quran steps follow in order; the Akhdari can be studied at any time, in addition. Each path has its colour, which you'll see across the site once chosen.
+313|The path can be changed at any time, and the teacher sees it before each class.
+314|Learn on your own, guided every day
+315|The site takes over from the teacher: every learner knows what to do today, in a few minutes.
+316|How it works
+317|Create your account
+318|And choose what you want to learn.
+319|Choose a teacher
+320|By subject, by language or free classes. Slots are shown in your time.
+321|Follow the class live
+322|The highlighted text on the page, video in one tap.
+323|Progress every day
+324|Today's plan, lessons, revision and progress, all in one place.
+325|Some teachers
+326|See all teachers →
+327|Simple plans
+328|Learning on your own is free. With a teacher, the first class is free and volunteers offer
+329|free classes
+330|With confidence
+331|Frequently asked questions
+332|Ready to start?
+333|Create your account in two minutes: learn on your own today, or book your free first class.
+334|Password
+335|Full name
+336|Parent
+337|I'm teaching my children the Quran
+338|Example: Fatou, in Paris, with Aïcha and Moussa
+339|Alkabirou: learn, recite, memorise. The Quran, within everyone's reach.
+340|Choose your space
+341|Free access during design, no password. The data are examples, kept in this browser.
+342|I learn and listen: on my own or with a teacher
+343|Example: Khadija, in Montreal
+344|I teach from Senegal
+345|Example: Oustaz Ibrahima, in Thiès
+346|Alkabirou team space
+347|Fatou, in Paris
+348|Try without an account
+349|Explore each space with sample data.
+350|Khadija, in Montreal
+352|Administrator
+353|A parent
+354|An adult learner
+355|A student
+356|My goal
+357|Time zone
+358|You live in
+359|I am
+360|A teacher
+361|Your profile will be visible to families after an interview and identity verification by our team.
+362|Sign in
+363|Forgot your password?
+364|Just exploring?
+365|Try the demo
+366|Create an account
+367|E-mail
+368|First enter your e-mail above.
+369|If an account exists, a reset link has been sent.
+370|Welcome to the demo.
+371|Invalid e-mail address.
+372|Enter your name.
+373|Check your inbox
+374|We sent a confirmation link to {}.
+375|Account created. Welcome!
+376|Revise
+377|· Al-Akhdari
+378|Listen and repeat
+379|Path
+380|Validate
+381|Guided memorisation
+382|Verse order
+383|Chain the verses
+384|Record yourself
+385|Recite
+386|Choose a teacher
+387|Cancel this class?
+388|The teacher will be notified and the slot freed.
+389|Cancel the class
+390|Class cancelled.
+391|Today's revisions
+392|{} goes back to learning.
+393|Next revision in {} day{}.
+394|Listen, read, recite from memory then chain, verse by verse.
+395|The reciter reads each verse several times, you repeat.
+396|Put the shuffled verses back in order.
+397|Find the next verse: ideal for reciting from memory.
+398|Recite and send the audio to your teacher for correction.
+399|{} surahs out of {}
+400|{} chapters studied out of {}
+401|{} verses memorised out of {}
+402|{} lessons out of {}
+403|· {}/{} verses mastered in class
+404|{} lessons out of {} · {} classes with the teacher
+405|Profile not found
+406|Contact the team to finish setting up your account.
+407|Memorise {}
+408|Next class · {}
+409|Enter the class
+410|A teacher has you read and corrects you, live, here.
+411|· latest feedback
+412|· free
+413|To prepare:
+414|Feedback from {}
+415|My classes{}{}
+416|Book another class →
+417|Practise{}
+418|Change path
+419|Salam {}
+420|Change
+421|With a teacher · recommended
+422|Continue · {}
+423|Recite the surah from memory, then say how it went: the next revision is scheduled for you.
+424|Add a child
+425|Report a problem
+427|Switch to the {} plan?
+428|€{} per month, {}.
+429|Plan updated.
+430|Class concerned
+431|None in particular
+432|What happened?
+433|Send
+434|Thank you. The team has received your report.
+435|No class scheduled
+436|Pending
+437|Currently learning
+438|Book a class
+439|Reading
+440|Beginner (alphabet, qaida)
+441|Memorisation (hifz)
+442|Colour {}
+443|First name
+444|Year of birth
+445|Level
+446|Colour
+447|Add
+448|{} has been added.
+449|Welcome
+450|Start by creating your child's profile.
+451|, {} years old
+452|Today for {}
+453|Join the class
+454|Open the classroom
+455|With {} · {} in Dakar · {}
+456|Revise before the class
+457|Book a slot with a teacher.
+458|Excellent session
+459|Difficult session
+460|Homework:
+461|No report yet
+462|It will appear here after the first class.
+463|Free
+464|Room
+465|No class booked.
+466|Nothing for now.
+467|Recitation
+468|Corrected
+469|Recitations sent
+470|Hello {}
+471|{}'s next class
+472|surahs memorised
+473|days in a row
+474|classes in the last 30 days
+475|stars · {}
+476|Goal: {} classes per week
+477|What the teacher says
+478|Upcoming classes
+479|Paths and lessons →
+480|Child protection: verified teachers · parent present at all times · no private teacher–child messages.
+481|Plan and reporting
+482|Your message goes directly to the team, who reply within 24 h. In case of immediate danger, contact your country's emergency services.
+483|Open
+484|Today
+488|Method
+489|Amount
+490|Adult
+491|Bank transfer
+493|Thank you for your commitment
+494|session{0} offered voluntarily to families. May Allah reward you.
+495|Paid
+496|Requested
+497|Date
+498|Status
+499|And {0} session{1} offered voluntarily.
+500|Earnings
+501|{0} session{1} not yet paid · {3} per session
+502|Request payout
+503|Profile being verified.
+504|Our team will contact you for the interview. You'll be visible to families once validated. Complete your profile in the meantime.
+505|No session scheduled
+506|Add availability to receive bookings.
+507|Your schedule will appear once your profile is validated.
+508|Manage my availability
+509|Reply
+510|No recitation waiting.
+511|Adult student
+512|Family
+513|No students yet.
+514|Salam, {}
+515|{} · Dakar time {}
+516|🎥 TikTok Live
+517|My availability
+518|upcoming sessions
+519|students followed
+520|recitations to listen to
+521|sessions this month
+522|My schedule
+523|Recitations to listen to
+524|My students
+525|For children's safety, exchanges go through the reports to parents. There is no direct messaging with children; adult students receive your feedback the same way.
+526|{} for {} sessions, via {}{}.
+527|Request sent. Payout within 48 working hours.
+528|File not found.
+529|Reply to the recitation
+530|Your reply is sent to the parents and visible to the child.
+531|Reply sent.
+532|A female teacher
+533|Quran
+534|Qaida (beginners)
+535|Your time zone
+536|What is an ijaza?
+537|With ijaza
+538|Sample profiles in demo mode.
+539|Subject
+540|Speciality
+541|Language
+542|Audience
+543|1. Choose a teacher. 2. Tap a slot. 3. Confirm. Times are in your time zone; classes marked “free” are offered by volunteers.
+544|All subjects
+545|All specialities
+546|All languages
+547|Male or female
+548|Children and adults
+549|Classes for children
+550|Classes for adults
+551|Volunteer · free classes
+552|Children
+553|Adults
+554|Quran + Al-Akhdari
+555|{} Dakar
+556|No slots in the next two weeks.
+557|{} · {} years of experience
+558|✓ Identity verified
+559|Next slots (45 min)

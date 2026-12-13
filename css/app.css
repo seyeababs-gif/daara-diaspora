@@ -940,3 +940,5 @@ body.in-class #app { padding-bottom: 72px }
 .pk-pill { padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line, #0002); background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer }
 .pk-pill.on { background: var(--g, #0e4d3c); border-color: var(--g, #0e4d3c); color: #fff; font-weight: 700 }
 .pk-quran { flex-direction: row; flex-wrap: wrap; gap: 2px 8px }
+.lang-btn { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 99px; border: 1px solid #ffffff55; background: transparent; color: #fff; font: 700 12px/1 inherit; letter-spacing: .04em; cursor: pointer; flex: none }
+.lang-btn:hover { background: #ffffff22 }

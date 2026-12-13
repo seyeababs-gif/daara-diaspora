@@ -1,0 +1,293 @@
+860|Games
+861|My badges
+862|Next
+863|Previous verse
+864|Next verse
+865|Audio unavailable for now.
+866|Pause
+867|Verse by verse: listen, read, recite from memory, then chain from the beginning.
+868|The reciter reads each verse several times: repeat after him.
+869|The verses are mixed up: tap them in the right order.
+870|Read a verse and find the one that comes right after.
+871|Recite and send the recording to your teacher.
+872|Offline: playing with
+873|← My space
+874|Exercise passed. Well done!
+875|+{} stars! You have {}.
+877|Chain
+878|Listen to the verse: it is recited three times in a row, with a short pause. Follow the text with your eyes.
+879|Listen to the verse: it is recited three times in a row, with a short pause. Follow the text with your eyes.
+880|Stop ({}/3)
+881|Listen again 3 times
+882|Listen 3 times
+883|I've listened
+884|Done
+885|Read the verse aloud, three times.
+886|Read the verse aloud, three times.
+887|Reading {} done
+888|Recite from memory from verse 1 to verse {}, without looking.
+889|Recite from memory from verse 1 to verse {}, without looking.
+890|The text is hidden: recite the verse from memory.
+891|The text is hidden: recite the verse from memory.
+892|To redo
+893|I recited it well
+894|Recited without mistakes
+895|Check
+896|Show to check
+897|Animated listening (word by word)
+898|Stop
+899|Listen to the whole surah
+900|{} · Cheikh Touré
+901|Restart the surah
+902|Verse {} of {}
+903|Audio unavailable: read the text carefully, then continue.
+904|You've learned {}!
+905|{} is learned
+906|Recite it to your teacher at the next class: they will validate it. You can also record yourself and send it to them.
+907|Recite it to your teacher at the next class to validate it, or record yourself and send them the audio.
+908|My space
+909|{} repetitions
+910|Verse {} of {} · listen then repeat aloud
+911|Audio unavailable, check your connection.
+912|You've listened to the whole surah {}!
+913|Correctly placed verses appear here
+914|Verses {} to {}. Tap the first, then the next…
+915|Without a single mistake
+916|Well done!
+917|Play again
+918|Choose a longer surah for this game.
+919|Excellent!
+920|Keep practising!
+921|Question {} of 5
+922|Which verse comes right after?
+923|Direct recording is not available on this device. Choose an audio file:
+924|Or choose an audio file already recorded:
+925|Send to my teacher
+926|Sent! Your teacher will listen and reply.
+927|Allow the microphone to record yourself.
+928|Start again
+929|Reciter
+944|(to be checked)
+945|Back
+946|Melody of the voice
+947|Full screen
+948|Transliteration
+949|SURAH {} ·
+950|Recitation:
+952|Verses
+953|Loop
+954|🎬 Create a clip
+955|Tap to continue
+956|Tap ▶ to continue the recitation.
+958|{} VERSES
+959|VERSE {}
+960|VERSES {} TO {}
+961|· timing to be checked
+962|Cheikh Touré's timing for this surah is not ready yet. Choose another reciter in the meantime.
+963|The recitation could not be loaded. Check your connection, then try again.
+964|Cheikh Touré: the start and end of each verse were found automatically and need checking. The highlighted word is approximate.
+965|The melody for this surah is being prepared: the text already follows the voice word by word.
+966|“In the name of Allah, the Most Gracious, the Most Merciful”
+967|verse {}
+968|verses {} to {}
+969|Clip finished
+970|Stop the screen recording, then tap here to come back.
+971|End of surah {}
+972|End of listening · verses {} to {}
+973|Next surah: {} →
+974|Continue: verses {} to {} →
+975|↺ Listen again
+977|Tap ▶ to start the recitation.
+978|+{0} tone{1}
+979|Base note
+980|Ready to film
+981|Start your phone's
+982|screen recording
+983|.
+984|Come back here and
+985|tap the screen
+986|At the end, stop the recording and trim the beginning in your gallery.
+987|Tap to start
+988|Leave the clip
+989|The recitation is not loaded yet.
+990|(timing to be checked; ask the family's permission before publishing)
+991|A vertical video (9:16) for TikTok, Instagram or WhatsApp: the animated text, the melody and the Alkabirou logo. Keep the clip short: 1 to 5 verses.
+992|Show the translation
+993|Show the transliteration
+994|Prepare the clip
+995|Live board
+996|On your phone, open Alkabirou →
+997|Remote control
+998|and enter this code.
+999|In TikTok LIVE Studio, add a
+1000|window capture
+1001|of this browser.
+1002|Click here to turn on the sound
+1004|Verse {}: no timing.
+1005|checked
+1006|to be checked
+1007|Correct verse {}
+1008|Start {}
+1009|Here
+1010|End {}
+1011|▶ Replay the verse
+1012|✓ Validate
+1013|“Here” takes the current listening position. Validate when the verse starts and ends at the right place.
+1014|Correction code
+1015|This code protects Cheikh Touré's timing.
+1016|Incorrect code.
+1017|Verse {} saved.
+1019|step {}
+1020|Tilawa (site):
+1021|Forgotten word
+1022|You skipped this word.
+1023|Different word
+1024|The recited word doesn't match.
+1025|Extra word
+1026|A word was added here.
+1027|Skipped passage
+1028|You went further ahead: a passage is missing from here.
+1029|Show the next word
+1030|Start reciting
+1031|🎧 Listen first
+1032|Learn independently · new
+1033|Recite aloud: the text appears as you go, and the app flags a forgotten, different or extra word.
+1034|From verse
+1035|to verse
+1036|Hide the text
+1037|Loading the text…
+1038|Tap the microphone, then recite calmly.
+1039|💡 Hint
+1040|↺ Resume
+1041|Your voice stays on your phone: nothing is sent. For now, the app spots words, not yet pronunciation (tajwid): for that, nothing replaces a teacher. Designed for adult voices and calm recitation.
+1042|Speech recognition:
+1043|Tilawa
+1044|(model licensed under CC BY 4.0).
+1045|Text unavailable: check your connection.
+1046|I'm listening… start reciting.
+1047|I've lost you: start again from the beginning of the verse.
+1048|Following you ✔
+1049|{0} point{1} to review
+1050|No mistakes spotted
+1051|The app can be wrong: listen to the word again, and tap “It was right” if you recited it correctly.
+1052|To check
+1053|▶ Listen
+1054|The app was wrong
+1055|verse {}{}
+1056|✓ It was right
+1057|Sound unavailable.
+1058|First use: downloading the listening tool ({}%)… only once.
+1059|Preparing to listen…
+1060|The listening tool could not load. Check your connection and try again.
+1061|The microphone is blocked: allow it in the browser settings for this site.
+1062|The microphone requires a secure connection (https).
+1063|No microphone available on this device.
+1064|Finish
+1065|Finishing the analysis…
+1066|I heard almost nothing. Move closer to the microphone and recite aloud.
+1067|Masha Allah! Recitation with no mistakes spotted.
+1068|Done: {0} point{1} to review below.
+1069|Done.
+1070|A strange result?
+1071|Download my recording
+1072|and send it to the team.
+1078|Live code
+1079|Teach a live class on TikTok
+1080|The Alkabirou board appears on your computer and TikTok broadcasts it. You control it from your phone: verse, highlighted word, recitation.
+1081|Your live code
+1082|New code
+1083|On the computer: the board
+1084|Open this address in the computer's browser, then click once to turn on the sound.
+1086|Open the board
+1087|Copy the address
+1088|In TikTok LIVE Studio
+1089|Add a source
+1090|Window capture
+1091|of the board's browser, in portrait format. Add your camera in a corner if you wish.
+1092|LIVE Studio works on Windows computers and is not yet open to all accounts. Check your access in the TikTok app.
+1093|On your phone: the remote control
+1094|Open Alkabirou on your phone →
+1095|, enter the code
+1096|, or open this address:
+1098|Open the remote control here
+1099|Already have a code?
+1100|Open the remote control
+1101|Address copied.
+1102|Copy the address shown.
+1103|← Live
+1104|Looking for the board…
+1105|Live
+1106|· what you tap here appears on the board.
+1107|Open the board on the computer with the code
+1108|, and click on it once to turn on the sound. This page updates by itself.
+1109|Board not connected
+1110|● Board connected
+1111|● Board connected · sound to turn on (click on the board)
+1112|The board is loading the surah…
+1113|Clear the highlight
+1114|■ Stop
+1115|▶ Play verse {}
+1116|🔁 Repeat ×3
+1117|▶ To the end
+1118|Translation
+1119|of {}
+1120|Tap a word to show it on the board:
+1121|First click once on the board (computer) to turn on the sound.
+1122|Book
+1123|Mastered
+1124|To review
+1125|Tajwid mistake
+1126|No class coming up
+1127|Book a class to open a classroom.
+1128|The whole Quran
+1129|Screen synced with the teacher.
+1130|🎙 Turn on the microphone
+1131|🎧 Listening
+1132|🔇 Muted by the teacher · tap to reopen
+1133|🔇 Microphone off
+1134|🎙 Microphone on
+1135|Online
+1136|Waiting / connecting
+1137|● Online ({})
+1138|Connecting…
+1139|Waiting for the student
+1140|Waiting for the teacher
+1141|Microphone unavailable
+1142|You · microphone off
+1143|You
+1144|Connection lost…
+1145|Call blocked by the network
+1146|The microphone is blocked: allow it in the browser settings (padlock icon), then tap “Turn on the microphone”.
+1147|No microphone found on this device.
+1148|The network is blocking the direct call: use the “Backup video call”.
+1149|{} (parent) is also listening to the session.
+1150|The microphone turns on by itself: speak normally, the text stays synced.
+1151|The camera is blocked: allow it in the browser settings.
+1152|No camera found on this device.
+1153|● Live: the student sees what you show
+1154|● Live with the teacher
+1155|● No live link: reload the page
+1156|● Link limited to this device
+1157|My class
+1158|Class of
+1159|({} in Dakar)
+1160|Scheduled class
+1161|Verse
+1162|Word
+1163|Letter
+1164|Previous
+1165|Change ▾
+1166|Path:
+1167|Chapter
+1168|The teacher guides your screen: they show you where to read.
+1169|Syncing with the teacher…
+1170|Your screen will follow theirs automatically.
+1171|📝 Tap a verse to write a note on it.
+1172|One tap moves the highlight · a double tap goes from verse to word, then to letter, then back to verse · 1, 2, 3 to mark · arrows to move on
+1173|Clear
+1174|I guide the student's screen
+1175|Listen together (you and the student):
+1176|This verse
+1177|This verse × 3
+1178|From here
+1179|Stop the sound

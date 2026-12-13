@@ -1,0 +1,272 @@
+1180|{} times each verse
+1181|Repetitions
+1182|Follow the teacher
+1183|Listen from verse
+1184|The whole surah
+1185|student
+1186|● Recorded
+1187|🔇 Mute the student's microphone
+1188|Session recorded for the child's safety.
+1189|The parent can join at any time.
+1190|You can stay next to your child during the class.
+1191|Back to the student
+1192|Report to the parents
+1193|Session summary
+1194|Session mood
+1195|Strengths, difficulties, advice…
+1196|What was worked on
+1197|Homework for the next session
+1198|Excellent
+1199|Good
+1200|Difficult
+1201|Surah worked on
+1202|Memorised, move to revision
+1203|Don't change the progress
+1204|Send and finish the class
+1205|Between classes
+1206|Record your recitation: your teacher listens and replies.
+1207|Record a recitation
+1208|At home, {} can record themselves so the teacher can correct between classes.
+1209|Go to the kids' space
+1210|Hide the text to recite from memory
+1211|Smaller text
+1212|Larger text
+1213|Call in progress
+1214|Collapse / expand the call bar
+1215|Collapse or expand the call bar
+1216|Mic
+1217|Camera
+1218|I can't hear
+1219|Restarts sound and connection on both sides
+1220|{} · {}{} · with {}
+1221|Leave the class
+1222|● Connecting live…
+1223|Hide
+1224|Call
+1225|📷 Turn on my camera
+1226|🔈 Tap to hear
+1227|🔈 I can't hear
+1228|🎧 Listening: microphones are paused to avoid echo, they come back at the end.
+1229|The microphone turns on by itself: speak normally, the text stays synced alongside.
+1230|Backup video call (Jitsi, if the call doesn't go through)
+1231|Duration
+1232|Start
+1233|The text of this chapter is not online yet. It is on pages {} of the book: study it with the book, and use the video call to show it.
+1234|The text of this surah could not be loaded (connection). Available offline: {}.
+1235|Tap a letter to show it · double tap: back to the verse
+1236|Double-tap the word to go to the letters
+1237|The teacher is showing this word
+1238|Close the note
+1239|A rule, a word to remember, a correction from the teacher…
+1240|📝 My note · {} {}
+1241|Saved
+1242|Sentence
+1243|Show
+1244|{} mastered, {} to review, {} tajwid mistake(s) out of {} verses.
+1245|Tap to highlight, double-tap to go to the word then the letter.
+1246|Tap a verse to highlight it in gold: the teacher sees it too.
+1247|— card {}/{}
+1248|Quran text
+1249|Free
+1250|📖 Quran text
+1251|Show a surah and follow the reading verse by verse
+1252|✓ = already passed by the student. The student instantly sees what you open.
+1253|What to show the student?
+1254|Path: {}.
+1255|Tap a lesson to open it: the student sees it at the same time. ✓ = already passed by the student.
+1256|Path contents
+1257|🔊 Listen to the verse
+1258|Open {} in the class
+1259|Reading lesson: {}.
+1260|The teacher turned your microphone back on.
+1261|The teacher muted your microphone. Tap “Mic” to turn it back on.
+1262|🎙 Turn the student's microphone back on
+1263|The teacher is playing another surah: tap “Follow the teacher”.
+1264|Stop · verse
+1265|The teacher hasn't opened the class yet: your screen will sync as soon as they arrive.
+1266|The text of the surah is not loaded yet.
+1267|Well done, surah listened to!
+1268|Tap the screen to allow sound, then try again.
+1269|Cheikh Touré: start and end of verses found automatically, to be checked.
+1270|Cheikh Touré: timing for this surah not ready yet; a single verse is recited by Al-Minshawi.
+1271|You are guiding the student's screen.
+1272|The student can navigate freely.
+1273|You are listening together from this verse.
+1274|You are listening to this verse together.
+1275|Write a few words for the student.
+1276|Write a few words for the parents.
+1277|Report sent. Class finished.
+1278|Stop the surah
+1279|The audio call is not available in this browser.
+1280|Student's microphone turned back on.
+1281|Student's microphone muted. They can turn it back on if they want to speak.
+1282|The call hasn't started yet.
+1283|📷 Turn off my camera
+1284|Sound and connection restarted on both sides. If you still can't hear anything, check the phone's volume and that it isn't on silent.
+1285|Leave the class?
+1286|The call will end for you and the student will no longer see what you show.
+1287|The call will end and your screen will no longer follow the teacher's.
+1289|the student
+1290|the teacher
+1291|On a phone, use the Jitsi app
+1292|Open in the app
+1293|Browser
+1294|Don't have the app yet?
+1295|Install it (free)
+1296|, then come back here.
+1297|If Jitsi asks you to sign in, that's normal: the first person in the room must identify themselves (with a Google account, for example).
+1298|If the room isn't open yet, please wait: the teacher will start it.
+1299|Reopen the video call
+1300|Video call
+1301|Secure room {}…
+1302|Open in a new tab
+1303|Resume
+1304|The 45 minutes are up.
+1305|The rules for reciting the Quran correctly: pronunciation of each letter, elongations, nasal sounds, stops.
+1306|Hifz
+1307|Memorising the Quran, surah after surah.
+1308|Hafiz, hafiza
+1309|A person who knows the whole Quran by heart.
+1310|An authorisation given by a recognised master: it certifies that a person recites (or teaches) the Quran correctly.
+1311|Qaida Nooraniyya
+1312|A classic method for learning to read the Arabic of the Quran, letter by letter then syllable by syllable.
+1313|Muraja'a
+1314|Regular revision of surahs already learned, so as not to forget them.
+1315|The last of the 30 parts of the Quran: 37 short surahs, often learned first.
+1316|Surah, verse
+1317|The Quran has 114 surahs (chapters). Each surah is made of verses (ayat).
+1318|Daara
+1319|The traditional Quranic school in Senegal.
+1320|The Mukhtasar of al-Akhdari: a short treatise of Maliki fiqh (rules of purification and prayer), studied in the daaras after the Quran.
+1321|Fiqh
+1322|The science of the practical rules of religion: how to do ablutions, prayer, fasting…
+1323|Oustaz, Sokhna
+1324|Respectful ways of addressing a male teacher (Oustaz) or a female teacher (Sokhna).
+1325|Words to know
+1326|Got it
+1327|Today's chapter studied
+1328|Study a chapter of the Akhdari
+1329|Akhdari completed
+1330|All {} chapters are studied
+1331|See
+1332|Today's lesson done
+1333|Do today's lesson
+1334|· about 10 minutes
+1335|All the “{}” lessons are passed
+1336|Today's memorisation done
+1337|Learn a few verses
+1338|{} with the guide · about 10 minutes
+1339|Revise {0} surah{1}
+1340|· recite from memory
+1341|Revisions up to date
+1342|Nothing to revise today
+1343|Learned surahs will come back here
+1344|The class starts soon
+1345|At {} with {}
+1346|Join
+1347|Next class booked
+1348|{} at {} with {}
+1349|Book the next class
+1350|Choose a teacher and a time
+1351|{0} thing{1} to do
+1352|All done, well done!
+1353|Welcome to Alkabirou
+1354|Your child learns the Quran with a teacher from Senegal, by video, and practises alone between classes.
+1355|Every day, 3 simple things
+1356|On the home page, the “Today” list says what to do: today's lesson, revisions, the next class. Just tap the line.
+1357|The kids' space
+1358|Give the phone to your child on “Kids' space”: they'll find their lessons, games and their baobab that grows with their stars.
+1359|On class day
+1360|Tap “Join”: the video and the Quran open on the same page. You can stay alongside. After the class, the teacher writes you a report.
+1361|You learn at your own pace, with a teacher from Senegal by video and lessons to do alone between classes.
+1362|On the home page, the “Today” list shows today's lesson, revisions and your next class. Tap a line to start.
+1363|Your path
+1364|In “My path”, the platform guides you step by step towards your goal: learning to read, tajwid or memorisation. You can change it at any time.
+1365|Tap “Join”: the video and the Quran open on the same page, and your teacher shows you the verse to recite.
+1366|Welcome, and thank you for teaching
+1367|You give video classes to diaspora families, from Senegal. Times are always shown in Dakar time.
+1368|Your availability
+1369|In “My profile”, tap the boxes of the grid to open your slots. Families then book by themselves.
+1370|During the class
+1371|Tap a verse to highlight it in blue for the student. Double-tap to go to the word, then the letter, then back to the verse. The student's verse appears in gold. Mark: 1 = mastered, 2 = to review, 3 = tajwid mistake.
+1372|Your payments
+1373|Every session given is paid. Request your payout via Wave or Orange Money from “My sessions”.
+1374|Skip
+1375|Let's go!
+1376|Add my child
+1377|Home → “Add”. Enter their first name, age and level.
+1378|Choose what they learn
+1379|“Lessons” → “Change path”: learning to read, tajwid or memorisation.
+1380|“Teachers” → tap a time under the chosen teacher → “Confirm”. The time shown is yours.
+1381|Join the class
+1382|On the day, tap “Join” on the home page, then “Open the video call”. On a phone, the Jitsi app (free) is recommended. Allow the camera and microphone.
+1383|What the teacher shows is highlighted in blue (verse, word or letter). Your child taps the verse they're reciting: it's highlighted in gold, and the teacher sees it too. The green “Live” light confirms the link.
+1384|Follow their progress
+1385|After each class, the teacher's report appears on the home page. The map of all the surahs is in “Progress”.
+1386|The home page shows “Today”: do the lines in order, about ten minutes is enough.
+1387|Change goal
+1388|“My path” → “Change path”.
+1389|“Teachers” → tap a time → “Confirm”. Filter by male or female teacher if you wish.
+1390|On the day, tap “Join”, then “Open the video call”. On a phone, the Jitsi app (free) is recommended. Allow the camera and microphone.
+1391|The teacher highlights in blue (verse, word or letter). Tap the verse you're reciting: it appears in gold for you and for the teacher.
+1392|On your own, between classes
+1393|In the lessons and exercises, tap a word to enlarge it and see its letters one by one.
+1394|When a surah comes back in “Revise”, recite it from memory then say honestly how it went: the platform chooses the next date.
+1395|Open my slots
+1396|“My profile” → tap the boxes of the grid (Dakar time) → “Save”.
+1397|Give the class
+1398|“My sessions” → “Open”. One tap highlights in blue; a double tap goes from the verse to the word, then to the letter (in the magnifier), then back to the verse. The Verse · Word · Letter buttons do the same. The student sees everything live; their own verse appears in gold.
+1399|Mark
+1400|Mark the highlighted verse: 1 = mastered, 2 = to review, 3 = tajwid mistake. On a computer, the arrows move on by one verse, word or letter.
+1401|Finish the class
+1402|Write a few words and the homework, choose the surah's status, then “Send and finish”.
+1403|Get paid
+1404|“My sessions” → “Request payout” (Wave, Orange Money, Free Money or bank transfer).
+1405|The video doesn't work
+1406|Use an up-to-date Chrome or Safari, allow the camera and microphone when the browser asks. If needed, tap “Open in a new tab”.
+1407|I can't hear the reciter
+1408|Check the volume and internet connection. On iPhone, turn off silent mode.
+1409|The Quran text doesn't appear
+1410|An internet connection is needed the first time. After that, surahs already opened remain available.
+1411|Put the app on my phone
+1412|On iPhone: Share button → “Add to Home Screen”. On Android: ⋮ menu → “Install app”.
+1413|The text is too small
+1414|“Account” → “Larger text”. In the class, the A− and A+ buttons change the size of the Quran.
+1415|The student doesn't see what I show
+1416|Check the light at the top of the Quran: it must be green “Live” on both sides. If not, reload the page on both devices.
+1417|Jitsi asks me to sign in
+1418|On the free service, the first person in the room (the teacher) signs in with a Google account. The others wait for them to arrive.
+1419|Everything you need to know, in a few lines.
+1420|How to
+1421|A problem?
+1439|Rest of the Quran
+1441|Carries the vowel “a”. Lengthened, it gives the long “â”.
+1442|Like the English “b”.
+1443|Like a “t”, tongue behind the upper teeth.
+1445|Like the English “th” in “think”: tip of the tongue between the teeth.
+1446|Like the “j” in “jam”.
+1447|A strong, breathy “h” from the middle of the throat, without scraping.
+1449|A scraped sound at the back of the throat, like the Spanish “jota” or Scottish “loch”.
+1450|Like a “d”.
+1452|Like the English “th” in “this”: tongue between the teeth, voiced.
+1453|A rolled “r” with the tip of the tongue, as in Spanish or Wolof. Never the French throaty “r”.
+1454|Like the English “z”.
+1455|Like the “s” in “sand”.
+1457|Like the “sh” in “ship”.
+1458|A thick “s”: the back of the tongue rises, the sound becomes deeper.
+1459|A thick “d”: the side of the tongue presses against the molars.
+1460|A thick “t”, tongue raised, deep sound.
+1461|A thick “dh”: tongue between the teeth, raised towards the palate.
+1463|A sound from the middle of the throat with no English equivalent: the throat tightens.
+1465|Like the French throaty “r”.
+1466|Like the English “f”.
+1467|A deep “k”, pronounced at the very back of the mouth, near the uvula.
+1468|Like the English “k”.
+1469|Like the English “l”.
+1470|Like the English “m”.
+1471|Like the English “n”.
+1472|A light, breathed “h”, as in “hello”.
+1473|Like the “w” in “week”. Lengthened, it gives the long “oo”.
+1474|Like the “y” in “yes”. Lengthened, it gives the long “ee”.
+1475|What is this letter called?
+1476|Tap the letter

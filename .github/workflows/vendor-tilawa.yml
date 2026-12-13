@@ -1,0 +1,29 @@
+name: vendor-tilawa
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Construire le paquet navigateur
+        working-directory: scripts/tilawa
+        run: |
+          npm init -y >/dev/null
+          npm i @tilawa/core@2.4.0 onnxruntime-web@1.30.0 esbuild@0.24
+          mkdir -p ../../vendor/tilawa
+          npx esbuild entry.mjs --bundle --format=esm --minify --target=es2020 --outfile=../../vendor/tilawa/tilawa.js --log-level=warning
+          node words.mjs ../../vendor/tilawa/w
+          cp node_modules/@tilawa/core/LICENSE ../../vendor/tilawa/LICENSE-tilawa.txt 2>/dev/null || true
+          node -e "console.log('ort', require('onnxruntime-web/package.json').version)"
+          ls -la ../../vendor/tilawa | head; du -sh ../../vendor/tilawa
+      - name: Ajouter au dépôt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/tilawa
+          git commit -m "vendor: tilawa 2.4.0 (navigateur) + mots par sourate" || echo "rien à ajouter"
+          git pull --rebase -q origin main && git push origin HEAD:main

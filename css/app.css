@@ -856,9 +856,10 @@ body.in-class #app { padding-bottom: 72px }
 .rm-set { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 12px }
 .rm-f { display: grid; gap: 3px; flex: 1 1 180px } .rm-f.sm { flex: 0 1 90px }
 .rm-f select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line, #ddd); background: #fff; font: inherit }
-.rm-hide { display: flex; align-items: center; gap: 6px; font-size: 14px; padding-bottom: 8px }
+.rm-hide { display: flex; align-items: center; gap: 6px; font-size: 14px; padding-bottom: 8px; white-space: nowrap }
+.rm-hide input { width: 20px; height: 20px; margin: 0; accent-color: var(--g, #0e4d3c) }
 .rm-page { margin-top: 12px; min-height: 140px }
-.rm-text { font-size: 30px; line-height: 2.25; text-align: justify; text-align-last: center }
+.rm-text { font-size: 30px; line-height: 2.25; text-align: center }
 .rw { display: inline-block; padding: 0 2px; border-radius: 8px; transition: color .3s, background .3s; position: relative }
 .rw.hid { color: transparent; background: repeating-linear-gradient(90deg, #d9e3dd 0 100%); background-size: 100% 6px; background-repeat: no-repeat; background-position: 0 78% }
 .rw.ok { color: var(--g, #0e4d3c) }

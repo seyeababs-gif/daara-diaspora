@@ -140,6 +140,10 @@ export default async function recite(el, ctx, params = []) {
       else if (e.state === 'confirmed') {
         sp.classList.add('err'); sp.classList.remove('hid', 'ok');
         if (e.errorClass === 'added_word') sp.classList.add('add');
+        // passage sauté : la suite du verset n'a pas été récitée, elle passe en gris (pas en vert)
+        if (e.errorClass === 'skipped_passage') for (let i = idx.get(k) + 1; i < flat.length && flat[i].a === e.location.ayah; i++) {
+          const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w && !w.classList.contains('err')) { w.classList.remove('ok', 'hid'); w.classList.add('skip'); }
+        }
         if (navigator.vibrate) try { navigator.vibrate(120); } catch (x) { /* */ }
         drawErrors();
       } else if (e.state === 'resolved') { sp.classList.add('ok'); sp.classList.remove('hid'); drawErrors(); }

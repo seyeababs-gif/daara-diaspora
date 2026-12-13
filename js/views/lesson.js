@@ -102,7 +102,10 @@ export default async function lesson(el, ctx, params) {
     const nav = `<div class="card-nav"><button class="btn ghost sm" data-nav="-1" ${c ? '' : 'disabled'} aria-label="Carte précédente">‹ Précédent</button>
       <span class="small mut">Carte ${c + 1} / ${L.cards.length}</span>
       <button class="btn ghost sm" data-nav="1" aria-label="Carte suivante">${c < L.cards.length - 1 ? 'Suivant ›' : 'Exercice ›'}</button></div>`;
-    stage.innerHTML = `${nav}${k.big ? `<div class="glyph">${k.big}</div>` : ''}<h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>${k.grid ? (k.table ? `<div id="lgt">${tableHTML(k)}</div>` : gridHTML(k.grid)) : ''}
+    const dseen = k.drill ? (seenBy[c] || (seenBy[c] = new Set())) : null;
+    const drillHTML = k.drill ? `<div class="dr-grid" dir="rtl">${k.drill.map((w, j) => `<button type="button" class="dr-w${dseen.has(j) ? ' seen' : ''}" data-dw="${j}" aria-label="Écouter ce mot"><span class="ar">${w.ar}</span><small class="dr-tr" dir="ltr">${esc(w.tr)}</small></button>`).join('')}</div>
+      <p class="small mut dr-prog">${dseen.size ? `✓ ${dseen.size} / ${k.drill.length} mots vérifiés` : 'Lisez d\'abord le mot seul, à voix haute. Puis touchez-le : le récitateur le lit et la prononciation s\'affiche.'}</p>` : '';
+    stage.innerHTML = `${nav}${k.big ? `<div class="glyph${k.ex && k.big.length > 14 ? ' gl-verse' : ''}">${k.big}</div>` : ''}<h3 style="text-align:center;margin-top:6px">${esc(k.title)}</h3><p style="text-align:center;max-width:36em;margin:0 auto 12px">${esc(k.text)}</p>${drillHTML}${k.grid ? (k.table ? `<div id="lgt">${tableHTML(k)}</div>` : gridHTML(k.grid)) : ''}
       ${k.sayLabel || k.speakLabel ? `<div class="lw-steps">${k.nameW
         ? `<button class="lw-step" id="nw"><span class="lw-play"><span>🔊</span></span><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}<small class="mut" style="display:block">${k.nameW.alone ? `Récité dans le Coran (${esc(surah(k.nameW.s).name)}, 1)` : `Récité dans le Coran : « ${esc(k.nameW.tr)} » (${esc(surah(k.nameW.s).name)}, ${k.nameW.a})`}</small></span></button>`
         : k.sayLabel ? `<div class="lw-step"><span>${n.length ? '<b>1.</b> ' : ''}${esc(k.sayLabel)}</span></div>` : ''}
@@ -116,6 +119,13 @@ export default async function lesson(el, ctx, params) {
     $('#nw', stage)?.addEventListener('click', () => playWord(k.nameW));
     stage.querySelectorAll('[data-pw]').forEach(b => b.addEventListener('click', () => playWord(k.pair[+b.dataset.pw])));
     $('#ex', stage)?.addEventListener('click', () => playAyah(k.ex[0], k.ex[1]));
+    stage.querySelectorAll('[data-dw]').forEach(b => b.addEventListener('click', () => {
+      const j = +b.dataset.dw, w = k.drill[j];
+      dseen.add(j); b.classList.add('seen');
+      stage.querySelectorAll('.dr-w.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
+      const pr = $('.dr-prog', stage); if (pr) pr.textContent = dseen.size === k.drill.length ? `✓ Les ${k.drill.length} mots sont vérifiés. Bravo !` : `✓ ${dseen.size} / ${k.drill.length} mots vérifiés`;
+      playWord(w);
+    }));
     $('#pv', stage).onclick = () => go(-1);
     $('#nx', stage).onclick = () => go(1);
     stage.querySelectorAll('[data-nav]').forEach(b => (b.onclick = () => go(+b.dataset.nav)));

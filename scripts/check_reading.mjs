@@ -1,11 +1,13 @@
 // Vérifie chaque mot d'exemple du cours de lecture contre le texte de quran.com :
 // le mot existe bien dans son verset, son orthographe, et son audio mot à mot répond.
 import { READING, skeleton } from '../js/data/lessons.js';
+import { DRILL_VERSES } from '../js/data/drills.js';
 const words = [];
 for (const l of READING) for (const k of l.cards || []) {
   if (k.w) words.push([l.id, k.w]);
   if (k.nameW) words.push([l.id + ' (nom)', k.nameW]);
   for (const p of k.pair || []) words.push([l.id, p]);
+  for (const d of k.drill || []) words.push([l.id + ' (exercice)', d]);
 }
 let bad = 0;
 const cache = {};

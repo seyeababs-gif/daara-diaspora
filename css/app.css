@@ -890,3 +890,14 @@ body.in-class #app { padding-bottom: 72px }
 .rm-note { margin: 14px 4px 30px; line-height: 1.5 }
 
 .rm-detail { display: block; margin-top: 4px; font-size: 11px; color: var(--mut); word-break: break-word }
+
+/* Exercices de lecture (« tadrīb ») : grille de vrais mots du Coran */
+.dr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-width: 560px; margin: 4px auto 8px }
+.dr-w { display: grid; justify-items: center; gap: 2px; padding: 10px 6px 8px; border-radius: 14px; border: 1px solid var(--line, #0002); background: var(--card, #fff); color: var(--ink); cursor: pointer; font: inherit }
+.dr-w .ar { font-size: 30px; line-height: 1.6 }
+.dr-w .dr-tr { font-size: 12px; color: var(--mut); visibility: hidden; min-height: 1.3em }
+.dr-w.seen .dr-tr { visibility: visible }
+.dr-w.seen { border-color: color-mix(in srgb, var(--g, #0e4d3c) 45%, transparent) }
+.dr-w.on { background: color-mix(in srgb, #e7b84a 22%, var(--card, #fff)); border-color: #e7b84a }
+.dr-prog { text-align: center }
+.glyph.gl-verse { font-size: 34px; line-height: 1.9; max-width: 32em; margin-inline: auto }

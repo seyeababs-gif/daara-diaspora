@@ -2,6 +2,8 @@
 // Chaque leçon a des cartes à découvrir puis un exercice généré. Les exemples de tajwid
 // renvoient à des versets précis, que l'élève peut écouter récités.
 
+import { DRILLS, DRILL_VERSES } from './drills.js';
+
 /* ---------- Les lettres ---------- */
 // [lettre, nom, son en lettres latines, comment la prononcer]
 export const LETTERS = [
@@ -136,6 +138,32 @@ const NOALIF = ALL.filter(c => c !== 'ا');
 const HAMZA_V = { [FATHA]: 'أَ', [KASRA]: 'إِ', [DAMMA]: 'أُ' };
 const trOf = c => (c === 'ا' ? '' : L[c].tr);
 const chunk = (a, n) => a.reduce((o, x, i) => (i % n ? o[o.length - 1].push(x) : o.push([x]), o), []);
+/* Exercice de lecture (« tadrīb », comme dans le livre « معلم القراءة ») : de vrais mots du Coran qui n'utilisent
+   QUE les signes déjà appris (choisis automatiquement, voir scripts/gen_drills.py), à lire seul puis vérifier. */
+const DRILL_TITLE = { fatha: 'Lire : la fatḥa seule', kasra: 'Lire : fatḥa et kasra', damma: 'Lire : les trois voyelles', long: 'Lire : les voyelles longues', tanwin: 'Lire : le tanwīn', sukun: 'Lire : le soukoun', lin: 'Lire : les lettres douces', shadda: 'Lire : la chadda', qamar: 'Lire : « al » qui se prononce', shams: 'Lire : « al » qui se tait' };
+function drillCard(lec, key, text) {
+  const d = (DRILLS[lec] || []).find(x => x.key === key);
+  return d && d.words.length ? { title: DRILL_TITLE[key] || 'Exercice de lecture', text, drill: d.words } : null;
+}
+function verseCard(lec) {
+  const v = DRILL_VERSES[lec];
+  return v ? { big: v.ar, title: 'Lire un verset entier', text: 'Tous les signes de ce verset sont déjà connus. Lisez-le seul, lentement, puis écoutez le récitateur pour vérifier.', ex: [v.s, v.a] } : null;
+}
+// Question : « Comment se lit ce mot ? » ; réponses fausses obtenues en changeant une voyelle
+const VSWAP = { a: ['i', 'ou', 'â'], i: ['a', 'ou', 'î'], ou: ['a', 'i', 'oû'], 'â': ['a', 'î'], 'î': ['i', 'â'], 'oû': ['ou', 'â'], an: ['in', 'oun', 'a'], in: ['an', 'oun', 'i'], oun: ['an', 'in', 'ou'] };
+function drillQs(words, n) {
+  return shuffle(words).slice(0, n).map(w => {
+    const syl = w.tr.split('-'), wrong = new Set();
+    for (let t = 0; t < 40 && wrong.size < 3; t++) {
+      const i = Math.random() * syl.length | 0, m = syl[i].match(/(oun|oû|ou|an|in|â|î|a|i)([^aiouâîû]*)$/);
+      if (!m) continue;
+      const alt = VSWAP[m[1]] || ['a'], v = alt[Math.random() * alt.length | 0];
+      const s2 = [...syl]; s2[i] = syl[i].slice(0, m.index) + v + m[2];
+      const x = s2.join('-'); if (x !== w.tr) wrong.add(x);
+    }
+    return mcq(`<span class="glyph ar">${w.ar}</span><span class="q">Comment se lit ce mot du Coran ?</span>`, w.tr, [...wrong]);
+  });
+}
 const HEAVY_NOTE = 'Les lettres lourdes (خ ص ض غ ط ق ظ) se disent avec la bouche arrondie : leur « a » sonne plus grave.';
 /**
  * Cartes « tableau » : pour chaque groupe de lettres, une ligne par lettre et une colonne par forme.
@@ -284,15 +312,17 @@ const READING_ALL = [
   },
   {
     id: 'lec-9', course: 'lecture', unit: '2 · Les voyelles', title: 'Fatḥa, kasra, ḍamma',
-    intro: 'Les voyelles sont de petits signes posés sur les lettres. D\'abord les trois signes, puis un exemple, puis le tableau complet des 28 lettres, et enfin de vrais mots du Coran.',
+    intro: 'Les voyelles sont de petits signes posés sur les lettres. On les apprend une par une : la fatḥa, puis la kasra, puis la ḍamma. Après chacune, on lit tout de suite de vrais mots du Coran qui n\'utilisent que ce qu\'on connaît déjà.',
     cards: [
-      { big: 'ـَ   ـِ   ـُ', title: 'Les trois voyelles courtes', text: 'La fatḥa est un petit trait au-dessus : « a ». La kasra, un petit trait en dessous : « i ». La ḍamma, un petit wāw au-dessus : « ou ». Seules, elles ne se lisent pas : il leur faut une lettre.' },
-      { big: 'أَ  إِ  أُ', title: 'Avec l\'alif : « a · i · ou »', text: 'L\'alif porte la voyelle grâce à la hamza : « a », « i », « ou ». (La kasra se met sous la hamza : إِ.)' },
-      { big: 'بَ  بِ  بُ', title: 'Avec la lettre bā : « ba · bi · bou »', text: 'La lettre donne la consonne (« b »), le signe donne la voyelle. On lit les deux d\'un seul coup, de droite à gauche : « ba », « bi », « bou ».' },
-      fullTable('Les trois voyelles sur les 28 lettres', ALL, V3, 'Chaque ligne : une lettre avec fatḥa, kasra et ḍamma. L\'alif porte la voyelle grâce à la hamza (أَ إِ أُ). ' + HEAVY_NOTE),
-      { big: 'خَ + لَ + قَ', title: 'Lire un mot, syllabe par syllabe', text: '« kha » + « la » + « qa » = « khalaqa » : « il a créé ».', w: W(113, 2, 'خَلَقَ', 'khalaqa', 'il a créé') },
-      { big: 'هُ + وَ', title: 'Encore un mot', text: '« hou » + « wa » = « houwa » : « Lui ».', w: W(112, 1, 'هُوَ', 'houwa', 'Lui') }
-    ],
+      { big: 'ـَ   ـِ   ـُ', title: 'Les trois voyelles courtes', text: 'La fatḥa est un petit trait au-dessus : « a ». La kasra, un petit trait en dessous : « i ». La ḍamma, un petit wāw au-dessus : « ou ». Seules, elles ne se lisent pas : il leur faut une lettre. On commence par la fatḥa.' },
+      { big: 'بَ  تَ  ثَ  جَ', title: '1. La fatḥa : « ba · ta · tha · dja »', text: 'La lettre donne la consonne, la fatḥa donne « a ». On lit les deux d\'un seul coup. Avec l\'alif, c\'est la hamza qui porte la voyelle : أَ = « a ».' },
+      drillCard('lec-9', 'fatha', 'Uniquement des fatḥa : chaque lettre se lit « …a ». Lisez le mot seul, à voix haute, puis touchez-le pour vérifier avec le récitateur.'),
+      { big: 'بِ  تِ  ثِ  جِ', title: '2. La kasra : « bi · ti · thi · dji »', text: 'Le petit trait passe sous la lettre : « i ». Avec l\'alif, la kasra se met sous la hamza : إِ = « i ».' },
+      drillCard('lec-9', 'kasra', 'Des fatḥa et des kasra mélangées : regardez bien si le trait est au-dessus (« a ») ou en dessous (« i »).'),
+      { big: 'بُ  تُ  ثُ  جُ', title: '3. La ḍamma : « bou · tou · thou · djou »', text: 'Un petit wāw au-dessus de la lettre : « ou ». Avec l\'alif : أُ = « ou ».' },
+      drillCard('lec-9', 'damma', 'Les trois voyelles mélangées. Prenez le temps : une syllabe après l\'autre, de droite à gauche.'),
+      fullTable('Les trois voyelles sur les 28 lettres', ALL, V3, 'Pour réviser : chaque ligne, une lettre avec fatḥa, kasra et ḍamma. Lisez les lignes, puis les colonnes, puis dans le désordre. L\'alif porte la voyelle grâce à la hamza (أَ إِ أُ). ' + HEAVY_NOTE)
+    ].filter(Boolean),
     quiz: vowelQuiz(V3), _oldQuiz: () => shuffle(SIMPLE.flatMap(([c, tr]) => [[FATHA, 'a'], [KASRA, 'i'], [DAMMA, 'ou']].map(([m, v]) => ({ c, tr, m, v })))).slice(0, 8)
       .map(({ c, tr, m, v }) => mcq(`<span class="glyph">${c}${m}</span><span class="q">Comment se lit cette syllabe ?</span>`, tr + v, ['a', 'i', 'ou'].filter(x => x !== v).map(x => tr + x).concat([pick(SIMPLE.filter(x => x[0] !== c), 1)[0][1] + v])))
   },
@@ -447,6 +477,23 @@ const READING_ALL = [
 // Voyelles : courtes → longues → tanwīn → soukoun → lettres douces (qui demandent le soukoun) → chadda.
 // Les anciennes leçons de lettres (lec-1 à lec-8) restent connues (progrès, liens) mais ne sont plus proposées :
 // tout l'alphabet est dans « lec-abc », un tableau interactif.
+// Exercices de lecture (« tadrīb ») et verset entier ajoutés à la fin des leçons concernées, et 3 questions de
+// lecture de vrais mots dans l'exercice de chaque leçon.
+const DRILL_PLACE = {
+  'lec-13': [['long', 'Repérez la lettre longue (ا ي و sans signe) : on tient le son deux temps. Lisez seul, puis touchez le mot.']],
+  'lec-12': [['tanwin', 'Le tanwīn est toujours sur la dernière lettre : « an », « in » ou « oun ».']],
+  'lec-10': [['sukun', 'La lettre au soukoun ferme la syllabe d\'avant : « qad », « min », « la-houm ».']],
+  'lec-18': [['lin', 'Fatḥa + wāw ou yā au soukoun : « aw », « ay ». Ça glisse, ça ne s\'allonge pas.']],
+  'lec-11': [['shadda', 'La lettre à chadda se dit deux fois : « in-na », « rab-bi ».']],
+  'lec-19': [['qamar', 'Devant ces lettres, on entend bien le lām : « al-ḥamdou », « al-yawma ».'], ['shams', 'Devant ces lettres, le lām se tait et la lettre suivante est doublée : « an-nâs », « ad-dîn ».']]
+};
+for (const L of READING_ALL) {
+  for (const [key, text] of DRILL_PLACE[L.id] || []) { const c = drillCard(L.id, key, text); if (c) L.cards.push(c); }
+  const v = DRILL_PLACE[L.id] && verseCard(L.id); if (v) L.cards.push(v);
+  const ws = (DRILLS[L.id] || []).flatMap(d => d.words);
+  if (ws.length && typeof L.quiz === 'function') { const q0 = L.quiz; L.quiz = () => shuffle([...q0(), ...drillQs(ws, 3)]); }
+}
+
 export const READING = ['lec-abc', 'lec-17',
   'lec-9', 'lec-13', 'lec-12', 'lec-10', 'lec-18', 'lec-11',
   'lec-16', 'lec-19', 'lec-20', 'lec-21',

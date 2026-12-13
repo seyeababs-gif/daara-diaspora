@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Banc d'essai du direct : ?role=teacher|student&name=…&room=…&url=…&key=…  (participants d'un même navigateur reliés par BroadcastChannel) -->
+<html lang="fr"><meta charset="utf-8"><title>Banc d'essai direct</title><body><pre id="o"></pre>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const { stage } = await import('../../js/lib/stage.js');
+const bc = new BroadcastChannel('stage-' + (q.get('room') || 'r'));
+bc.onmessage = e => st.handle(e.data.rtc);
+const chan = { send: m => bc.postMessage(m) };
+const cfg = { url: q.get('url') + '/functions/v1/sfu', headers: { apikey: q.get('key'), Authorization: 'Bearer ' + q.get('key') } };
+const turn = { url: q.get('url') + '/functions/v1/turn', headers: cfg.headers };
+window.__toasts = [];
+const ui = { update(s) { window.__ui = s; }, stage(i) { window.__stage = i; }, toast(m) { window.__toasts.push(m); }, level() {}, needTap() {} };
+const st = stage(chan, { name: q.get('name') || 'X', role: q.get('role') === 'teacher' ? 'teacher' : 'student' }, ui, { isTeacher: q.get('role') === 'teacher', sfu: cfg, turn, cap: 50 });
+window.__st = st;
+</script></body></html>

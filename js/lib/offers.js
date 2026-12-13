@@ -5,8 +5,10 @@ import { LOCALE } from './i18n.js';
 import { CONFIG } from '../config.js';
 
 export const COMMISSION = 0.05;
-// L'appel passe de navigateur à navigateur : 8 personnes au plus, enseignant compris, donc 7 élèves par groupe.
-export const MAX_GROUP = 7;
+// Cours public « en direct » : le professeur choisit la taille de la salle (jusqu'à 300 personnes) ;
+// le professeur et 5 élèves au plus parlent, les autres écoutent (serveur de diffusion).
+export const MAX_GROUP = 300;
+export const GROUP_SIZES = [5, 7, 10, 15, 20, 30, 50, 100, 200, 300];
 export const PRICE_MIN = 3, PRICE_MAX = 200;   // prix d'une heure, en euros
 export const DURATIONS = [30, 45, 60, 90];
 export const SUBJECTS = { coran: 'Coran', akhdari: 'Al-Akhdari (fiqh)' };
@@ -79,7 +81,7 @@ export const offerTitle = o => o.title?.trim() || LEVELS[o.level] || SUBJECTS[o.
 export function badges(o) {
   const b = [];
   b.push(o.free ? '<span class="chip ok">Gratuit</span>' : `<span class="chip warn">${eur(o.price_hour)} / h</span>`);
-  b.push(isGroup(o) ? `<span class="chip line">👥 Groupe · ${seats(o)} places</span>` : '<span class="chip line">👤 Tête-à-tête</span>');
+  b.push(isGroup(o) ? `<span class="chip line">🔴 En direct · ${seats(o)} places</span>` : '<span class="chip line">👤 Tête-à-tête</span>');
   b.push(`<span class="chip line">${o.duration_min} min</span>`);
   return b.join('');
 }

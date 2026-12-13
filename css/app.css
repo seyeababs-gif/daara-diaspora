@@ -980,3 +980,11 @@ body.in-class #app { padding-bottom: 72px }
 .linkish { border: 0; background: none; padding: 0; color: var(--g, #0e4d3c); text-decoration: underline; cursor: pointer; font: inherit; min-height: 0 }
 :root[data-theme=dark] .stars i:not(.on):not(.half), :root[data-theme=dark] .star-pick button:not(.on) { color: #fff3 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .stars i:not(.on):not(.half), :root:not([data-theme=light]) .star-pick button:not(.on) { color: #fff3 } }
+/* Cours en direct (scène) */
+.stg { border: 1px solid var(--line, #0001); border-radius: 14px; padding: 10px 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px }
+.stg-live { color: #d63c3c }
+.stg-sec { display: flex; flex-direction: column; gap: 6px }
+.stg-sec summary { cursor: pointer; min-height: 32px; display: flex; align-items: center }
+.stg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line, #0001) }
+.stg-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.stg-me { margin: 4px 0; font-weight: 600 }

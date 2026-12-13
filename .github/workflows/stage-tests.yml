@@ -1,0 +1,12 @@
+name: Tests du direct (cours publics)
+on: workflow_dispatch
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.47.0
+      - run: (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1 && python3 scripts/qa/stage_tests.py 12

@@ -334,3 +334,37 @@ L'école coranique traditionnelle d'Afrique de l'Ouest.|The traditional Quranic 
 Une tablette coranique partagée entre un enseignant à Dakar et un élève à Paris : le verset de l’enseignant en bleu, celui de l’élève en doré, et la loupe sur les lettres|A Quran tablet shared between a teacher in Dakar and a student in Paris: the teacher's verse in blue, the student's in gold, and the magnifier on the letters
 Des enseignants vérifiés vous font lire et réciter en direct, verset par verset, depuis Dakar, Paris ou ailleurs, dans votre langue et à votre heure. Entre deux cours, avancez seul avec les leçons, la mémorisation guidée et l'écoute animée.|Verified teachers have you read and recite live, verse by verse, from Dakar, Paris or anywhere else, in your language and at your time. Between classes, move ahead on your own with lessons, guided memorisation and animated listening.
 Un groupe ouvert est visible de tous : plusieurs élèves s'inscrivent à la même séance ({} au plus, pour que l'appel reste fluide).|An open group is visible to everyone: several students sign up for the same session ({} at most, so the call stays smooth).
+Public en direct|Public live
+Taille de la salle|Room size
+{} personnes|{} people
+Un cours public se passe en direct : toute la salle vous entend, et vous donnez la parole à 5 élèves au plus à la fois (ils lèvent la main, vous choisissez, vous pouvez changer à tout moment). Les autres écoutent et suivent le texte.|A public class is live: the whole room hears you, and you give the floor to at most 5 students at a time (they raise their hand, you choose, and you can change at any moment). The others listen and follow the text.
+🔴 En direct · {} places|🔴 Live · {} seats
+● En direct|● Live
+{} dans la salle|{} in the room
+{} dans la salle / {}|{} in the room / {}
+Ont la parole ({}/{})|On the floor ({}/{})
+· connexion…|· connecting…
+Retirer la parole|Take the floor back
+Vous seul parlez. Donnez la parole à un élève depuis les mains levées ou la salle.|Only you are speaking. Give the floor to a student from the raised hands or the room.
+✋ Mains levées ({})|✋ Raised hands ({})
+Donner la parole|Give the floor
+Dans la salle ({})|In the room ({})
+Personne pour l'instant.|Nobody yet.
+… et {} autres.|… and {} more.
+🎙 Vous avez la parole : toute la salle vous entend.|🎙 You have the floor: the whole room can hear you.
+Rendre la parole|Give the floor back
+🎙 Ouverture de votre micro…|🎙 Opening your microphone…
+Vous écoutez le professeur. Levez la main pour demander la parole.|You're listening to the teacher. Raise your hand to ask for the floor.
+Vous écoutez le professeur, avec {}. Levez la main pour demander la parole.|You're listening to the teacher, with {}. Raise your hand to ask for the floor.
+Connexion au direct…|Connecting to the live class…
+✋ Main levée · toucher pour baisser|✋ Hand raised · tap to lower
+✋ Lever la main pour parler|✋ Raise your hand to speak
+✋ Main levée : le professeur peut vous donner la parole.|✋ Hand raised: the teacher can give you the floor.
+Main baissée.|Hand lowered.
+{} personnes ont déjà la parole : retirez-la à quelqu'un d'abord.|{} people already have the floor: take it back from someone first.
+Le professeur vous a rendu la place d'auditeur.|The teacher has put you back in the audience.
+Vous écoutez à nouveau.|You're listening again.
+La vidéo n'est pas disponible dans les cours publics : seule la voix est diffusée.|Video isn't available in public classes: only voices are broadcast.
+Salle ({})|Room ({})
+Professeur|Teacher
+Vous|You

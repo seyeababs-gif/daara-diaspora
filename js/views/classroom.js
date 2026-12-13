@@ -9,6 +9,7 @@ import { COURSES, verseAudio, nextLesson, gridHTML, isPassed } from '../data/les
 import { wordPlayer, cellPop, cellSound } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
+import { stage, sfuAvailable, MAX_SPEAKERS } from '../lib/stage.js';
 import { offerTitle } from '../lib/offers.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
@@ -90,17 +91,26 @@ export default async function classroom(el, ctx, params) {
   });
   let liveSt = null;
   // ---------- Appel audio intégré ----------
-  let call = null, tapFns = [];
+  let call = null, tapFns = [], closedPage = false;
   const roleOf = r => (r === 'teacher' ? 'teacher' : 'student');   // compte parent = souvent l'appareil de l'enfant
   const callUI = {
+    toast: (m, k) => toast(m, k),
+    micError(kind) { callUI._micError = kind; },
+    // Cours en direct : panneau de la scène (qui a la parole, mains levées, salle)
+    stage(info) { S.stageSpeaking = !!info.speaking; S.stageHand = !!info.hand; drawStage(info); },
     full: () => toast('La classe est complète (8 personnes au plus dans l\'appel).', 'bad'),
-    update({ peers, muted, mic, micError }) {
+    update({ peers, muted, mic, micError, stage: isStage }) {
       const btn = $('#mic', el); if (!btn) return;
-      btn.textContent = micError ? '🎙 Activer le micro' : S.autoMuted ? '🎧 Écoute en cours' : muted && S.cutByTeacher ? '🔇 Coupé par l\'enseignant · toucher pour rouvrir' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
+      if (isStage && !isTeacher && !S.stageSpeaking) {
+        btn.textContent = S.stageHand ? '✋ Main levée · toucher pour baisser' : '✋ Lever la main pour parler'; btn.className = 'btn ' + (S.stageHand ? '' : 'ghost'); btn.disabled = false;
+        const dm0 = $('#dkmic', el); if (dm0) { dm0.textContent = '✋'; dm0.classList.toggle('off', !S.stageHand); dm0.disabled = false; dm0.title = btn.textContent; }
+      } else {
+        btn.textContent = micError ? '🎙 Activer le micro' : S.autoMuted ? '🎧 Écoute en cours' : muted && S.cutByTeacher ? '🔇 Coupé par l\'enseignant · toucher pour rouvrir' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
       btn.className = 'btn ' + (micError || muted ? 'ghost' : '');
       btn.disabled = !micError && !!S.autoMuted;
       const dm = $('#dkmic', el);
       if (dm) { dm.textContent = micError || muted ? '🔇' : '🎙'; dm.classList.toggle('off', !!(micError || muted)); dm.disabled = !micError && !!S.autoMuted; dm.title = btn.textContent; }
+      }
       // l'élève dit à l'enseignant si son micro est ouvert (pour le bouton « Couper / rendre la parole »)
       if (!isTeacher && !S.autoMuted && muted !== S._lastMute) { S._lastMute = muted; chan.send({ micSt: { muted } }); }
       const ok = peers.filter(p => p.state === 'ok');
@@ -143,6 +153,34 @@ export default async function classroom(el, ctx, params) {
     },
     camError(kind) { toast(kind === 'refused' ? 'La caméra est refusée : autorisez-la dans les réglages du navigateur.' : 'Aucune caméra trouvée sur cet appareil.', 'bad'); }
   };
+  // ----- Cours en direct : la scène -----
+  function drawStage(info) {
+    const box = $('#stagebox', el); if (!box) return;
+    box.hidden = false;
+    const head = `<div class="row between"><b class="stg-live">● En direct</b><span class="chip line">${info.n} dans la salle${info.cap ? ' / ' + info.cap : ''}</span></div>`;
+    if (info.isTeacher) {
+      const sp = info.speakers, hd = info.hands, au = info.audience.filter(a => !a.speaking);
+      box.innerHTML = `<div class="stg">${head}
+        <div class="stg-sec"><div class="small mut">Ont la parole (${sp.length}/${info.max})</div>
+          ${sp.length ? sp.map(x => `<div class="stg-row"><span>🎙 ${esc(x.name)}${x.ready ? '' : ' <span class="mut small">· connexion…</span>'}</span><button class="btn ghost sm" type="button" data-take="${x.id}">Retirer la parole</button></div>`).join('') : '<p class="small mut" style="margin:4px 0">Vous seul parlez. Donnez la parole à un élève depuis les mains levées ou la salle.</p>'}</div>
+        ${hd.length ? `<div class="stg-sec"><div class="small mut">✋ Mains levées (${hd.length})</div>${hd.map(x => `<div class="stg-row"><span>✋ ${esc(x.name)}</span><button class="btn sm" type="button" data-give="${x.id}" ${sp.length >= info.max ? 'disabled' : ''}>Donner la parole</button></div>`).join('')}</div>` : ''}
+        <details class="stg-sec"><summary class="small">Dans la salle (${au.length})</summary>
+          ${au.slice(0, 150).map(x => `<div class="stg-row"><span>${x.hand ? '✋ ' : ''}${esc(x.name)}</span><button class="btn ghost sm" type="button" data-give="${x.id}" ${sp.length >= info.max ? 'disabled' : ''}>Donner la parole</button></div>`).join('') || '<p class="small mut">Personne pour l\'instant.</p>'}
+          ${au.length > 150 ? `<p class="small mut">… et ${au.length - 150} autres.</p>` : ''}</details></div>`;
+    } else {
+      const others = info.speakers.filter(x => x.name !== 'Vous').map(x => esc(x.name));
+      box.innerHTML = `<div class="stg">${head}
+        ${info.speaking ? '<p class="stg-me">🎙 Vous avez la parole : toute la salle vous entend.</p><button class="btn ghost sm" type="button" data-leave>Rendre la parole</button>'
+          : info.waiting ? '<p class="small">🎙 Ouverture de votre micro…</p>'
+          : `<p class="small mut" style="margin:6px 0">${info.connected ? `Vous écoutez le professeur${others.length ? ', avec ' + others.join(', ') : ''}. Levez la main pour demander la parole.` : 'Connexion au direct…'}</p>`}</div>`;
+    }
+    callUI.update({ peers: lastPeers, muted: call?.muted ?? true, mic: true, micError: callUI._micError || null, stage: true });
+  }
+  el.addEventListener('click', e => {
+    const g = e.target.closest('[data-give]'); if (g && call?.give) { call.give(g.dataset.give); return; }
+    const t = e.target.closest('[data-take]'); if (t && call?.take) { call.take(t.dataset.take); return; }
+    if (e.target.closest('[data-leave]') && call?.leaveStage) call.leaveStage();
+  });
   let lastPeers = [];
   const callPeers = () => lastPeers;
   const _upd = callUI.update; callUI.update = st => { lastPeers = st.peers; _upd(st); };
@@ -158,7 +196,18 @@ export default async function classroom(el, ctx, params) {
   if (b.status !== 'done' && window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia) {
     // Relais TURN : identifiants temporaires fournis par la fonction « turn » du serveur (si elle est configurée).
     const turn = ctx.CONFIG.SUPABASE_URL ? { url: ctx.CONFIG.SUPABASE_URL + '/functions/v1/turn', headers: { apikey: ctx.CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + ctx.CONFIG.SUPABASE_ANON_KEY } } : null;
-    call = audioCall(chan, { name: me.role === 'teacher' ? b.teacher_name : me.role === 'parent' ? me.full_name : b.child_name, role: me.role }, callUI, { turn });
+    const who = { name: me.role === 'teacher' ? b.teacher_name : me.role === 'parent' ? me.full_name : b.child_name, role: me.role };
+    const sfuCfg = ctx.CONFIG.SUPABASE_URL ? { url: ctx.CONFIG.SUPABASE_URL + '/functions/v1/sfu', headers: { apikey: ctx.CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + ctx.CONFIG.SUPABASE_ANON_KEY } } : null;
+    // Cours public : mode « direct » (professeur entendu par tous, 5 intervenants au plus) par le serveur de diffusion.
+    // S'il n'est pas configuré, on garde l'appel direct entre participants (8 personnes au plus).
+    if (isGrp) {
+      (async () => {
+        const ok = await sfuAvailable(sfuCfg);
+        if (closedPage) return;
+        call = ok ? stage(chan, who, callUI, { isTeacher, sfu: sfuCfg, turn, cap: b.offer?.capacity || 0 }) : audioCall(chan, who, callUI, { turn });
+        if (ok) el.classList.add('is-stage');
+      })();
+    } else call = audioCall(chan, who, callUI, { turn });
   }
   // Chaque geste est envoyé tout de suite ; ce rappel toutes les 10 s ne sert qu'à rattraper un message perdu
   // (moins de messages = beaucoup plus de classes en même temps dans le forfait Supabase).
@@ -249,6 +298,7 @@ export default async function classroom(el, ctx, params) {
           ${isTeacher ? '<button class="btn sm ghost" id="pmic" data-on="0">🔇 Couper le micro de l\'élève</button>' : ''}
         </div>
         <p class="small listen-note" id="listennote" hidden>🎧 Écoute en cours : les micros sont en pause pour éviter l'écho, ils reviennent à la fin.</p>
+        <div id="stagebox" hidden></div>
         <p class="small mut" id="callnote" style="margin:8px 0 0">Le micro s'active tout seul : parlez normalement, le texte reste synchronisé ci-contre.</p>
         <div id="video"><button class="btn ghost sm" id="join" style="margin-top:10px">Visio de secours (Jitsi, si l'appel ne passe pas)</button></div></div>
         <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
@@ -678,6 +728,8 @@ export default async function classroom(el, ctx, params) {
 
   $('#mic', el).onclick = async () => {
     if (!call) return toast('L\'appel audio n\'est pas disponible sur ce navigateur.', 'bad');
+    // Cours en direct : un auditeur lève la main au lieu d'ouvrir son micro.
+    if (call.stage && !isTeacher && !S.stageSpeaking) { S.stageHand = !S.stageHand; call.raiseHand(S.stageHand); toast(S.stageHand ? '✋ Main levée : le professeur peut vous donner la parole.' : 'Main baissée.'); return; }
     if (callUI._micError) { await call.startMic(); return; }   // nouvel essai après un refus
     call.setMuted(!call.muted);
     if (!call.muted) S.cutByTeacher = false;
@@ -804,5 +856,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { awake(); document.body.classList.remove('in-class'); window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { closedPage = true; awake(); document.body.classList.remove('in-class'); window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

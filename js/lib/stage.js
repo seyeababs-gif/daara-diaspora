@@ -1,0 +1,341 @@
+// Cours publics « en direct » (comme un live) : le professeur est entendu par toute la salle, jusqu'à 5 élèves
+// peuvent avoir la parole en même temps, choisis (et changés) par le professeur ; les autres écoutent et lèvent la main.
+//
+// La voix passe par le serveur de diffusion de Cloudflare (SFU) : chacun envoie sa voix une seule fois au serveur,
+// qui la redistribue. Le téléphone d'un élève reçoit au plus 6 voix (professeur + 5 intervenants), quelle que soit
+// la taille de la salle : la qualité ne baisse pas quand la salle grandit.
+//
+// Les décisions (qui parle, mains levées) passent par le canal en direct de la classe :
+// - le professeur diffuse l'état de la scène à toute la salle (au changement, puis toutes les 4 s) ;
+// - chaque élève écrit au professeur par son canal personnel (présence, main levée, « je suis prêt à parler »).
+import { iceServers } from './call.js';
+
+export const MAX_SPEAKERS = 5;
+let sfuOk = null;
+
+/** Le serveur de diffusion est-il configuré ? (réponse gardée pour la session) */
+export async function sfuAvailable(cfg) {
+  if (sfuOk !== null) return sfuOk;
+  if (!cfg?.url) return (sfuOk = false);
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch(cfg.url, { method: 'POST', headers: { ...cfg.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ping' }), signal: ctl.signal });
+    clearTimeout(to);
+    sfuOk = r.ok && !!(await r.json()).configured;
+  } catch (e) { sfuOk = false; }
+  return sfuOk;
+}
+
+export function stage(chan, me, ui, opts) {
+  const id = Math.random().toString(36).slice(2, 10);
+  const isT = !!opts.isTeacher;
+  let pc = null, sid = null, closed = false, muted = false, stream = null, pubTr = null, pubName = null, actx = null;
+  const pulled = new Map();                    // « session:piste » -> { s, tr, name, pid, mid, audio }
+  const key = x => x.s + ':' + x.tr;
+  let ops = Promise.resolve();
+  const q = fn => (ops = ops.then(() => (closed ? null : fn())).catch(e => { console.warn('Direct :', e); fail(e); }));
+
+  // ----- État de la scène -----
+  // Professeur : il tient l'état ; élèves : ils le reçoivent.
+  let live = isT ? { tkey: id, teacher: null, speakers: [], n: 0, cap: opts.cap || 0, name: me.name } : null;
+  const audience = new Map();                  // (professeur) id élève -> { name, seen }
+  const hands = new Map();                     // (professeur) id élève -> { name, at }
+  let myHand = false, speaking = false, wantSpeak = false, lastLive = 0;
+
+  const send = m => chan.send({ rtc: { ...m, from: id } });
+  const sendTo = (to, m) => (chan.sendTo ? chan.sendTo(to, { rtc: { ...m, from: id, to } }) : chan.send({ rtc: { ...m, from: id, to } }));
+  const listening = Promise.resolve(chan.listen?.(id)).catch(() => {});
+
+  // ----- Serveur de diffusion -----
+  async function sfu(action, body = {}) {
+    const r = await fetch(opts.sfu.url, { method: 'POST', headers: { ...opts.sfu.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.errorCode) throw new Error(j.errorDescription || j.errorCode || 'sfu ' + r.status);
+    return j;
+  }
+  let state = 'connexion';
+  async function ensurePc() {
+    if (pc && sid) return;
+    const ice = await iceServers(opts.turn);
+    pc = new RTCPeerConnection({ iceServers: ice, bundlePolicy: 'max-bundle' });
+    const mine = pc;
+    pc.ontrack = e => {
+      const mid = e.transceiver?.mid, p = [...pulled.values()].find(x => x.mid === mid);
+      if (!p) return;
+      const a = p.audio || (p.audio = Object.assign(new Audio(), { autoplay: true }));
+      a.setAttribute('playsinline', '');
+      a.srcObject = new MediaStream([e.track]);
+      a.play().catch(() => ui.needTap?.(() => resumeAll()));
+      meter(a.srcObject, p.pid === 'teacher' ? 'teacher' : p.pid);
+      emit();
+    };
+    pc.onconnectionstatechange = () => {
+      if (mine !== pc) return;
+      const s = pc.connectionState;
+      state = s === 'connected' ? 'ok' : s === 'failed' ? 'echec' : s === 'disconnected' ? 'coupe' : 'connexion';
+      if (s === 'failed') rebuild();
+      if (s === 'disconnected') setTimeout(() => { if (mine === pc && pc.connectionState === 'disconnected') rebuild(); }, 5000);
+      emit();
+    };
+    sid = (await sfu('new')).sessionId;
+  }
+  // Reconnexion complète au serveur (réseau perdu) : nouvelle session, on republie et on reprend toutes les voix.
+  let rebuilding = false;
+  function rebuild() {
+    if (rebuilding || closed) return; rebuilding = true;
+    q(async () => {
+      const was = !!pubTr;
+      try { pc?.close(); } catch (e) { /* */ }
+      pc = null; sid = null; pubTr = null; pubName = null;
+      for (const p of pulled.values()) { if (p.audio) p.audio.srcObject = null; }
+      pulled.clear();
+      await ensurePc();
+      if (was) { const r = await publishNow(); announce(r); }
+      rebuilding = false;
+      syncNow();
+    });
+  }
+  function fail() { if (!closed && pc && ['failed', 'closed'].includes(pc.connectionState)) rebuild(); }
+
+  async function micStream() {
+    if (stream && stream.getAudioTracks()[0]?.readyState === 'live') return stream;
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    meter(stream, 'me');
+    return stream;
+  }
+  async function publishNow() {
+    await ensurePc();
+    if (pubTr) return { s: sid, tr: pubName };
+    const track = (await micStream()).getAudioTracks()[0];
+    track.enabled = !muted;
+    pubTr = pc.addTransceiver(track, { direction: 'sendonly' });
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    pubName = 'a-' + id + '-' + Date.now().toString(36);
+    const j = await sfu('tracks', { sessionId: sid, sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: [{ location: 'local', mid: pubTr.mid, trackName: pubName }] });
+    await pc.setRemoteDescription(j.sessionDescription);
+    return { s: sid, tr: pubName };
+  }
+  async function unpublishNow() {
+    if (!pubTr || !pc) { pubTr = null; return; }
+    const mid = pubTr.mid;
+    try { await pubTr.sender.replaceTrack(null); } catch (e) { /* */ }
+    pubTr.direction = 'inactive';
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    const j = await sfu('close', { sessionId: sid, sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: [{ mid }] });
+    if (j.sessionDescription) await pc.setRemoteDescription(j.sessionDescription);
+    pubTr = null; pubName = null;
+    if (!isT) { stream?.getTracks().forEach(t => t.stop()); stream = null; ui.level?.('me', 0); }
+  }
+  async function pullNow(list) {
+    await ensurePc();
+    const j = await sfu('tracks', { sessionId: sid, tracks: list.map(x => ({ location: 'remote', sessionId: x.s, trackName: x.tr })) });
+    for (const t of j.tracks || []) {
+      const x = list.find(y => y.s === t.sessionId && y.tr === t.trackName);
+      if (x && !t.errorCode) pulled.set(key(x), { ...x, mid: t.mid });
+    }
+    if (j.requiresImmediateRenegotiation && j.sessionDescription) {
+      await pc.setRemoteDescription(j.sessionDescription);
+      const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
+      await sfu('renegotiate', { sessionId: sid, sessionDescription: { type: 'answer', sdp: ans.sdp } });
+    }
+  }
+  async function unpullNow(keys) {
+    const mids = [];
+    for (const k of keys) {
+      const p = pulled.get(k); if (!p) continue;
+      const tr = pc?.getTransceivers().find(t => t.mid === p.mid);
+      if (tr) tr.direction = 'inactive';
+      if (p.audio) { p.audio.srcObject = null; }
+      ui.level?.(p.pid === 'teacher' ? 'teacher' : p.pid, 0);
+      if (p.mid != null) mids.push(p.mid);
+      pulled.delete(k);
+    }
+    if (!mids.length || !pc) return;
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    const j = await sfu('close', { sessionId: sid, sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: mids.map(mid => ({ mid })) });
+    if (j.sessionDescription) await pc.setRemoteDescription(j.sessionDescription);
+  }
+  // Les voix à écouter : le professeur et les intervenants (sauf soi-même).
+  function wanted() {
+    if (!live) return [];
+    const w = [];
+    if (live.teacher?.s && !isT) w.push({ ...live.teacher, pid: 'teacher' });
+    for (const sp of live.speakers) if (sp.id !== id && sp.s && sp.tr) w.push({ s: sp.s, tr: sp.tr, name: sp.name, pid: sp.id });
+    return w;
+  }
+  async function syncNow() {
+    const w = wanted(), wk = new Set(w.map(key));
+    const gone = [...pulled.keys()].filter(k => !wk.has(k));
+    if (gone.length) await unpullNow(gone);
+    const add = w.filter(x => !pulled.has(key(x)));
+    if (add.length) await pullNow(add);
+    emit();
+  }
+  const sync = () => q(syncNow);
+
+  // ----- Professeur -----
+  const pubLive = () => { if (!isT || closed) return; live.n = [...audience.values()].filter(a => Date.now() - a.seen < 45000).length; send({ t: 'live', live }); emitStage(); };
+  function give(sid2) {
+    if (!isT) return false;
+    if (live.speakers.some(s => s.id === sid2)) return true;
+    if (live.speakers.length >= MAX_SPEAKERS) { ui.toast?.(`${MAX_SPEAKERS} personnes ont déjà la parole : retirez-la à quelqu'un d'abord.`); return false; }
+    const a = audience.get(sid2) || hands.get(sid2) || {};
+    live.speakers.push({ id: sid2, name: a.name || 'Élève', s: null, tr: null });
+    hands.delete(sid2);
+    sendTo(sid2, { t: 'speak', on: true });
+    pubLive(); return true;
+  }
+  function take(sid2) {
+    if (!isT) return;
+    live.speakers = live.speakers.filter(s => s.id !== sid2);
+    sendTo(sid2, { t: 'speak', on: false });
+    pubLive(); sync();
+  }
+  // ----- Élève -----
+  let tkey = null;
+  function announce(r) { if (!isT && tkey && r) sendTo(tkey, { t: 'pub', s: r.s, tr: r.tr }); }
+  const hello = () => { if (!isT && tkey) sendTo(tkey, { t: 'hi', name: me.name, hand: myHand }); };
+
+  // ----- Messages -----
+  async function handleOne(m) {
+    if (closed || !m || m.from === id || (m.to && m.to !== id)) return;
+    if (isT) {
+      const a = audience.get(m.from) || { name: m.name || 'Élève' };
+      if (m.name) a.name = m.name; a.seen = Date.now(); audience.set(m.from, a);
+      if (m.t === 'hi') { if (Date.now() - (a.sent || 0) > 3000) { a.sent = Date.now(); sendTo(m.from, { t: 'live', live }); } if (m.hand) hands.set(m.from, { name: a.name, at: hands.get(m.from)?.at || Date.now() }); else if (m.hand === false) hands.delete(m.from); emitStage(); }
+      else if (m.t === 'hand') { if (m.up) hands.set(m.from, { name: a.name, at: Date.now() }); else hands.delete(m.from); emitStage(); }
+      else if (m.t === 'pub') { const sp = live.speakers.find(s => s.id === m.from); if (sp) { sp.s = m.s; sp.tr = m.tr; pubLive(); sync(); } }
+      else if (m.t === 'unpub') { if (live.speakers.some(s => s.id === m.from)) { live.speakers = live.speakers.filter(s => s.id !== m.from); pubLive(); sync(); } }
+      else if (m.t === 'bye') { audience.delete(m.from); hands.delete(m.from); if (live.speakers.some(s => s.id === m.from)) { live.speakers = live.speakers.filter(s => s.id !== m.from); pubLive(); sync(); } else emitStage(); }
+      return;
+    }
+    if (m.t === 'live') {
+      const first = !tkey;
+      live = m.live; tkey = live.tkey; lastLive = Date.now();
+      if (first) hello();
+      const me2 = live.speakers.find(s => s.id === id);
+      // La scène dit que je parle mais je ne publie pas (page rechargée…) : je le signale.
+      if (!me2 && speaking) { speaking = false; wantSpeak = false; q(unpublishNow); ui.toast?.('Le professeur vous a rendu la place d\'auditeur.'); }
+      if (me2 && !me2.s && pubTr && !wantSpeak) announce({ s: sid, tr: pubName });
+      sync(); emitStage();
+      return;
+    }
+    if (m.t === 'speak') {
+      if (m.on) {
+        if (speaking || wantSpeak) return;
+        wantSpeak = true; myHand = false;
+        q(async () => {
+          try { const r = await publishNow(); speaking = true; announce(r); ui.toast?.('🎙 Vous avez la parole : toute la salle vous entend.', 'good'); }
+          catch (e) { wantSpeak = false; ui.micError?.(e.name === 'NotAllowedError' ? 'refused' : 'missing'); sendTo(tkey, { t: 'unpub' }); }
+          emit(); emitStage();
+        });
+      } else if (speaking || wantSpeak) {
+        speaking = false; wantSpeak = false;
+        q(unpublishNow); ui.toast?.('Vous écoutez à nouveau.'); emit(); emitStage();
+      }
+    }
+  }
+  let chain = Promise.resolve();
+  const handle = m => { chain = chain.then(() => handleOne(m)).catch(e => console.warn(e)); return chain; };
+
+  // ----- Interface -----
+  function emit() {
+    const ok = state === 'ok';
+    const peers = isT
+      ? [{ id: 'salle', name: `Salle (${live.n})`, role: 'student', state: ok ? (live.n ? 'ok' : 'connexion') : state }]
+      : [{ id: 'teacher', name: live?.name || 'Professeur', role: 'teacher', state: ok && pulled.size ? 'ok' : live ? state : 'connexion' }];
+    ui.update({ peers, muted: isT || speaking ? muted : true, mic: !!stream, micError: ui._micError || null, stage: true });
+  }
+  function emitStage() {
+    if (isT) {
+      const now = Date.now();
+      ui.stage?.({ isTeacher: true, n: [...audience.values()].filter(a => now - a.seen < 45000).length, cap: live.cap, max: MAX_SPEAKERS,
+        speakers: live.speakers.map(s => ({ id: s.id, name: s.name, ready: !!s.s })),
+        hands: [...hands.entries()].sort((a, b) => a[1].at - b[1].at).map(([hid, h]) => ({ id: hid, name: h.name })),
+        audience: [...audience.entries()].filter(([, a]) => now - a.seen < 45000).map(([aid, a]) => ({ id: aid, name: a.name, speaking: live.speakers.some(s => s.id === aid), hand: hands.has(aid) })) });
+    } else {
+      ui.stage?.({ isTeacher: false, n: live?.n || 0, speaking, waiting: wantSpeak && !speaking, hand: myHand, connected: !!tkey,
+        speakers: (live?.speakers || []).map(s => ({ id: s.id, name: s.id === id ? 'Vous' : s.name })) });
+    }
+  }
+  function meter(s, who) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const src = actx.createMediaStreamSource(s), an = actx.createAnalyser(); an.fftSize = 512; src.connect(an);
+      const buf = new Uint8Array(an.fftSize); let last = 0;
+      const loop = t => {
+        if (closed || !s.active) return;
+        if (t - last > 90) { last = t; an.getByteTimeDomainData(buf); let mx = 0; for (const v of buf) mx = Math.max(mx, Math.abs(v - 128)); ui.level?.(who, who === 'me' && muted ? 0 : mx / 128); }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    } catch (e) { /* pas d'indicateur de voix */ }
+  }
+  function resumeAll() { for (const p of pulled.values()) { const a = p.audio; if (a?.srcObject && (a.paused || a.muted)) { a.muted = false; a.play().catch(() => {}); } } try { actx?.resume(); } catch (e) { /* */ } }
+
+  // ----- Démarrage -----
+  (async () => {
+    await listening;
+    if (isT) {
+      q(async () => { await ensurePc(); const r = await publishNow(); live.teacher = { s: r.s, tr: r.tr, name: me.name }; pubLive(); });
+    } else {
+      q(ensurePc);
+    }
+    emit(); emitStage();
+  })().catch(e => { console.warn(e); ui._micError = 'missing'; emit(); });
+
+  const beat = setInterval(() => {
+    if (closed) return;
+    const now = Date.now();
+    resumeAll();
+    if (isT) {
+      // Intervenant disparu (page fermée, réseau perdu) : sa place est libérée.
+      const gone = live.speakers.filter(s => { const a = audience.get(s.id); return !a || now - a.seen > 30000; });
+      if (gone.length) { live.speakers = live.speakers.filter(s => !gone.includes(s)); sync(); }
+      for (const [hid] of hands) if (!audience.get(hid) || now - audience.get(hid).seen > 45000) hands.delete(hid);
+      pubLive();
+    } else {
+      if (tkey && now - (beat.hiAt || 0) > 15000) { beat.hiAt = now; hello(); }
+      if (tkey && now - lastLive > 20000) { state = 'coupe'; emit(); }
+    }
+  }, 4000);
+  const bye = () => { if (isT) send({ t: 'live', live: { ...live, ended: true } }); else if (tkey) sendTo(tkey, { t: 'bye' }); };
+  window.addEventListener('pagehide', bye);
+  const netBack = () => { if (!closed && pc && pc.connectionState !== 'connected') rebuild(); };
+  window.addEventListener('online', netBack);
+  const unlock = () => resumeAll();
+  document.addEventListener('pointerdown', unlock, { passive: true });
+
+  return {
+    stage: true,
+    handle,
+    join() { hello(); },
+    startMic() { return isT || speaking ? micStream() : null; },
+    setMuted(v) { muted = v; stream?.getAudioTracks().forEach(t => { t.enabled = !v; }); emit(); },
+    get muted() { return muted; },
+    repair() { resumeAll(); rebuild(); },
+    resumeAll,
+    async startCam() { ui.toast?.('La vidéo n\'est pas disponible dans les cours publics : seule la voix est diffusée.'); return false; },
+    stopCam() {},
+    get cam() { return false; },
+    reconnected() { if (isT) pubLive(); else hello(); netBack(); },
+    // Main levée (élève) ; donner / retirer la parole (professeur).
+    raiseHand(up) { if (isT || !tkey) return; myHand = !!up; sendTo(tkey, { t: 'hand', up: myHand }); emitStage(); },
+    give, take,
+    leaveStage() { if (!isT && (speaking || wantSpeak)) { speaking = false; wantSpeak = false; q(unpublishNow); if (tkey) sendTo(tkey, { t: 'unpub' }); emit(); emitStage(); } },
+    async stats() {
+      const out = { state, pulled: [...pulled.values()].map(p => ({ pid: p.pid, name: p.name, playing: !!p.audio?.srcObject })), publishing: !!pubTr, speaking, n: live?.n || 0, inB: 0 };
+      try { (await pc?.getStats())?.forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') out.inB += r.bytesReceived || 0; }); } catch (e) { /* */ }
+      return out;
+    },
+    close() {
+      if (closed) return;
+      bye(); closed = true; clearInterval(beat);
+      window.removeEventListener('pagehide', bye); window.removeEventListener('online', netBack); document.removeEventListener('pointerdown', unlock);
+      for (const p of pulled.values()) if (p.audio) p.audio.srcObject = null;
+      try { pc?.close(); } catch (e) { /* */ }
+      stream?.getTracks().forEach(t => t.stop()); stream = null;
+      try { actx?.close(); } catch (e) { /* */ }
+    }
+  };
+}

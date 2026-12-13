@@ -385,3 +385,12 @@ Le professeur a baissé votre main.|The teacher lowered your hand.
 Baisser sa main|Lower their hand
 il y a {} s|{} s ago
 il y a {} min|{} min ago
+🎙 Le professeur vous donne la parole.|🎙 The teacher is giving you the floor.
+🎙 Prendre la parole|🎙 Take the floor
+Plus tard|Later
+🎙 Le professeur vous donne la parole : touchez « Prendre la parole ».|🎙 The teacher is giving you the floor: tap “Take the floor”.
+🎙 Touchez « Prendre la parole » pour ouvrir votre micro.|🎙 Tap “Take the floor” to open your microphone.
+🎙 Votre micro est bloqué : autorisez-le pour pouvoir parler quand le professeur vous donnera la parole.|🎙 Your microphone is blocked: allow it so you can speak when the teacher gives you the floor.
+{} préfère continuer à écouter.|{} prefers to keep listening.
+{} n'a pas pris la parole : sa place est libérée.|{} didn't take the floor: their spot is free again.
+Vous écoutez à nouveau.|You're listening again.

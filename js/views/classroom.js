@@ -98,14 +98,19 @@ export default async function classroom(el, ctx, params) {
     toast: (m, k) => toast(m, k),
     micError(kind) { callUI._micError = kind; },
     // Cours en direct : panneau de la scène (qui a la parole, mains levées, salle)
-    stage(info) { S.stageSpeaking = !!info.speaking; S.stageHand = !!info.hand; drawStage(info); },
+    stage(info) { S.stageSpeaking = !!info.speaking; S.stageHand = !!info.hand; S.stageInvited = !!info.invited; drawStage(info); },
     full: () => toast('La classe est complète (8 personnes au plus dans l\'appel).', 'bad'),
     update({ peers, muted, mic, micError, stage: isStage }) {
       const btn = $('#mic', el); if (!btn) return;
-      if (isStage && !isTeacher && !S.stageSpeaking) {
+      if (isStage && !isTeacher && S.stageInvited) {
+        btn.textContent = '🎙 Prendre la parole'; btn.className = 'btn pulse'; btn.disabled = false;
+        const dm1 = $('#dkmic', el); if (dm1) { dm1.textContent = '🎙'; dm1.classList.remove('off'); dm1.classList.add('pulse'); dm1.disabled = false; dm1.title = btn.textContent; }
+      } else if (isStage && !isTeacher && !S.stageSpeaking) {
+        $('#dkmic', el)?.classList.remove('pulse');
         btn.textContent = S.stageHand ? '✋ Main levée · toucher pour baisser' : '✋ Lever la main pour parler'; btn.className = 'btn ' + (S.stageHand ? '' : 'ghost'); btn.disabled = false;
         const dm0 = $('#dkmic', el); if (dm0) { dm0.textContent = '✋'; dm0.classList.toggle('off', !S.stageHand); dm0.disabled = false; dm0.title = btn.textContent; }
       } else {
+        $('#dkmic', el)?.classList.remove('pulse');
         btn.textContent = micError ? '🎙 Activer le micro' : S.autoMuted ? '🎧 Écoute en cours' : muted && S.cutByTeacher ? '🔇 Coupé par l\'enseignant · toucher pour rouvrir' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
       btn.className = 'btn ' + (micError || muted ? 'ghost' : '');
       btn.disabled = !micError && !!S.autoMuted;
@@ -175,6 +180,7 @@ export default async function classroom(el, ctx, params) {
     const others = info.speakers.filter(x => x.name !== 'Vous').map(x => esc(x.name));
     return `<div class="stg">${head}
       ${info.speaking ? '<p class="stg-me">🎙 Vous avez la parole : toute la salle vous entend.</p><button class="btn ghost sm" type="button" data-leave>Rendre la parole</button>'
+        : info.invited ? '<div class="stg-inv"><p><b>🎙 Le professeur vous donne la parole.</b></p><div class="row" style="gap:8px"><button class="btn" type="button" data-accept>🎙 Prendre la parole</button><button class="btn ghost sm" type="button" data-decline>Plus tard</button></div></div>'
         : info.waiting ? '<p class="small">🎙 Ouverture de votre micro…</p>'
         : info.hand ? `<p class="small">${info.handSeen ? `✋ Le professeur voit votre main${info.handPos > 0 ? ` (n° ${info.handPos} dans l'ordre)` : ''} : il peut vous donner la parole.` : '✋ Main levée… envoi au professeur.'} <button class="linkish" type="button" data-unhand>Baisser la main</button></p>`
         : `<p class="small mut" style="margin:6px 0">${info.connected ? `Vous écoutez le professeur${others.length ? ', avec ' + others.join(', ') : ''}. Levez la main pour demander la parole.` : 'Connexion au direct…'}</p>`}</div>`;
@@ -203,6 +209,8 @@ export default async function classroom(el, ctx, params) {
     const g = e.target.closest('[data-give]'); if (g && call?.give) { call.give(g.dataset.give); return true; }
     const t = e.target.closest('[data-take]'); if (t && call?.take) { call.take(t.dataset.take); return true; }
     const lo = e.target.closest('[data-lower]'); if (lo && call?.lower) { call.lower(lo.dataset.lower); return true; }
+    if (e.target.closest('[data-accept]') && call?.accept) { call.accept(); return true; }
+    if (e.target.closest('[data-decline]') && call?.decline) { call.decline(); return true; }
     if (e.target.closest('[data-leave]') && call?.leaveStage) { call.leaveStage(); return true; }
     if (e.target.closest('[data-unhand]') && call?.raiseHand) { S.stageHand = false; call.raiseHand(false); return true; }
   };
@@ -767,6 +775,7 @@ export default async function classroom(el, ctx, params) {
   $('#mic', el).onclick = async () => {
     if (!call) return toast('L\'appel audio n\'est pas disponible sur ce navigateur.', 'bad');
     // Cours en direct : un auditeur lève la main au lieu d'ouvrir son micro.
+    if (call.stage && !isTeacher && S.stageInvited) { call.accept(); return; }
     if (call.stage && !isTeacher && !S.stageSpeaking) { S.stageHand = !S.stageHand; call.raiseHand(S.stageHand); toast(S.stageHand ? '✋ Main levée : le professeur peut vous donner la parole.' : 'Main baissée.'); return; }
     if (callUI._micError) { await call.startMic(); return; }   // nouvel essai après un refus
     call.setMuted(!call.muted);

@@ -988,3 +988,7 @@ body.in-class #app { padding-bottom: 72px }
 .stg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line, #0001) }
 .stg-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .stg-me { margin: 4px 0; font-weight: 600 }
+.stg-inv { margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: var(--acc-soft, #e8f5ee); border: 1px solid var(--acc, #0e4d3c) }
+.stg-inv p { margin: 0 0 8px }
+.pulse { animation: stgPulse 1.2s ease-in-out infinite }
+@keyframes stgPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(14, 77, 60, .45) } 50% { box-shadow: 0 0 0 8px rgba(14, 77, 60, 0) } }

@@ -18,7 +18,7 @@ export default async function auth(el, ctx, params, name) {
   // Phase de conception : uniquement le choix de l'espace, sans formulaire.
   if (ctx.CONFIG.DESIGN_MODE) {
     el.innerHTML = `<div class="auth" style="margin-top:12px;max-width:620px">
-      <img class="brand-logo" src="assets/alkabirou-logo.png" alt="Alkabirou : apprendre, réciter, mémoriser. Le Coran, à la portée de tous." width="900" height="641">
+      <img class="brand-logo" src="assets/alkabirou-logo.png" alt="Alkabirou : apprendre, réciter, mémoriser. Le Coran, à la portée de tous." width="480" height="480">
       <h2 style="text-align:center">Choisissez votre espace</h2>
       <p class="mut" style="text-align:center">Accès libre pendant la conception, sans mot de passe. Les données sont des exemples, gardées dans ce navigateur.</p>
       <div class="role-pick">

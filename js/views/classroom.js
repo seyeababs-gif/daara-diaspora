@@ -169,9 +169,11 @@ export default async function classroom(el, ctx, params) {
         <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span>
           <span class="chip line who"><i class="dot t"></i>Enseignant <i class="dot p"></i>Élève</span>
           ${isTeacher ? '<div class="seg" id="modes" role="group" aria-label="Soulignage"><button type="button" data-mode="ayah">Verset</button><button type="button" data-mode="word">Mot</button><button type="button" data-mode="letter">Lettre</button></div>' : ''}</div>
-        <div class="path-pick">${isTeacher
-          ? `<label for="cpath">Parcours enseigné</label><select id="cpath">${['tout', ...GOALS.map(g => g.id)].map(id => `<option value="${id}" ${id === path ? 'selected' : ''}>${esc(pathName(id))}</option>`).join('')}</select>`
-          : `<span class="chip line">Parcours : <b id="ppath">${esc(pathName(path))}</b></span>`}</div>
+        ${isTeacher
+          ? `<div class="tnav" id="tnav"><button class="btn ghost tn-arrow" id="lesprev" aria-label="Précédent">‹</button>
+              <button class="tn-main" id="tnpick" type="button"><small id="tnk"></small><b id="tnt"></b><span class="tn-chg">Changer ▾</span></button>
+              <button class="btn ghost tn-arrow" id="lesnext" aria-label="Suivant">›</button></div>`
+          : `<div class="path-pick"><span class="chip line">Parcours : <b id="ppath">${esc(pathName(path))}</b></span></div>`}
         <div class="board-top">
           <select id="sur" aria-label="${isAkh ? 'Chapitre' : 'Sourate'}">${isAkh ? AKH_CHAPTERS.map(c => `<option value="${c.n}">${c.n ? c.n + '. ' : ''}${esc(c.title)}</option>`).join('') : surOptions(path)}</select>
           <div class="row">
@@ -180,9 +182,6 @@ export default async function classroom(el, ctx, params) {
           </div>
         </div>
         ${isTeacher ? '' : '<div class="lead-band" id="leadband" hidden>L\'enseignant guide votre écran : il vous montre où lire.</div><div class="sync-wait" id="syncw"><div class="spinner"></div><b>Synchronisation avec l\'enseignant…</b><span class="small">Votre écran va suivre le sien automatiquement.</span></div>'}
-        ${isTeacher ? `<div class="les-bar" id="lesbar" hidden><select id="lessel" aria-label="Leçon"></select>
-          <button class="btn ghost sm" id="lesprev" aria-label="Carte précédente">‹</button><span class="small mut" id="lespos"></span><button class="btn ghost sm" id="lesnext" aria-label="Carte suivante">›</button>
-          <button class="btn ghost sm" id="lestoc">☰ Sommaire</button><button class="btn ghost sm" id="lesclose">Texte du Coran</button></div>` : ''}
         <div class="les-card" id="lescard" hidden></div>
         <div class="basmala ar" id="basm"></div>
         <div class="mushaf ar" id="mushaf" aria-live="polite"></div>
@@ -270,6 +269,7 @@ export default async function classroom(el, ctx, params) {
     loadToure(S.surah).then(() => recNote());
     recNote();
     $sur.value = S.surah;
+    try { drawLesBar(); } catch (e) { /* barre pas encore prête au tout premier chargement */ }
     $('#mushaf', el).innerHTML = '<div class="spinner"></div>';
     if (isAkh) {
       const c = akhChapter(S.surah);
@@ -368,16 +368,72 @@ export default async function classroom(el, ctx, params) {
   // l'élève voit la même carte. Les mots d'exemple se font entendre chez les deux.
   const lesAudio = new Audio(), playW = wordPlayer(lesAudio);
   const lessonsOf = pid => COURSES[pid]?.lessons || [];
+  // La barre de l'enseignant dit en une ligne CE QUE VOIT L'ÉLÈVE ; ‹ › avancent (de carte en carte, puis de leçon en leçon),
+  // « Changer » ouvre un seul panneau : parcours, leçons du parcours, ou texte du Coran.
+  const curLesson = () => S.lesson && S.lesson.id !== '_toc' ? lessonsOf(path).find(l => l.id === S.lesson.id) : null;
   function drawLesBar() {
-    const bar = $('#lesbar', el); if (!bar) return;
-    const list = lessonsOf(path); bar.hidden = !list.length;
-    if (!list.length) return;
-    const sel = $('#lessel', el);
-    sel.innerHTML = `<option value="">Choisir une leçon du parcours (${list.length})</option>` + list.map(l => `<option value="${l.id}" ${S.lesson?.id === l.id ? 'selected' : ''}>${esc(l.unit.replace(/^\d+ · /, ''))} · ${esc(l.title)}</option>`).join('');
+    if (!isTeacher) return;
+    const L = curLesson(), k = $('#tnk', el), t = $('#tnt', el); if (!k) return;
+    if (L) {
+      const list = lessonsOf(path), i = list.indexOf(L), n = (L.cards || []).length;
+      k.textContent = `${pathName(path)} · leçon ${i + 1} sur ${list.length}`;
+      t.textContent = `${L.title}${n ? ` — carte ${Math.min((S.lesson.c || 0) + 1, n)}/${n}` : ''}`;
+    } else {
+      k.textContent = pathName(path);
+      t.textContent = isAkh ? `Al-Akhdari` : `📖 ${surah(S.surah)?.name || 'Texte du Coran'}`;
+    }
+    $('#lesprev', el).hidden = $('#lesnext', el).hidden = !L;
+  }
+  function step(d) {
+    const L = curLesson(); if (!L) return; autoLesson = false;
+    const list = lessonsOf(path), i = list.indexOf(L), n = (L.cards || []).length, c = S.lesson.c || 0;
+    if (d > 0 && c < n - 1) S.lesson = { id: L.id, c: c + 1 };
+    else if (d < 0 && c > 0) S.lesson = { id: L.id, c: c - 1 };
+    else if (d > 0 && list[i + 1]) { S.lesson = { id: list[i + 1].id, c: 0 }; toast(`Leçon suivante : ${list[i + 1].title}`); }
+    else if (d < 0 && list[i - 1]) S.lesson = { id: list[i - 1].id, c: Math.max(0, (list[i - 1].cards || []).length - 1) };
+    else return;
+    drawLesBar(); drawLesson(); share();
+  }
+  async function openPicker() {
+    const body = () => {
+      const list = lessonsOf(path), units = [...new Set(list.map(l => l.unit))], nx = nextLesson(path, pupilDone), cur = curLesson();
+      return `<div class="pk-paths" role="group" aria-label="Parcours">${['tout', ...GOALS.map(g => g.id)].map(id => `<button type="button" class="pk-pill ${id === path ? 'on' : ''}" data-p="${id}" ${id === path ? 'aria-pressed="true"' : ''}>${esc(id === 'tout' ? 'Libre' : (GOALS.find(g => g.id === id)?.short || pathName(id)))}</button>`).join('')}</div>
+        ${path === 'akhdari' ? '' : `<button type="button" class="pk-item pk-quran ${cur ? '' : 'on'}" data-open="_quran"><b>📖 Texte du Coran</b><span class="small mut">Montrer une sourate et suivre la lecture verset par verset</span></button>`}
+        ${units.map(u => `<h4 class="pk-unit">${esc(u)}</h4>${list.filter(l => l.unit === u).map(l => {
+          const ok = isPassed(l.id, pupilDone), nxt = nx && nx.id === l.id;
+          return `<button type="button" class="pk-item ${cur === l ? 'on' : ''}" data-open="${l.id}">${ok ? '<span class="pk-ok">✓</span>' : ''}<b>${esc(l.title)}</b>${nxt ? '<em class="pk-next">prochaine</em>' : ''}</button>`;
+        }).join('')}`).join('')}
+        ${units.length ? '<p class="small mut" style="margin-top:10px">✓ = déjà réussie par l\'élève. L\'élève voit tout de suite ce que vous ouvrez.</p>' : ''}`;
+    };
+    await modal({
+      title: 'Que montrer à l\'élève ?', body: `<div class="pk" id="pk">${body()}</div>`, actions: [{ label: 'Fermer', value: null, ghost: true }],
+      onMount: (ov, close) => {
+        ov.querySelector('.dialog').classList.add('pk-dlg');
+        ov.querySelector('#pk').addEventListener('click', e => {
+          const p = e.target.closest('[data-p]');
+          if (p && p.dataset.p !== path) {
+            chan.send({ t: Date.now(), state: { path: p.dataset.p, surah: S.surah, cur: S.cur, lead: S.lead } });
+            if (applyPath(p.dataset.p)) return close(null);
+            share(); toast(`Parcours : ${pathName(p.dataset.p)}.`, 'good');
+            ov.querySelector('#pk').innerHTML = body(); return;
+          }
+          const o = e.target.closest('[data-open]'); if (!o) return;
+          autoLesson = false;
+          S.lesson = o.dataset.open === '_quran' ? null : { id: o.dataset.open, c: 0 };
+          drawLesBar(); drawLesson(); share(); close(null);
+        });
+        ov.querySelector('.pk-item.on')?.scrollIntoView({ block: 'center' });
+      }
+    });
   }
   // Leçons déjà réussies par l'élève (pour le sommaire et pour ouvrir directement la bonne leçon)
   let pupilDone = {};
-  api.lessons(b.child_id).then(d => { pupilDone = d || {}; if (S.lesson?.id === '_toc') drawLesson(); }).catch(() => {});
+  let autoLesson = true;   // la leçon ouverte d'office (avant que l'enseignant choisisse) suit la progression de l'élève
+  api.lessons(b.child_id).then(d => {
+    pupilDone = d || {};
+    if (isTeacher && autoLesson && curLesson() && (S.lesson.c || 0) === 0) { const f = firstLesson(path); if (f && f !== S.lesson.id) { S.lesson = { id: f, c: 0 }; drawLesson(); share(); } }
+    else if (S.lesson?.id === '_toc') drawLesson();
+  }).catch(() => {});
   const firstLesson = pid => (nextLesson(pid, pupilDone) || lessonsOf(pid)[0])?.id;
   function drawToc(box) {
     const list = lessonsOf(path), units = [...new Set(list.map(l => l.unit))], nx = nextLesson(path, pupilDone);
@@ -391,18 +447,16 @@ export default async function classroom(el, ctx, params) {
   function drawLesson() {
     const box = $('#lescard', el); if (!box) return;
     $('#board', el)?.classList.toggle('les-on', !!S.lesson);
-    if (S.lesson?.id === '_toc') { box.hidden = false; const pos = $('#lespos', el); if (pos) pos.textContent = ''; const sel = $('#lessel', el); if (sel) sel.value = ''; drawToc(box); return; }
+    drawLesBar();
+    if (S.lesson?.id === '_toc') { box.hidden = false; drawToc(box); return; }
     const L = S.lesson && lessonsOf(path).find(l => l.id === S.lesson.id) || (S.lesson && COURSES.lecture.lessons.concat(COURSES.tajwid.lessons).find(l => l.id === S.lesson.id));
-    const pos = $('#lespos', el), close = $('#lesclose', el);
-    if (!L) { box.hidden = true; if (pos) pos.textContent = ''; if (close) close.hidden = true; return; }
-    if (close) close.hidden = false;
+    if (!L) { box.hidden = true; return; }
     const cards = L.cards || [], c = Math.max(0, Math.min(cards.length, S.lesson.c || 0));
     const k = cards[c];
-    if (pos) pos.textContent = k ? `Carte ${c + 1} / ${cards.length}` : 'Lecture';
     box.hidden = false;
     const prevScroll = box.querySelector('.lgrid')?.scrollTop || 0;
     box.innerHTML = `<div class="les-head"><span class="small mut">${esc(L.unit)}</span><b>${esc(L.title)}</b></div>` + (k
-      ? `${k.big ? `<div class="les-glyph ar">${k.big}</div>` : ''}<h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>${k.grid ? gridHTML(k.grid, { on: S.lesson.cell ?? -1, tall: k.grid.rows.length > 8 })  : ''}
+      ? `${k.big ? `<div class="les-glyph ar">${k.big}</div>` : ''}<h3>${esc(k.title)}</h3><p>${esc(k.text || '')}</p>${k.drill ? `<div class="dr-grid" dir="rtl">${k.drill.map((w, j) => `<${isTeacher ? 'button type="button"' : 'div'} class="dr-w${S.lesson.dw === j ? ' on seen' : ''}" data-lw="d${j}"><span class="ar">${w.ar}</span><small class="dr-tr" dir="ltr">${esc(w.tr)}</small></${isTeacher ? 'button' : 'div'}>`).join('')}</div>` : ''}${k.grid ? gridHTML(k.grid, { on: S.lesson.cell ?? -1, tall: k.grid.rows.length > 8 })  : ''}
         <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
           ${k.nameW ? `<button class="btn soft sm" data-lw="nw">🔊 ${k.steps ? '1. ' : ''}${esc(k.sayLabel)} · ${k.nameW.ar}</button>` : k.sayLabel ? `<span class="chip line">${k.steps ? '1. ' : ''}${esc(k.sayLabel)}</span>` : ''}
           ${k.speakLabel ? `<span class="chip line">${k.steps ? '2. ' : ''}${esc(k.speakLabel.replace(/^Écouter /, 'Se lit '))}</span>` : ''}
@@ -431,6 +485,8 @@ export default async function classroom(el, ctx, params) {
     else if (key === 'nw' && k.nameW) playW(k.nameW).then(ok => ok || done());
     else if (key === 'ex' && k.ex) { lesAudio.src = verseAudio(k.ex[0], k.ex[1]); lesAudio.play().catch(done); }
     else if (key[0] === 'p' && k.pair?.[+key.slice(1)]) playW(k.pair[+key.slice(1)]).then(ok => ok || done());
+    else if (key[0] === 'd' && k.drill?.[+key.slice(1)]) playW(k.drill[+key.slice(1)]).then(ok => ok || done());
+    else done();
   }
 
   // ---------- Parcours enseigné ----------
@@ -610,22 +666,19 @@ export default async function classroom(el, ctx, params) {
     call.setMuted(!call.muted);
     if (!call.muted) S.cutByTeacher = false;
   };
-  $('#lessel', el)?.addEventListener('change', e => { S.lesson = e.target.value ? { id: e.target.value, c: 0 } : null; drawLesson(); share(); });
-  $('#lesprev', el)?.addEventListener('click', () => { if (!S.lesson) return; S.lesson = { ...S.lesson, c: Math.max(0, S.lesson.c - 1), cell: null }; drawLesson(); share(); });
-  $('#lesnext', el)?.addEventListener('click', () => {
-    if (!S.lesson) return;
-    const L = lessonsOf(path).find(l => l.id === S.lesson.id), n = (L?.cards || []).length;
-    S.lesson = { ...S.lesson, c: Math.min(Math.max(0, n - 1), S.lesson.c + 1), cell: null }; drawLesson(); share();
-  });
-  $('#lesclose', el)?.addEventListener('click', () => { S.lesson = null; drawLesBar(); drawLesson(); share(); });
-  $('#lestoc', el)?.addEventListener('click', () => { S.lesson = { id: '_toc', c: 0 }; drawLesson(); share(); });
+  $('#lesprev', el)?.addEventListener('click', () => step(-1));
+  $('#lesnext', el)?.addEventListener('click', () => step(1));
+  $('#tnpick', el)?.addEventListener('click', openPicker);
   $('#lescard', el).addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o && isTeacher) { S.lesson = { id: o.dataset.open, c: 0 }; drawLesBar(); drawLesson(); share(); return; }
     // l'enseignant touche une case du tableau : elle s'allume chez l'élève
     const gc = e.target.closest('[data-gi]'); if (gc && isTeacher) { S.lesson = { ...S.lesson, cell: +gc.dataset.gi }; drawLesson(); share(); return; }
     const cs = e.target.closest('[data-cs]'); if (cs) { lessonSound('cs-' + cs.dataset.cs, isTeacher); return; }
     if (e.target.closest('[data-lgx]')) { if (isTeacher) { S.lesson = { ...S.lesson, cell: null }; drawLesson(); share(); } else $('#lescard .lg-pop', el)?.setAttribute('hidden', ''); return; }
-    const b2 = e.target.closest('[data-lw]'); if (b2) return lessonSound(b2.dataset.lw, isTeacher);
+    const b2 = e.target.closest('[data-lw]');
+    if (b2 && b2.dataset.lw[0] === 'd' && !isTeacher) return;   // les mots de l'exercice : c'est l'enseignant qui les montre
+    if (b2 && b2.dataset.lw[0] === 'd') { S.lesson = { ...S.lesson, dw: +b2.dataset.lw.slice(1) }; drawLesson(); share(); }
+    if (b2) return lessonSound(b2.dataset.lw, isTeacher);
     if (e.target.closest('#lesread')) {
       const L = lessonsOf(path).find(l => l.id === S.lesson?.id); const n = L?.read?.surahs?.[0]; if (!n) return;
       S.lesson = null; drawLesBar(); drawLesson(); S.surah = n; S.cur = 0; S.word = S.letter = null; const sel = $('#sur', el);
@@ -634,14 +687,9 @@ export default async function classroom(el, ctx, params) {
     }
   });
   el.addEventListener('click', e => { const ch = e.target.closest('[data-ni]'); if (ch) { S.pupil = +ch.dataset.ni; S.noteClosed = null; drawMushaf(false); sharePupil(); el.querySelector(`.ay[data-i="${S.pupil}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
-  if (isTeacher && lessonsOf(path).length && !S.lesson) S.lesson = { id: '_toc', c: 0 };
+  if (isTeacher && lessonsOf(path).length && (!S.lesson || S.lesson.id === '_toc')) S.lesson = { id: firstLesson(path), c: 0 };
   drawLesBar(); drawLesson();
-  $('#cpath', el)?.addEventListener('change', e => {
-    const pid = e.target.value;
-    chan.send({ t: Date.now(), state: { path: pid, surah: S.surah, cur: S.cur, lead: S.lead } });
-    if (!applyPath(pid)) share();
-    toast(`Parcours enseigné : ${pathName(pid)}.`, 'good');
-  });
+
   $('#pmic', el)?.addEventListener('click', e => {
     const on = e.currentTarget.dataset.on === '1';            // « rendre la parole »
     chan.send({ micCtl: { on } }); S.pupilMuted = !on; drawMicCtl();

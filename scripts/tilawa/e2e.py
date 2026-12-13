@@ -31,7 +31,10 @@ with sync_playwright() as p:
     for name, (wav, dur), expect in CASES:
         b = p.chromium.launch(channel='chrome', args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', f'--use-file-for-fake-audio-capture={wav}%noloop', '--autoplay-policy=no-user-gesture-required'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone'])
+        ext = []
+        ctx.route('https://tilawa.dev/**', lambda r: (ext.append(r.request.url), r.abort()))
         pg = ctx.new_page(); errs = []
+        pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:160]))
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(B + '#/connexion'); pg.wait_for_timeout(800)
         pg.click('.role-pick >> [data-demo=student]'); pg.wait_for_timeout(1000)
@@ -43,7 +46,7 @@ with sync_playwright() as p:
         pg.click('#rm-mic'); pg.wait_for_timeout(4000)
         ok = pg.locator('.rw.ok').count(); err = [pg.locator('.rw.err').nth(i).get_attribute('data-k') for i in range(pg.locator('.rw.err').count())]
         lst = [pg.locator('.rm-err').nth(i).inner_text().replace('\n', ' ') for i in range(pg.locator('.rm-err').count())]
-        res.append(f'{name} | attendu : {expect} | statut : {pg.inner_text("#rm-status")} | mots validés {ok}/15 | erreurs : {lst or "aucune"} | chargement {load:.1f} s | erreurs JS : {errs or "aucune"}')
+        res.append(f'{name} | attendu : {expect} | statut : {pg.inner_text("#rm-status")} | mots validés {ok}/15 | erreurs : {lst or "aucune"} | chargement {load:.1f} s | tilawa.dev : {len(ext)} requête(s) | erreurs : {errs or "aucune"}')
         pg.screenshot(path=f'{D}/{name}.png', full_page=True)
         b.close()
 print('\n'.join(res)); open('e2e-results.txt', 'w').write('\n'.join(res))

@@ -11,7 +11,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q playwright
       - name: Site local + test
         run: |
-          python3 -m http.server 8765 >/dev/null 2>&1 &
+          python3 scripts/tilawa/csp_server.py &
           sleep 2
           python3 scripts/tilawa/e2e.py
       - uses: actions/upload-artifact@v4

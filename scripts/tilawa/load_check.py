@@ -4,7 +4,7 @@ B = 'http://localhost:8765/'
 with sync_playwright() as p:
     for name, dev in [('webkit', 'iPhone 13'), ('webkit', 'iPhone 15 Pro'), ('chromium', 'Pixel 7')]:
         b = getattr(p, name).launch()
-        ctx = b.new_context(**p.devices[dev]); pg = ctx.new_page(); cons = []
+        ctx = b.new_context(**p.devices[dev]); ctx.route('https://tilawa.dev/**', lambda r: r.abort()); pg = ctx.new_page(); cons = []
         pg.on('console', lambda m: m.type == 'error' and cons.append(m.text[:300]))
         pg.goto(B + '#/connexion'); pg.wait_for_timeout(1000)
         pg.click('.role-pick >> [data-demo=student]'); pg.wait_for_timeout(1000)

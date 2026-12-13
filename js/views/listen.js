@@ -7,6 +7,7 @@
 import { $, esc, toast } from '../lib/dom.js';
 import { surah, SURAHS } from '../data/surahs.js';
 import { arabicDigits, loadToure, toureFullUrl, toureTiming, saveToureTiming, checkTourePin, BASMALA } from '../data/quran.js';
+import { LANG } from '../lib/i18n.js';
 import { modal } from '../lib/dom.js';
 import { CONFIG } from '../config.js';
 import { keepAwake } from '../lib/awake.js';
@@ -50,7 +51,7 @@ const clean = t => String(t || '').replace(/<sup[^>]*>.*?<\/sup>/g, '').replace(
 const loadText = n => once(`t${n}`, async () => {
   const out = [];
   for (let page = 1; page < 20; page++) {
-    const r = await fetch(`${QC}/verses/by_chapter/${n}?words=true&word_fields=text_uthmani,transliteration&translations=31&per_page=50&page=${page}`);
+    const r = await fetch(`${QC}/verses/by_chapter/${n}?words=true&word_fields=text_uthmani,transliteration&translations=${LANG === 'en' ? 20 : 31}&per_page=50&page=${page}`);
     if (!r.ok) throw new Error('texte');
     const d = await r.json();
     for (const v of d.verses) out.push({

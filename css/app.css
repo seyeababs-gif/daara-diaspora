@@ -955,3 +955,5 @@ body.in-class #app { padding-bottom: 72px }
 .chip .x { border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; padding: 0 0 0 6px; cursor: pointer }
 .oe .seg { margin-top: 4px }
 @media (max-width: 640px) { .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .filters select { width: 100%; min-width: 0 } }
+.share-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line, #0002); background: transparent; cursor: pointer; font-size: 16px; flex: none; display: grid; place-items: center }
+.share-btn:hover { background: #0001 }

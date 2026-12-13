@@ -3,7 +3,7 @@ import { t as tt } from '../lib/i18n.js';
 import { $, $$, esc, toast, modal, confirmBox, empty } from '../lib/dom.js';
 import { SPEC } from './teachers.js';
 import { LEVELS, AUDIENCES, GENDERS, LANGS, DURATIONS, COMMISSION, MAX_GROUP, PRICE_MIN, PRICE_MAX, CANCEL_HOURS,
-  normalize, problems, overlaps, sessionPrice, split, eur, fcfa, toFcfa, isGroup, seats, offerTitle, badges } from '../lib/offers.js';
+  normalize, problems, overlaps, sessionPrice, split, eur, fcfa, toFcfa, isGroup, seats, offerTitle, badges, shareOffer } from '../lib/offers.js';
 
 const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
 const COLORS = ['#0e4d3c', '#c8553d', '#6b4fa0', '#2c6e91', '#8a5a2b', '#b07a00'];
@@ -27,7 +27,8 @@ export default async function teacherProfile(el, ctx) {
       <div class="small mut">${upcomingOf(o.id)} réservation${upcomingOf(o.id) > 1 ? 's' : ''} à venir</div>
       <div class="row" style="gap:8px"><button class="btn soft sm" type="button" data-edit="${o.id}">Modifier</button>
         <button class="btn ghost sm" type="button" data-pause="${o.id}">${o.active ? 'Mettre en pause' : 'Réactiver'}</button>
-        <button class="btn ghost sm" type="button" data-del="${o.id}">Supprimer</button></div>
+        <button class="btn ghost sm" type="button" data-del="${o.id}">Supprimer</button>
+        ${o.active ? `<button class="btn ghost sm" type="button" data-share="${o.id}">🔗 Partager le lien</button>` : ''}</div>
     </div>`;
   const drawOffers = () => {
     $('#offers', el).innerHTML = offers.length ? offers.map(offerCard).join('') : empty('Aucun cours proposé', 'Créez votre premier cours : gratuit ou payant, en tête-à-tête ou en groupe.');
@@ -132,12 +133,13 @@ export default async function teacherProfile(el, ctx) {
       }]
     });
     if (!v) return;
-    try { await api.saveOffer(v); offers = await api.myOffers(); drawOffers(); toast(o0 ? 'Cours mis à jour.' : 'Cours publié : les élèves peuvent le réserver.', 'good'); }
+    try { await api.saveOffer(v); offers = await api.myOffers(); drawOffers(); toast(o0 ? 'Cours mis à jour.' : 'Cours publié : les élèves peuvent le réserver. Partagez son lien avec « 🔗 Partager le lien ».', 'good'); }
     catch (x) { toast(x.message, 'bad'); }
   }
 
   el.addEventListener('click', async e => {
     if (e.target.closest('#new')) return edit(null);
+    const sh = e.target.closest('[data-share]'); if (sh) return shareOffer(offers.find(o => o.id === sh.dataset.share), ctx.me.full_name, toast);
     const ed = e.target.closest('[data-edit]'); if (ed) return edit(offers.find(o => o.id === ed.dataset.edit));
     const pa = e.target.closest('[data-pause]');
     if (pa) { const o = offers.find(x => x.id === pa.dataset.pause); try { await api.saveOffer({ ...o, active: !o.active }); offers = await api.myOffers(); drawOffers(); toast(o.active ? 'Cours en pause : il n\'est plus proposé. Les séances déjà réservées restent prévues.' : 'Cours de nouveau proposé.', 'good'); } catch (x) { toast(x.message, 'bad'); } return; }

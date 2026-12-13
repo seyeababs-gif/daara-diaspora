@@ -82,3 +82,14 @@ export function badges(o) {
   b.push(`<span class="chip line">${o.duration_min} min</span>`);
   return b.join('');
 }
+
+/** Lien public d'un cours : on l'envoie à quelqu'un, il arrive directement sur ce cours et peut le réserver. */
+export const offerUrl = id => location.origin + location.pathname + '#/cours/' + id;
+/** Partage le lien d'un cours (WhatsApp, SMS… sur téléphone ; sinon copie dans le presse-papiers). */
+export async function shareOffer(o, teacherName, toast) {
+  const url = offerUrl(o.id);
+  const text = `${offerTitle(o)} · ${teacherName} · ${o.free ? 'gratuit' : eur(o.price_hour) + ' / h'} — Alkabirou`;
+  if (navigator.share) { try { await navigator.share({ title: offerTitle(o), text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Lien du cours copié : collez-le dans WhatsApp, un SMS ou un e-mail.', 'good'); }
+  catch (e) { window.prompt('Copiez le lien du cours :', url); }
+}

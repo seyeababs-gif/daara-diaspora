@@ -13,6 +13,7 @@ const ROUTES = {
   'inscription': () => import('./views/auth.js'),
   'parent': () => import('./views/parent.js'),
   'enseignants': () => import('./views/teachers.js'),
+  'cours': () => import('./views/teachers.js'),
   'classe': () => import('./views/classroom.js'),
   'progression': () => import('./views/progress.js'),
   'enfant': () => import('./views/kids.js'),
@@ -137,7 +138,7 @@ async function route() {
   }
   if (key === '' && ctx.me) return ctx.go(HOME[ctx.me.role]);
   if (!ctx.me || !['parent', 'student'].includes(ctx.me.role)) setPath(null);
-  renderChrome(key);
+  renderChrome(key === 'cours' ? 'enseignants' : key);
   el.className = 'wrap';
   el.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
   try {

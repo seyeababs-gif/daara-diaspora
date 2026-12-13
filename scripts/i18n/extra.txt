@@ -236,3 +236,14 @@ Jeu|Thu
 Ven|Fri
 Sam|Sat
 Dim|Sun
+Oui. Dans la liste des cours, choisissez « Cours gratuits ». Ils sont donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert à tous.|Yes. In the list of classes, choose “Free classes”. They are given by volunteer teachers, one-to-one or in a small group open to all.
+← Voir tous les cours|← See all classes
+Cours introuvable|Class not found
+Touchez une date pour réserver. Les horaires sont à votre heure.|Tap a date to book. Times are shown in your time zone.
+Ce cours est en pause pour le moment.|This class is paused for now.
+Ce lien ne correspond plus à un cours proposé. Il a peut-être été supprimé.|This link no longer matches a class on offer. It may have been deleted.
+Partager le lien du cours|Share the class link
+🔗 Partager le lien|🔗 Share the link
+Lien du cours copié : collez-le dans WhatsApp, un SMS ou un e-mail.|Class link copied: paste it into WhatsApp, a text or an e-mail.
+Copiez le lien du cours :|Copy the class link:
+Cours publié : les élèves peuvent le réserver. Partagez son lien avec « 🔗 Partager le lien ».|Class published: students can book it. Share its link with “🔗 Share the link”.

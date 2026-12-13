@@ -35,7 +35,7 @@ const FAQ = [
   ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié dans les daaras du Sénégal : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
   ['Quelle langue parlent les enseignants ?', 'Le français et le wolof pour la plupart, certains aussi le pulaar, le diola, l\'anglais ou l\'arabe. Vous filtrez selon votre langue.'],
   ['Et le décalage horaire ?', 'Le Sénégal est à l\'heure GMT toute l\'année : une ou deux heures d\'écart avec l\'Europe. Les créneaux s\'affichent toujours à votre heure.'],
-  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Certains se font en petit groupe ouvert à tous ; pour les cours gratuits en tête-à-tête, un élève peut en avoir 2 à venir à la fois, pour que chacun en profite.'],
+  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Ils sont donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert à tous.'],
   ['Combien coûte un cours payant ?', 'Chaque enseignant fixe son prix à l\'heure ; il s\'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 5 % du prix ; le reste va à l\'enseignant.'],
   ['Puis-je arrêter quand je veux ?', 'Oui, l\'abonnement est sans engagement et se gère depuis votre compte.']
 ];

@@ -80,9 +80,6 @@ begin
     if n >= o.capacity then raise exception 'group full'; end if;
     new.room := 'g' || substr(md5(o.id::text || new.starts_at::text), 1, 17);
     new.focus_surah := null;
-  elsif o.free then
-    if (select count(*) from bookings where child_id = new.child_id and is_free and not is_group and status = 'booked' and starts_at > now()) >= 2 then
-      raise exception 'free limit reached'; end if;
   end if;
   return new;
 end $$;

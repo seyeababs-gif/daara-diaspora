@@ -267,8 +267,6 @@ const demo = {
     const here = D.bookings.filter(b => b.offer_id === o.id && b.starts_at === starts_at && b.status !== 'cancelled');
     if (here.some(b => b.child_id === child_id)) throw new Error('Vous êtes déjà inscrit à cette séance.');
     if (here.length >= seats(o)) throw new Error(isGroup(o) ? 'Cette séance de groupe est complète. Choisissez une autre date.' : 'Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.');
-    if (o.free && !isGroup(o) && D.bookings.filter(b => b.child_id === child_id && b.is_free && !b.is_group && b.status === 'booked' && b.starts_at > Date.now()).length >= CONFIG.MAX_FREE_UPCOMING)
-      throw new Error(`Pour laisser de la place à tout le monde, ${CONFIG.MAX_FREE_UPCOMING} cours gratuits en tête-à-tête à venir maximum par élève.`);
     const pr = split(sessionPrice(o)), group = isGroup(o);
     const b = { id: uid(), teacher_id: o.teacher_id, offer_id: o.id, child_id, parent_id: session, starts_at, subject: o.subject, is_free: o.free, is_group: group, duration_min: o.duration_min,
       price_eur: pr.price, fee_eur: pr.fee, net_eur: pr.net, payment_status: o.free ? 'none' : 'paid', status: 'booked',
@@ -434,7 +432,7 @@ const supa = {
     if (error) {
       const E = { 'group full': 'Cette séance de groupe est complète. Choisissez une autre date.', 'slot not in offer': 'Cet horaire ne fait pas partie du cours.', 'offer not available': 'Ce cours n\'est plus proposé.', 'children only': 'Ce cours est réservé aux enfants.', 'adults only': 'Ce cours est réservé aux adultes.' };
       const k = Object.keys(E).find(k => error.message.includes(k));
-      throw new Error(k ? E[k] : error.code === '23505' ? (/child_once/.test(error.message) ? 'Vous êtes déjà inscrit à cette séance.' : 'Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.') : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits en tête-à-tête à venir maximum par élève.` : fr(error.message));
+      throw new Error(k ? E[k] : error.code === '23505' ? (/child_once/.test(error.message) ? 'Vous êtes déjà inscrit à cette séance.' : 'Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.') : fr(error.message));
     }
     return { ...data, starts_at: ms(data.starts_at) };
   },

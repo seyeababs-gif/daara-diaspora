@@ -4,11 +4,11 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, fLong, DAKAR, TIMEZONES } from '../lib/time.js';
 import { SURAHS, KIDS_PATH } from '../data/surahs.js';
 import { addChildDialog } from './parent.js';
-import { LEVELS, AUDIENCES, GENDERS, CANCEL_HOURS, COMMISSION, nextSessions, isGroup, seats, sessionPrice, split, eur, offerTitle, badges } from '../lib/offers.js';
+import { LEVELS, AUDIENCES, GENDERS, CANCEL_HOURS, COMMISSION, nextSessions, isGroup, seats, sessionPrice, split, eur, offerTitle, badges, shareOffer } from '../lib/offers.js';
 
 export const SPEC = { qaida: 'Qaïda (débutants)', lecture: 'Lecture', tajwid: 'Tajwid', hifz: 'Mémorisation (hifz)' };
 
-export default async function teachers(el, ctx) {
+export default async function teachers(el, ctx, params = [], name = '') {
   const api = ctx.api, me = ctx.me;
   const [list, bookings, taken] = await Promise.all([api.teachers(), me ? api.bookings() : Promise.resolve([]), api.seatsTaken().catch(() => ({}))]);
   const mineAt = new Set(bookings.filter(b => b.status !== 'cancelled').map(b => b.offer_id + '|' + b.starts_at));
@@ -17,8 +17,16 @@ export default async function teachers(el, ctx) {
   const KIDS = ctx.CONFIG.KIDS;
   const f = { level: '', price: '', format: '', lang: '', gender: '', aud: !KIDS || me?.role === 'student' ? 'adultes' : me?.role === 'parent' ? 'enfants' : '' };
   let tz = ctx.tz;
+  // #/cours/<id> : la page d'un seul cours, celle qu'on ouvre depuis un lien partagé.
+  const only = name === 'cours' && params[0] ? params[0] : null;
+  const onlyT = only && list.find(t => (t.offers || []).some(o => o.id === only));
+  const onlyO = onlyT && onlyT.offers.find(o => o.id === only);
+  if (only) Object.assign(f, { aud: '' });
 
-  el.innerHTML = `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en petit groupe. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
+  el.innerHTML = only ? `<div class="page-head"><div><a class="small" href="#/enseignants">← Voir tous les cours</a><h2 style="margin-top:6px">${onlyO ? esc(offerTitle(onlyO)) : 'Cours introuvable'}</h2>
+      <p class="mut">${onlyO ? (onlyO.active ? 'Touchez une date pour réserver. Les horaires sont à votre heure.' : 'Ce cours est en pause pour le moment.') : 'Ce lien ne correspond plus à un cours proposé. Il a peut-être été supprimé.'}</p></div>
+      ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
+    <div class="grid g2" id="list"></div>` : `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en petit groupe. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
     ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
     <div class="filters">
       <select id="f-level" aria-label="Ce que vous voulez apprendre"><option value="">Tout ce qui s'enseigne</option>${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
@@ -30,13 +38,14 @@ export default async function teachers(el, ctx) {
     </div>
     <div class="grid g2" id="list"></div>
     ${api.mode === 'demo' ? '<p class="small mut" style="margin-top:10px">Profils d\'exemple en mode démonstration.</p>' : ''}`;
+  if (only && !onlyO) return;
 
   const fits = o => (!f.level || o.level === f.level) && (!f.price || (f.price === 'free') === o.free) && (!f.format || (f.format === 'group') === isGroup(o))
     && (!f.lang || o.languages.includes(f.lang)) && (!f.aud || o.audience === 'tous' || o.audience === f.aud);
   const offerHTML = (t, o) => {
     const ses = nextSessions(o, 14).slice(0, 10), cap = seats(o);
     return `<div class="offer">
-      <div class="row between" style="align-items:flex-start;gap:8px"><b class="of-t">${esc(offerTitle(o))}</b>${o.free ? '' : `<span class="of-p">${eur(sessionPrice(o))}<small>la séance</small></span>`}</div>
+      <div class="row between" style="align-items:flex-start;gap:8px"><b class="of-t">${esc(offerTitle(o))}</b><span class="row" style="gap:8px;flex-wrap:nowrap">${o.free ? '' : `<span class="of-p">${eur(sessionPrice(o))}<small>la séance</small></span>`}<button class="share-btn" type="button" data-share="${o.id}" data-tn="${esc(t.full_name)}" aria-label="Partager le lien du cours" title="Partager le lien du cours">🔗</button></span></div>
       <div class="chips">${badges(o)}</div>
       <div class="small mut">🗣 ${o.languages.map(l => esc(tt(l))).join(', ')} · ${esc(AUDIENCES[o.audience])}${o.gender !== 'mixte' ? ' · ' + esc(GENDERS[o.gender]) : ''}</div>
       ${o.description ? `<p class="small" style="margin:0">${esc(o.description)}</p>` : ''}
@@ -48,7 +57,7 @@ export default async function teachers(el, ctx) {
     </div>`;
   };
   const draw = () => {
-    const rows = list.map(t => ({ t, os: offersOf(t).filter(fits) })).filter(({ t, os }) => os.length && (!f.gender || t.gender === f.gender));
+    const rows = only ? [{ t: onlyT, os: [onlyO] }] : list.map(t => ({ t, os: offersOf(t).filter(fits) })).filter(({ t, os }) => os.length && (!f.gender || t.gender === f.gender));
     $('#list', el).innerHTML = rows.length ? rows.map(({ t, os }) => `<article class="card tcard">
         <div class="head">${avatar(t.full_name, t.color, 60)}<div><h3 style="margin:0">${esc(t.full_name)}</h3>
           <div class="small mut">${esc(t.city || 'Sénégal')} · ${t.years_experience || 0} ans d'expérience</div>
@@ -59,13 +68,15 @@ export default async function teachers(el, ctx) {
   };
   draw();
 
-  const bind = (id, k) => $(id, el).addEventListener('change', e => { f[k] = e.target.value; draw(); });
+  const bind = (id, k) => $(id, el)?.addEventListener('change', e => { f[k] = e.target.value; draw(); });
   bind('#f-level', 'level'); bind('#f-price', 'price'); bind('#f-format', 'format'); bind('#f-lang', 'lang'); bind('#f-gender', 'gender'); bind('#f-aud', 'aud');
   $('#tz', el)?.addEventListener('change', e => { tz = e.target.value; draw(); });
 
   el.addEventListener('click', async e => {
+    const sh = e.target.closest('[data-share]');
+    if (sh) { const o = list.flatMap(t => t.offers || []).find(x => x.id === sh.dataset.share); return shareOffer(o, sh.dataset.tn, toast); }
     const s = e.target.closest('.slot:not(.taken)'); if (!s) return;
-    if (!me) { sessionStorage.setItem('daara.after', '#/enseignants'); toast('Créez un compte pour réserver.'); return ctx.go('inscription'); }
+    if (!me) { sessionStorage.setItem('daara.after', location.hash || '#/enseignants'); toast('Créez un compte pour réserver.'); return ctx.go('inscription'); }
     if (!['parent', 'student'].includes(me.role)) return toast('La réservation se fait depuis un compte élève.');
     const adult = me.role === 'student';
     let kids = await ctx.children();

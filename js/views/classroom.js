@@ -10,6 +10,7 @@ import { wordPlayer, cellPop, cellSound } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
 import { stage, sfuAvailable, MAX_SPEAKERS } from '../lib/stage.js';
+import { authorName } from '../lib/reviews.js';
 import { offerTitle } from '../lib/offers.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
@@ -154,32 +155,65 @@ export default async function classroom(el, ctx, params) {
     camError(kind) { toast(kind === 'refused' ? 'La caméra est refusée : autorisez-la dans les réglages du navigateur.' : 'Aucune caméra trouvée sur cet appareil.', 'bad'); }
   };
   // ----- Cours en direct : la scène -----
-  function drawStage(info) {
-    const box = $('#stagebox', el); if (!box) return;
-    box.hidden = false;
+  let stageInfo = null, sheet = null, knownHands = new Set();
+  const since = t => { const sec = Math.max(0, Math.round((Date.now() - t) / 1000)); return sec < 60 ? `il y a ${sec} s` : `il y a ${Math.round(sec / 60)} min`; };
+  const who2 = x => `${esc(x.name)}${x.place ? ` <span class="mut small">· ${esc(x.place)}</span>` : ''}`;
+  function stageHTML(info) {
     const head = `<div class="row between"><b class="stg-live">● En direct</b><span class="chip line">${info.n} dans la salle${info.cap ? ' / ' + info.cap : ''}</span></div>`;
     if (info.isTeacher) {
-      const sp = info.speakers, hd = info.hands, au = info.audience.filter(a => !a.speaking);
-      box.innerHTML = `<div class="stg">${head}
+      const sp = info.speakers, hd = info.hands, au = info.audience.filter(a => !a.speaking), full = sp.length >= info.max;
+      return `<div class="stg">${head}
         <div class="stg-sec"><div class="small mut">Ont la parole (${sp.length}/${info.max})</div>
-          ${sp.length ? sp.map(x => `<div class="stg-row"><span>🎙 ${esc(x.name)}${x.ready ? '' : ' <span class="mut small">· connexion…</span>'}</span><button class="btn ghost sm" type="button" data-take="${x.id}">Retirer la parole</button></div>`).join('') : '<p class="small mut" style="margin:4px 0">Vous seul parlez. Donnez la parole à un élève depuis les mains levées ou la salle.</p>'}</div>
-        ${hd.length ? `<div class="stg-sec"><div class="small mut">✋ Mains levées (${hd.length})</div>${hd.map(x => `<div class="stg-row"><span>✋ ${esc(x.name)}</span><button class="btn sm" type="button" data-give="${x.id}" ${sp.length >= info.max ? 'disabled' : ''}>Donner la parole</button></div>`).join('')}</div>` : ''}
+          ${sp.length ? sp.map(x => `<div class="stg-row"><span>🎙 ${who2(x)}${x.ready ? '' : ' <span class="mut small">· connexion…</span>'}</span><button class="btn ghost sm" type="button" data-take="${x.id}">Retirer la parole</button></div>`).join('') : '<p class="small mut" style="margin:4px 0">Vous seul parlez. Donnez la parole à un élève depuis les mains levées ou la salle.</p>'}</div>
+        <div class="stg-sec stg-hands"><div class="small mut">✋ Mains levées (${hd.length}) ${hd.length ? '· dans l\'ordre' : ''}</div>
+          ${hd.length ? hd.map((x, k) => `<div class="stg-row ${Date.now() - x.at < 8000 ? 'new' : ''}"><span><b class="stg-n">${k + 1}</b> ${who2(x)} <span class="mut small">· ${since(x.at)}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" type="button" data-give="${x.id}" ${full ? 'disabled' : ''}>Donner la parole</button><button class="btn ghost sm" type="button" data-lower="${x.id}" aria-label="Baisser sa main" title="Baisser sa main">✕</button></span></div>`).join('') : '<p class="small mut" style="margin:4px 0">Aucune main levée.</p>'}
+          ${full && hd.length ? `<p class="small mut">${info.max} personnes ont déjà la parole : retirez-la à quelqu'un pour la donner.</p>` : ''}</div>
         <details class="stg-sec"><summary class="small">Dans la salle (${au.length})</summary>
-          ${au.slice(0, 150).map(x => `<div class="stg-row"><span>${x.hand ? '✋ ' : ''}${esc(x.name)}</span><button class="btn ghost sm" type="button" data-give="${x.id}" ${sp.length >= info.max ? 'disabled' : ''}>Donner la parole</button></div>`).join('') || '<p class="small mut">Personne pour l\'instant.</p>'}
+          ${au.slice(0, 150).map(x => `<div class="stg-row"><span>${x.hand ? '✋ ' : ''}${who2(x)}</span><button class="btn ghost sm" type="button" data-give="${x.id}" ${full ? 'disabled' : ''}>Donner la parole</button></div>`).join('') || '<p class="small mut">Personne pour l\'instant.</p>'}
           ${au.length > 150 ? `<p class="small mut">… et ${au.length - 150} autres.</p>` : ''}</details></div>`;
-    } else {
-      const others = info.speakers.filter(x => x.name !== 'Vous').map(x => esc(x.name));
-      box.innerHTML = `<div class="stg">${head}
-        ${info.speaking ? '<p class="stg-me">🎙 Vous avez la parole : toute la salle vous entend.</p><button class="btn ghost sm" type="button" data-leave>Rendre la parole</button>'
-          : info.waiting ? '<p class="small">🎙 Ouverture de votre micro…</p>'
-          : `<p class="small mut" style="margin:6px 0">${info.connected ? `Vous écoutez le professeur${others.length ? ', avec ' + others.join(', ') : ''}. Levez la main pour demander la parole.` : 'Connexion au direct…'}</p>`}</div>`;
+    }
+    const others = info.speakers.filter(x => x.name !== 'Vous').map(x => esc(x.name));
+    return `<div class="stg">${head}
+      ${info.speaking ? '<p class="stg-me">🎙 Vous avez la parole : toute la salle vous entend.</p><button class="btn ghost sm" type="button" data-leave>Rendre la parole</button>'
+        : info.waiting ? '<p class="small">🎙 Ouverture de votre micro…</p>'
+        : info.hand ? '<p class="small">✋ Main levée : le professeur va vous donner la parole. <button class="linkish" type="button" data-unhand>Baisser la main</button></p>'
+        : `<p class="small mut" style="margin:6px 0">${info.connected ? `Vous écoutez le professeur${others.length ? ', avec ' + others.join(', ') : ''}. Levez la main pour demander la parole.` : 'Connexion au direct…'}</p>`}</div>`;
+  }
+  function drawStage(info) {
+    stageInfo = info;
+    const box = $('#stagebox', el); if (!box) return;
+    box.hidden = false; box.innerHTML = stageHTML(info);
+    if (sheet) sheet.innerHTML = stageHTML(info);
+    const dk = $('#dkstage', el), pm = $('#dkpmic', el);
+    if (pm) pm.hidden = true;                                  // en direct, on retire la parole au lieu de couper un micro
+    if (dk && info.isTeacher) {
+      dk.hidden = false;
+      const bd = dk.querySelector('.dk-badge'); bd.hidden = !info.hands.length; bd.textContent = info.hands.length;
+      dk.classList.toggle('ring', info.hands.length > 0);
+      // Nouvelle main levée : le professeur est prévenu (message + petite vibration).
+      const fresh = info.hands.filter(h => !knownHands.has(h.id));
+      knownHands = new Set(info.hands.map(h => h.id));
+      if (fresh.length === 1) toast(`✋ ${fresh[0].name} lève la main`);
+      else if (fresh.length > 1) toast(`✋ ${fresh.length} nouvelles mains levées`);
+      if (fresh.length) try { navigator.vibrate?.(60); } catch (e) { /* */ }
     }
     callUI.update({ peers: lastPeers, muted: call?.muted ?? true, mic: true, micError: callUI._micError || null, stage: true });
   }
-  el.addEventListener('click', e => {
-    const g = e.target.closest('[data-give]'); if (g && call?.give) { call.give(g.dataset.give); return; }
-    const t = e.target.closest('[data-take]'); if (t && call?.take) { call.take(t.dataset.take); return; }
-    if (e.target.closest('[data-leave]') && call?.leaveStage) call.leaveStage();
+  const stageClick = e => {
+    const g = e.target.closest('[data-give]'); if (g && call?.give) { call.give(g.dataset.give); return true; }
+    const t = e.target.closest('[data-take]'); if (t && call?.take) { call.take(t.dataset.take); return true; }
+    const lo = e.target.closest('[data-lower]'); if (lo && call?.lower) { call.lower(lo.dataset.lower); return true; }
+    if (e.target.closest('[data-leave]') && call?.leaveStage) { call.leaveStage(); return true; }
+    if (e.target.closest('[data-unhand]') && call?.raiseHand) { S.stageHand = false; call.raiseHand(false); return true; }
+  };
+  el.addEventListener('click', stageClick);
+  // Sur téléphone : le bouton 👥 de la barre d'appel ouvre la salle par-dessus le Coran.
+  $('#dkstage', el)?.addEventListener('click', async () => {
+    if (!stageInfo) return;
+    await modal({ title: 'La salle', body: `<div id="stgsheet">${stageHTML(stageInfo)}</div>`,
+      onMount: ov => { sheet = ov.querySelector('#stgsheet'); ov.addEventListener('click', stageClick); },
+      actions: [{ label: 'Fermer', value: null }] });
+    sheet = null;
   });
   let lastPeers = [];
   const callPeers = () => lastPeers;
@@ -204,7 +238,10 @@ export default async function classroom(el, ctx, params) {
       (async () => {
         const ok = await sfuAvailable(sfuCfg);
         if (closedPage) return;
-        call = ok ? stage(chan, who, callUI, { isTeacher, sfu: sfuCfg, turn, cap: b.offer?.capacity || 0 }) : audioCall(chan, who, callUI, { turn });
+        // Dans une grande salle, le professeur doit reconnaître chacun : « Prénom N. » et le pays.
+        const full = (me.full_name || '').trim().split(/\s+/);
+        const sw = isTeacher ? who : { ...who, name: authorName(b.child_is_adult ? full[0] : b.child_name, full.slice(1).join(' ')), place: me.country || '' };
+        call = ok ? stage(chan, sw, callUI, { isTeacher, sfu: sfuCfg, turn, cap: b.offer?.capacity || 0 }) : audioCall(chan, who, callUI, { turn });
         if (ok) el.classList.add('is-stage');
       })();
     } else call = audioCall(chan, who, callUI, { turn });
@@ -282,6 +319,7 @@ export default async function classroom(el, ctx, params) {
         <button class="dk-btn" id="dkmic" aria-label="Micro">🎙</button>
         <button class="dk-btn off" id="dkcam" aria-label="Caméra">📷</button>
         ${isTeacher ? '<button class="dk-btn" id="dkpmic" aria-label="Micro de l\'élève" title="Couper ou rouvrir le micro de l\'élève">🔇<small>élève</small></button>' : ''}
+        <button class="dk-btn" id="dkstage" hidden aria-label="La salle et les mains levées" title="La salle et les mains levées">👥<b class="dk-badge" hidden></b></button>
         <button class="dk-btn" id="dkhear" aria-label="Je n'entends pas" title="Je n'entends pas">🔈?</button>
       </div>
       <div class="card call-card">

@@ -40,7 +40,7 @@ export function stage(chan, me, ui, opts) {
   let live = isT ? { tkey: id, teacher: null, speakers: [], n: 0, cap: opts.cap || 0, name: me.name } : null;
   const audience = new Map();                  // (professeur) id élève -> { name, seen }
   const hands = new Map();                     // (professeur) id élève -> { name, at }
-  let myHand = false, speaking = false, wantSpeak = false, lastLive = 0;
+  let myHand = false, speaking = false, wantSpeak = false, lastLive = 0, hiAt = 0;
 
   const send = m => chan.send({ rtc: { ...m, from: id } });
   const sendTo = (to, m) => (chan.sendTo ? chan.sendTo(to, { rtc: { ...m, from: id, to } }) : chan.send({ rtc: { ...m, from: id, to } }));
@@ -185,6 +185,7 @@ export function stage(chan, me, ui, opts) {
     sendTo(sid2, { t: 'speak', on: true });
     pubLive(); return true;
   }
+  function lower(sid2) { if (!isT) return; hands.delete(sid2); sendTo(sid2, { t: 'hand', up: false }); emitStage(); }
   function take(sid2) {
     if (!isT) return;
     live.speakers = live.speakers.filter(s => s.id !== sid2);
@@ -194,14 +195,14 @@ export function stage(chan, me, ui, opts) {
   // ----- Élève -----
   let tkey = null;
   function announce(r) { if (!isT && tkey && r) sendTo(tkey, { t: 'pub', s: r.s, tr: r.tr }); }
-  const hello = () => { if (!isT && tkey) sendTo(tkey, { t: 'hi', name: me.name, hand: myHand }); };
+  const hello = () => { if (!isT && tkey) sendTo(tkey, { t: 'hi', name: me.name, place: me.place || '', hand: myHand }); };
 
   // ----- Messages -----
   async function handleOne(m) {
     if (closed || !m || m.from === id || (m.to && m.to !== id)) return;
     if (isT) {
-      const a = audience.get(m.from) || { name: m.name || 'Élève' };
-      if (m.name) a.name = m.name; a.seen = Date.now(); audience.set(m.from, a);
+      const a = audience.get(m.from) || { name: m.name || 'Élève', first: Date.now() };
+      if (m.name) a.name = m.name; if (m.place) a.place = m.place; a.seen = Date.now(); audience.set(m.from, a);
       if (m.t === 'hi') { if (Date.now() - (a.sent || 0) > 3000) { a.sent = Date.now(); sendTo(m.from, { t: 'live', live }); } if (m.hand) hands.set(m.from, { name: a.name, at: hands.get(m.from)?.at || Date.now() }); else if (m.hand === false) hands.delete(m.from); emitStage(); }
       else if (m.t === 'hand') { if (m.up) hands.set(m.from, { name: a.name, at: Date.now() }); else hands.delete(m.from); emitStage(); }
       else if (m.t === 'pub') { const sp = live.speakers.find(s => s.id === m.from); if (sp) { sp.s = m.s; sp.tr = m.tr; pubLive(); sync(); } }
@@ -220,6 +221,7 @@ export function stage(chan, me, ui, opts) {
       sync(); emitStage();
       return;
     }
+    if (m.t === 'hand' && m.up === false) { if (myHand) { myHand = false; ui.toast?.('Le professeur a baissé votre main.'); emitStage(); } return; }
     if (m.t === 'speak') {
       if (m.on) {
         if (speaking || wantSpeak) return;
@@ -249,10 +251,15 @@ export function stage(chan, me, ui, opts) {
   function emitStage() {
     if (isT) {
       const now = Date.now();
-      ui.stage?.({ isTeacher: true, n: [...audience.values()].filter(a => now - a.seen < 45000).length, cap: live.cap, max: MAX_SPEAKERS,
-        speakers: live.speakers.map(s => ({ id: s.id, name: s.name, ready: !!s.s })),
-        hands: [...hands.entries()].sort((a, b) => a[1].at - b[1].at).map(([hid, h]) => ({ id: hid, name: h.name })),
-        audience: [...audience.entries()].filter(([, a]) => now - a.seen < 45000).map(([aid, a]) => ({ id: aid, name: a.name, speaking: live.speakers.some(s => s.id === aid), hand: hands.has(aid) })) });
+      // Noms distincts : deux « Khadija N. » deviennent « Khadija N. » et « Khadija N. (2) » (ordre d'arrivée).
+      const present = [...audience.entries()].filter(([, a]) => now - a.seen < 45000).sort((x, y) => (x[1].first || 0) - (y[1].first || 0));
+      const seenN = {}, label = {};
+      for (const [aid, a] of present) { const k = a.name; seenN[k] = (seenN[k] || 0) + 1; label[aid] = seenN[k] > 1 ? `${a.name} (${seenN[k]})` : a.name; }
+      const nm = x => label[x] || audience.get(x)?.name || hands.get(x)?.name || 'Élève';
+      ui.stage?.({ isTeacher: true, n: present.length, cap: live.cap, max: MAX_SPEAKERS,
+        speakers: live.speakers.map(s => ({ id: s.id, name: nm(s.id), place: audience.get(s.id)?.place || '', ready: !!s.s })),
+        hands: [...hands.entries()].sort((a, b) => a[1].at - b[1].at).map(([hid, h]) => ({ id: hid, name: nm(hid), place: audience.get(hid)?.place || '', at: h.at })),
+        audience: present.map(([aid, a]) => ({ id: aid, name: label[aid], place: a.place || '', speaking: live.speakers.some(s => s.id === aid), hand: hands.has(aid) })) });
     } else {
       ui.stage?.({ isTeacher: false, n: live?.n || 0, speaking, waiting: wantSpeak && !speaking, hand: myHand, connected: !!tkey,
         speakers: (live?.speakers || []).map(s => ({ id: s.id, name: s.id === id ? 'Vous' : s.name })) });
@@ -295,7 +302,7 @@ export function stage(chan, me, ui, opts) {
       for (const [hid] of hands) if (!audience.get(hid) || now - audience.get(hid).seen > 45000) hands.delete(hid);
       pubLive();
     } else {
-      if (tkey && now - (beat.hiAt || 0) > 15000) { beat.hiAt = now; hello(); }
+      if (tkey && now - hiAt > 15000) { hiAt = now; hello(); }
       if (tkey && now - lastLive > 20000) { state = 'coupe'; emit(); }
     }
   }, 4000);
@@ -321,7 +328,7 @@ export function stage(chan, me, ui, opts) {
     reconnected() { if (isT) pubLive(); else hello(); netBack(); },
     // Main levée (élève) ; donner / retirer la parole (professeur).
     raiseHand(up) { if (isT || !tkey) return; myHand = !!up; sendTo(tkey, { t: 'hand', up: myHand }); emitStage(); },
-    give, take,
+    give, take, lower,
     leaveStage() { if (!isT && (speaking || wantSpeak)) { speaking = false; wantSpeak = false; q(unpublishNow); if (tkey) sendTo(tkey, { t: 'unpub' }); emit(); emitStage(); } },
     async stats() {
       const out = { state, pulled: [...pulled.values()].map(p => ({ pid: p.pid, name: p.name, playing: !!p.audio?.srcObject })), publishing: !!pubTr, speaking, n: live?.n || 0, inB: 0 };

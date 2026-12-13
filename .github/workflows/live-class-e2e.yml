@@ -1,0 +1,15 @@
+name: Test du direct dans la classe (Chrome + Safari/WebKit)
+on: workflow_dispatch
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.47.0 && python -m playwright install --with-deps webkit
+      - run: (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1 && python3 scripts/qa/live_class_e2e.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: '*.png' }

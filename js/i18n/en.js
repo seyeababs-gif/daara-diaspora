@@ -2137,6 +2137,7 @@ export default {"Alkabirou : apprendre, réciter et mémoriser le Coran, seul av
 "{} ans d'expérience":"{} years of experience",
 "Une tablette coranique partagée entre un enseignant à Dakar et un élève à Paris : le verset de l’enseignant en bleu, celui de l’élève en doré, et la loupe sur les lettres":"A Quran tablet shared between a teacher in Dakar and a student in Paris: the teacher's verse in blue, the student's in gold, and the magnifier on the letters",
 "Des enseignants vérifiés vous font lire et réciter en direct, verset par verset, depuis Dakar, Paris ou ailleurs, dans votre langue et à votre heure. Entre deux cours, avancez seul avec les leçons, la mémorisation guidée et l'écoute animée.":"Verified teachers have you read and recite live, verse by verse, from Dakar, Paris or anywhere else, in your language and at your time. Between classes, move ahead on your own with lessons, guided memorisation and animated listening.",
+"Un groupe ouvert est visible de tous : plusieurs élèves s'inscrivent à la même séance ({} au plus, pour que l'appel reste fluide).":"An open group is visible to everyone: several students sign up for the same session ({} at most, so the call stays smooth).",
 "Langue · Language":"Language",
 "aḥadoun":"aḥadun",
 "djâ'a":"jā'a",

@@ -1,5 +1,5 @@
 -- Alkabirou : cours proposés par les enseignants (gratuits ou payants), commission de 5 % sur les cours payants.
--- Un cours payant est toujours en tête-à-tête ; un cours gratuit peut être en tête-à-tête ou en groupe ouvert (8 places au plus).
+-- Un cours payant est toujours en tête-à-tête ; un cours gratuit peut être en tête-à-tête ou en groupe ouvert (7 élèves au plus + l'enseignant).
 -- Le prix, la commission, le format et la salle sont calculés ici, côté serveur : le navigateur ne peut pas les choisir.
 
 create table if not exists public.offers (
@@ -21,7 +21,7 @@ create table if not exists public.offers (
   active boolean not null default true,
   created_at timestamptz not null default now(),
   constraint offer_price check ((free and price_hour = 0) or (not free and price_hour between 3 and 200)),
-  constraint offer_format check ((visibility = 'private' and capacity = 1) or (visibility = 'public' and free and capacity between 2 and 8)),
+  constraint offer_format check ((visibility = 'private' and capacity = 1) or (visibility = 'public' and free and capacity between 2 and 7)),
   constraint offer_subject check (subject = case when level = 'akhdari' then 'akhdari' else 'coran' end)
 );
 create index if not exists offers_teacher on public.offers(teacher_id);

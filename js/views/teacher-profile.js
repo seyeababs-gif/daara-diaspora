@@ -88,7 +88,7 @@ export default async function teacherProfile(el, ctx) {
           <label class="f">Format</label>
           <div class="seg" id="oe-vis"><button type="button" data-vis="private" class="${draft.visibility !== 'public' ? 'on' : ''}">Tête-à-tête</button><button type="button" data-vis="public" class="${draft.visibility === 'public' ? 'on' : ''}">Groupe ouvert</button></div>
           <div id="oe-cap" ${draft.visibility === 'public' ? '' : 'hidden'}><label class="f" for="oe-c">Nombre de places</label><select id="oe-c">${Array.from({ length: MAX_GROUP - 1 }, (_, i) => i + 2).map(n => `<option ${seats({ ...draft, free: true, visibility: 'public' }) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
-            <p class="small mut">Un groupe ouvert est visible de tous : plusieurs élèves s'inscrivent à la même séance (${MAX_GROUP} au plus, pour que l'appel reste clair).</p></div>
+            <p class="small mut">Un groupe ouvert est visible de tous : plusieurs élèves s'inscrivent à la même séance (${MAX_GROUP} au plus, pour que l'appel reste fluide).</p></div>
         </div>
         <label class="f">Langues parlées pendant le cours</label>
         <div class="chips" id="oe-lg">${LANGS.map(l => `<label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" value="${esc(l)}" ${draft.languages.includes(l) ? 'checked' : ''} style="width:auto;min-height:0"> ${esc(l)}</label>`).join('')}</div>

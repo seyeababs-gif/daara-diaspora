@@ -5,7 +5,8 @@ import { LOCALE } from './i18n.js';
 import { CONFIG } from '../config.js';
 
 export const COMMISSION = 0.05;
-export const MAX_GROUP = 8;            // l'appel passe de navigateur à navigateur : 8 personnes au plus
+// L'appel passe de navigateur à navigateur : 8 personnes au plus, enseignant compris, donc 7 élèves par groupe.
+export const MAX_GROUP = 7;
 export const PRICE_MIN = 3, PRICE_MAX = 200;   // prix d'une heure, en euros
 export const DURATIONS = [30, 45, 60, 90];
 export const SUBJECTS = { coran: 'Coran', akhdari: 'Al-Akhdari (fiqh)' };

@@ -122,11 +122,9 @@ export default async function recite(el, ctx, params = []) {
   const refKey = r => r ? `${r.ayah}:${r.word}` : '';
 
   function reveal(upTo) {
-    // Un saut de plus de 3 mots = un passage non récité : ces mots apparaissent en gris, pas en vert.
-    const jump = upTo - maxDone > 4;
     for (let i = maxDone + 1; i <= upTo && i < flat.length; i++) {
       const sp = wordEl(`${flat[i].a}:${flat[i].w}`);
-      if (sp && !sp.classList.contains('err')) sp.classList.add(jump && i < upTo ? 'skip' : 'ok');
+      if (sp && !sp.classList.contains('err') && !sp.classList.contains('skip')) sp.classList.add('ok');
       sp?.classList.remove('hid');
     }
     maxDone = Math.max(maxDone, upTo);
@@ -144,9 +142,13 @@ export default async function recite(el, ctx, params = []) {
       if (st === 'acquiring') setStatus('Je vous écoute… commencez à réciter.');
       else if (st === 'lost') setStatus('Je ne vous suis plus : reprenez au début du verset.', 'warn');
       else if (st === 'locked' || st === 'ambiguous') setStatus('Je vous suis ✔', 'good');
+      // On avance sur le mot ATTENDU du passage (le suivi de Tilawa reste dans le passage déclaré),
+      // pas sur le mot « entendu », qui peut sauter vers une phrase semblable ailleurs (ex. « ar-Rahmân ar-Rahîm »).
+      const ex = e.expected && e.expected.surah === s ? idx.get(refKey(e.expected)) : null;
+      if (ex != null && (st === 'locked' || st === 'ambiguous')) { reveal(ex - 1); setCur(refKey(e.expected)); }
+      // dernier mot du passage : il n'y a plus de mot « attendu » après lui
       const ob = e.observed?.[0]?.word;
-      if (ob && st === 'locked' && ob.surah === s) { const i = idx.get(refKey(ob)); if (i != null) reveal(i); }
-      if (e.expected && e.expected.surah === s) setCur(refKey(e.expected));
+      if (ob && st === 'locked' && ob.surah === s && idx.get(refKey(ob)) === flat.length - 1 && ex === flat.length - 1) reveal(flat.length - 1);
     } else if (e.type === 'checker') {
       const k = refKey(e.location), sp = wordEl(k);
       const prev = marks.get(e.id);
@@ -242,6 +244,8 @@ export default async function recite(el, ctx, params = []) {
     micBtn.disabled = true; setStatus('Je termine l\'analyse…');
     try { await m.stop(); } catch (e) { /* déjà arrêté */ }
     micBtn.disabled = false;
+    // erreurs confirmées à la toute fin (au moment de l'arrêt) : on les ajoute aussi
+    try { for (const x of ses?.mistakes?.() || []) if (marks.get(x.id)?.state !== 'confirmed') onEvent({ ...x, type: 'checker', state: 'confirmed' }); } catch (e) { /* */ }
     if (!alive || !show) { ses?.dispose?.(); return; }
     setCur('');
     const errs = [...marks.values()].filter(x => x.state === 'confirmed').length;

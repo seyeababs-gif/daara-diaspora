@@ -49,11 +49,11 @@ with sync_playwright() as p:
     check('mains levées visibles avec les noms', h is not None, t.locator('#stagebox').inner_text()[:200].replace('\n', ' | '))
     t.screenshot(path='stage_prof.png', full_page=True)
     # Le professeur donne la parole à Binta (WebKit)
-    t.locator('#stagebox .stg-row', has_text='Binta').locator('[data-give]').first.click()
+    t.evaluate("[...document.querySelectorAll('#stagebox .stg-row')].find(r=>r.textContent.includes('Binta'))?.querySelector('[data-give]')?.click()")
     g = until(lambda: 'Vous avez la parole' in S[1][1].locator('#stagebox').inner_text(), 30)
     check('Binta (Safari) reçoit la parole', g is not None, S[1][1].locator('#stagebox').inner_text()[:100].replace('\n', ' '))
     S[1][1].screenshot(path='stage_eleve.png', full_page=True)
-    t.locator('#stagebox .stg-row', has_text='Awa').locator('[data-give]').first.click()
+    t.evaluate("[...document.querySelectorAll('#stagebox .stg-row')].find(r=>r.textContent.includes('Awa'))?.querySelector('[data-give]')?.click()")
     g2 = until(lambda: 'Vous avez la parole' in S[0][1].locator('#stagebox').inner_text(), 30)
     check('Awa (Chrome) reçoit la parole', g2 is not None)
     for nm, s2 in [('PROF', t), ('Binta', S[1][1]), ('Awa', S[0][1])]:

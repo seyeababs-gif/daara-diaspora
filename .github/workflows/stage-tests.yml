@@ -1,5 +1,8 @@
 name: Tests du direct (cours publics)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      n: { description: "Nombre d'élèves", default: "12" }
 jobs:
   stage:
     runs-on: ubuntu-latest
@@ -9,4 +12,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install playwright==1.47.0
-      - run: (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1 && python3 scripts/qa/stage_tests.py 12
+      - run: (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1 && python3 scripts/qa/stage_tests.py ${{ inputs.n || 12 }}

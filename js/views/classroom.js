@@ -176,7 +176,7 @@ export default async function classroom(el, ctx, params) {
     return `<div class="stg">${head}
       ${info.speaking ? '<p class="stg-me">🎙 Vous avez la parole : toute la salle vous entend.</p><button class="btn ghost sm" type="button" data-leave>Rendre la parole</button>'
         : info.waiting ? '<p class="small">🎙 Ouverture de votre micro…</p>'
-        : info.hand ? '<p class="small">✋ Main levée : le professeur va vous donner la parole. <button class="linkish" type="button" data-unhand>Baisser la main</button></p>'
+        : info.hand ? `<p class="small">${info.handSeen ? `✋ Le professeur voit votre main${info.handPos > 0 ? ` (n° ${info.handPos} dans l'ordre)` : ''} : il peut vous donner la parole.` : '✋ Main levée… envoi au professeur.'} <button class="linkish" type="button" data-unhand>Baisser la main</button></p>`
         : `<p class="small mut" style="margin:6px 0">${info.connected ? `Vous écoutez le professeur${others.length ? ', avec ' + others.join(', ') : ''}. Levez la main pour demander la parole.` : 'Connexion au direct…'}</p>`}</div>`;
   }
   function drawStage(info) {

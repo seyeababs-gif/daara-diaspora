@@ -40,7 +40,7 @@ export function stage(chan, me, ui, opts) {
   let live = isT ? { tkey: id, teacher: null, speakers: [], n: 0, cap: opts.cap || 0, name: me.name } : null;
   const audience = new Map();                  // (professeur) id élève -> { name, seen }
   const hands = new Map();                     // (professeur) id élève -> { name, at }
-  let myHand = false, speaking = false, wantSpeak = false, lastLive = 0, hiAt = 0;
+  let myHand = false, handAck = true, handSentAt = 0, speaking = false, wantSpeak = false, lastLive = 0, hiAt = 0;
 
   // Petit journal des 60 derniers événements (diagnostic d'un direct qui ne répond pas : window.__stageLog).
   const log = (...a) => { try { const L = (window.__stageLog = window.__stageLog || []); L.push(new Date().toISOString().slice(11, 23) + ' ' + a.join(' ')); if (L.length > 60) L.shift(); } catch (e) { /* */ } };
@@ -176,7 +176,7 @@ export function stage(chan, me, ui, opts) {
   const sync = () => q(syncNow);
 
   // ----- Professeur -----
-  const pubLive = () => { if (!isT || closed) return; live.n = [...audience.values()].filter(a => Date.now() - a.seen < 45000).length; send({ t: 'live', live }); emitStage(); };
+  const pubLive = () => { if (!isT || closed) return; live.n = [...audience.values()].filter(a => Date.now() - a.seen < 45000).length; live.hands = [...hands.keys()]; send({ t: 'live', live }); emitStage(); };
   function give(sid2) {
     if (!isT) return false;
     if (live.speakers.some(s => s.id === sid2)) return true;
@@ -207,7 +207,7 @@ export function stage(chan, me, ui, opts) {
       const a = audience.get(m.from) || { name: m.name || 'Élève', first: Date.now() };
       if (m.name) a.name = m.name; if (m.place) a.place = m.place; a.seen = Date.now(); audience.set(m.from, a);
       if (m.t === 'hi') { if (Date.now() - (a.sent || 0) > 3000) { a.sent = Date.now(); sendTo(m.from, { t: 'live', live }); } if (m.hand) hands.set(m.from, { name: a.name, at: hands.get(m.from)?.at || Date.now() }); else if (m.hand === false) hands.delete(m.from); emitStage(); }
-      else if (m.t === 'hand') { if (m.up) hands.set(m.from, { name: a.name, at: Date.now() }); else hands.delete(m.from); emitStage(); }
+      else if (m.t === 'hand') { if (m.up) { if (!hands.has(m.from)) hands.set(m.from, { name: a.name, at: Date.now() }); } else hands.delete(m.from); sendTo(m.from, { t: 'handok', up: !!m.up }); emitStage(); }
       else if (m.t === 'pub') { const sp = live.speakers.find(s => s.id === m.from); if (sp) { sp.s = m.s; sp.tr = m.tr; pubLive(); sync(); } }
       else if (m.t === 'unpub') { if (m.why) ui.toast?.(`${a.name} n'a pas pu ouvrir son micro${m.why === 'refused' ? ' (micro refusé sur son appareil)' : ''}.`); if (live.speakers.some(s => s.id === m.from)) { live.speakers = live.speakers.filter(s => s.id !== m.from); pubLive(); sync(); } }
       else if (m.t === 'bye') { audience.delete(m.from); hands.delete(m.from); if (live.speakers.some(s => s.id === m.from)) { live.speakers = live.speakers.filter(s => s.id !== m.from); pubLive(); sync(); } else emitStage(); }
@@ -216,6 +216,7 @@ export function stage(chan, me, ui, opts) {
     if (m.t === 'live') {
       const first = !tkey;
       live = m.live; tkey = live.tkey; lastLive = Date.now();
+      if (Array.isArray(live.hands) && live.hands.includes(id) === myHand) handAck = true;
       if (first) hello();
       const me2 = live.speakers.find(s => s.id === id);
       // La scène dit que je parle mais je ne publie pas (page rechargée…) : je le signale.
@@ -224,6 +225,7 @@ export function stage(chan, me, ui, opts) {
       sync(); emitStage();
       return;
     }
+    if (m.t === 'handok') { handAck = m.up === myHand; emitStage(); return; }
     if (m.t === 'hand' && m.up === false) { if (myHand) { myHand = false; ui.toast?.('Le professeur a baissé votre main.'); emitStage(); } return; }
     if (m.t === 'speak') {
       if (m.on) {
@@ -268,7 +270,7 @@ export function stage(chan, me, ui, opts) {
         hands: [...hands.entries()].sort((a, b) => a[1].at - b[1].at).map(([hid, h]) => ({ id: hid, name: nm(hid), place: audience.get(hid)?.place || '', at: h.at })),
         audience: present.map(([aid, a]) => ({ id: aid, name: label[aid], place: a.place || '', speaking: live.speakers.some(s => s.id === aid), hand: hands.has(aid) })) });
     } else {
-      ui.stage?.({ isTeacher: false, n: live?.n || 0, speaking, waiting: wantSpeak && !speaking, hand: myHand, connected: !!tkey,
+      ui.stage?.({ isTeacher: false, n: live?.n || 0, speaking, waiting: wantSpeak && !speaking, hand: myHand, handSeen: myHand && handAck, handPos: myHand && Array.isArray(live?.hands) ? live.hands.indexOf(id) + 1 : 0, connected: !!tkey,
         speakers: (live?.speakers || []).map(s => ({ id: s.id, name: s.id === id ? 'Vous' : s.name })) });
     }
   }
@@ -309,6 +311,7 @@ export function stage(chan, me, ui, opts) {
       for (const [hid] of hands) if (!audience.get(hid) || now - audience.get(hid).seen > 45000) hands.delete(hid);
       pubLive();
     } else {
+      if (tkey && !handAck && now - handSentAt > 2000) { handSentAt = now; sendTo(tkey, { t: 'hand', up: myHand }); }
       if (tkey && now - hiAt > 15000) { hiAt = now; hello(); }
       if (tkey && now - lastLive > 20000) { state = 'coupe'; emit(); }
     }
@@ -334,7 +337,7 @@ export function stage(chan, me, ui, opts) {
     get cam() { return false; },
     reconnected() { if (isT) pubLive(); else hello(); netBack(); },
     // Main levée (élève) ; donner / retirer la parole (professeur).
-    raiseHand(up) { if (isT || !tkey) return; myHand = !!up; sendTo(tkey, { t: 'hand', up: myHand }); emitStage(); },
+    raiseHand(up) { if (isT || !tkey) return; myHand = !!up; handAck = false; handSentAt = Date.now(); sendTo(tkey, { t: 'hand', up: myHand }); setTimeout(() => { if (!handAck && !closed) { handSentAt = Date.now(); sendTo(tkey, { t: 'hand', up: myHand }); } }, 1500); emitStage(); },
     give, take, lower,
     leaveStage() { if (!isT && (speaking || wantSpeak)) { speaking = false; wantSpeak = false; q(unpublishNow); if (tkey) sendTo(tkey, { t: 'unpub' }); emit(); emitStage(); } },
     async stats() {

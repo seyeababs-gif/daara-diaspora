@@ -375,3 +375,13 @@ Entrer|Enter
 🎙 Votre micro n'a pas pu s'ouvrir. Levez à nouveau la main pour réessayer.|🎙 Your microphone couldn't open. Raise your hand again to retry.
 {} n'a pas pu ouvrir son micro.|{} couldn't open their microphone.
 {} n'a pas pu ouvrir son micro (micro refusé sur son appareil).|{} couldn't open their microphone (blocked on their device).
+✋ Le professeur voit votre main : il peut vous donner la parole.|✋ The teacher can see your hand: they can give you the floor.
+✋ Le professeur voit votre main (n° {} dans l'ordre) : il peut vous donner la parole.|✋ The teacher can see your hand (no. {} in line): they can give you the floor.
+✋ Main levée… envoi au professeur.|✋ Hand raised… sending to the teacher.
+Baisser la main|Lower your hand
+✋ Mains levées ({}) · dans l'ordre|✋ Raised hands ({}) · in order
+Aucune main levée.|No raised hands.
+Le professeur a baissé votre main.|The teacher lowered your hand.
+Baisser sa main|Lower their hand
+il y a {} s|{} s ago
+il y a {} min|{} min ago

@@ -38,8 +38,11 @@ const errText = e => [e?.name, e?.message, e?.stage && `étape ${e.stage}`, e?.c
 let engineP = null, onProg = null;
 function engine() {
   if (!engineP) {
+    // Fichiers servis par notre propre site (vendor/tilawa/v3/) ; le site de Tilawa en secours.
+    const own = new URL('vendor/tilawa/v3/', location.href).href;
+    const make = (m, assetBase) => m.createTilawa({ tier: 'lite', telemetry: false, storage: safeStorage(), assetBase, onProgress: p => onProg?.(p) });
     engineP = import('../../vendor/tilawa/tilawa.js')
-      .then(m => m.createTilawa({ tier: 'lite', telemetry: false, storage: safeStorage(), onProgress: p => onProg?.(p) }))
+      .then(m => make(m, own).catch(e => { console.warn('Tilawa (site) :', e); return make(m, 'https://tilawa.dev/v3/'); }))
       .catch(e => { engineP = null; throw e; });
   }
   return engineP;

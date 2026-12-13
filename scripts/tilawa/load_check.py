@@ -10,7 +10,9 @@ with sync_playwright() as p:
         pg.click('.role-pick >> [data-demo=student]'); pg.wait_for_timeout(1000)
         pg.goto(B + '#/reciter/112'); pg.wait_for_timeout(1500)
         pg.click('#rm-mic')
-        try: pg.wait_for_function("!document.querySelector('#rm-mic').disabled && !/Préparation|téléchargement/.test(document.querySelector('#rm-status').textContent)", timeout=120000)
-        except Exception as e: pass
+        for _ in range(240):
+            st = pg.inner_text('#rm-status')
+            if not pg.is_disabled('#rm-mic') and 'Préparation' not in st and 'téléchargement' not in st: break
+            pg.wait_for_timeout(500)
         print(f'{dev} ({name}) | message : {pg.inner_text("#rm-status")} | console : {cons[:4]}', flush=True)
         b.close()

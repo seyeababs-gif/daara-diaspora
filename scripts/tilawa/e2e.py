@@ -40,7 +40,9 @@ with sync_playwright() as p:
         pg.click('.role-pick >> [data-demo=student]'); pg.wait_for_timeout(1000)
         pg.goto(B + '#/reciter/112'); pg.wait_for_timeout(1500)
         t0 = time.time(); pg.click('#rm-mic')
-        pg.wait_for_function("document.querySelector('#rm-mic').classList.contains('on')", timeout=180000)
+        for _ in range(360):
+            if 'on' in (pg.get_attribute('#rm-mic', 'class') or '') or 'pas pu' in pg.inner_text('#rm-status'): break
+            pg.wait_for_timeout(500)
         load = time.time() - t0
         pg.wait_for_timeout(int(dur * 1000))
         pg.click('#rm-mic'); pg.wait_for_timeout(4000)

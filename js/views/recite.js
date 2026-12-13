@@ -104,9 +104,11 @@ export default async function recite(el, ctx, params = []) {
   const refKey = r => r ? `${r.ayah}:${r.word}` : '';
 
   function reveal(upTo) {
+    // Un saut de plus de 3 mots = un passage non récité : ces mots apparaissent en gris, pas en vert.
+    const jump = upTo - maxDone > 4;
     for (let i = maxDone + 1; i <= upTo && i < flat.length; i++) {
       const sp = wordEl(`${flat[i].a}:${flat[i].w}`);
-      if (sp && !sp.classList.contains('err')) sp.classList.add('ok');
+      if (sp && !sp.classList.contains('err')) sp.classList.add(jump && i < upTo ? 'skip' : 'ok');
       sp?.classList.remove('hid');
     }
     maxDone = Math.max(maxDone, upTo);

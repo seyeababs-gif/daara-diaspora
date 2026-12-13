@@ -247,3 +247,65 @@ Partager le lien du cours|Share the class link
 Lien du cours copié : collez-le dans WhatsApp, un SMS ou un e-mail.|Class link copied: paste it into WhatsApp, a text or an e-mail.
 Copiez le lien du cours :|Copy the class link:
 Cours publié : les élèves peuvent le réserver. Partagez son lien avec « 🔗 Partager le lien ».|Class published: students can book it. Share its link with “🔗 Share the link”.
+Pédagogie|Teaching
+Patience|Patience
+Correction de la récitation|Recitation correction
+Ponctualité|Punctuality
+{} sur 5|{} out of 5
+Nouvel enseignant · pas encore assez d'avis|New teacher · not enough reviews yet
+· {} avis|· {} reviews
+Modifier mon avis|Edit my review
+Votre avis sur {}|Your review of {}
+Votre avis aide les autres élèves à choisir. Il est publié avec votre prénom et l'initiale de votre nom :|Your review helps other students choose. It is published with your first name and the initial of your last name:
+Votre note|Your rating
+Préciser (facultatif)|More detail (optional)
+Commentaire (facultatif)|Comment (optional)
+Ce qui vous a aidé, la façon d'expliquer, l'ambiance du cours…|What helped you, the way of explaining, the atmosphere of the class…
+Restez respectueux : un avis injurieux ou hors sujet peut être retiré par l'équipe.|Please stay respectful: an abusive or off-topic review may be removed by the team.
+Publier mon avis|Publish my review
+Choisissez une note de 1 à 5 étoiles.|Choose a rating from 1 to 5 stars.
+Réponse de l'enseignant|Teacher's reply
+Modifier ma réponse|Edit my reply
+Répondre|Reply
+Signaler|Report
+{} avis d'élèves ayant suivi un cours|{} reviews from students who took a class
+{} avis pour l'instant : la note s'affichera à partir de {} avis.|{} review(s) so far: the rating will show from {} reviews.
+Pas encore d'avis.|No reviews yet.
+Seuls les élèves qui ont suivi un cours avec cet enseignant peuvent donner leur avis.|Only students who have taken a class with this teacher can leave a review.
+Avis sur {}|Reviews of {}
+Signaler cet avis|Report this review
+Pourquoi ?|Why?
+Injurieux ou irrespectueux|Abusive or disrespectful
+Hors sujet|Off-topic
+Faux avis|Fake review
+Informations personnelles|Personal information
+Autre|Other
+Signalé à l'équipe|Reported to the team
+Merci : l'équipe va regarder cet avis.|Thank you: the team will look at this review.
+Fermer|Close
+★ Donner mon avis|★ Leave a review
+★ Modifier mon avis|★ Edit my review
+★ Donner mon avis · {}|★ Leave a review · {}
+★ Modifier mon avis · {}|★ Edit my review · {}
+Merci pour votre avis !|Thank you for your review!
+Comment s'est passé votre cours avec {} ?|How was your class with {}?
+Votre avis aide les autres élèves à choisir.|Your review helps other students choose.
+Mes avis|My reviews
+Votre note sera visible par les élèves à partir de {} avis.|Your rating will be visible to students from {} reviews.
+Visible sur votre profil. Seuls vos élèves ayant suivi un cours peuvent donner un avis.|Shown on your profile. Only your students who took a class can leave a review.
+Un avis a été masqué par l'équipe.|A review was hidden by the team.
+Pas encore d'avis. Ils arrivent après vos premiers cours.|No reviews yet. They come after your first classes.
+Répondre à cet avis|Reply to this review
+Votre réponse sera publique, sous l'avis de {}. Restez courtois, même si l'avis est sévère.|Your reply will be public, under {}'s review. Stay courteous, even if the review is harsh.
+Publier|Publish
+Réponse publiée.|Reply published.
+Réponse retirée.|Reply removed.
+Avis signalés ({})|Reported reviews ({})
+{} sur {} · {}|{} on {} · {}
+Motif : {}|Reason: {}
+Masquer l'avis|Hide the review
+Garder|Keep
+Avis masqué.|Review hidden.
+Avis gardé.|Review kept.
+Seuls les élèves qui ont suivi un cours avec cet enseignant ces {} derniers jours peuvent donner leur avis.|Only students who took a class with this teacher in the last {} days can leave a review.
+Élève|Student

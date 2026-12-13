@@ -3,6 +3,7 @@
 //  - Supabase : base Postgres sécurisée par RLS, authentification, stockage et temps réel
 import { CONFIG, isDemo, hasBackend } from './config.js';
 import { DAY } from './lib/time.js';
+import { REVIEW_DAYS, COMMENT_MAX, REPLY_MAX, authorName, summarize } from './lib/reviews.js';
 import { normalize, problems, overlaps, sessionPrice, split, isGroup, seats, groupRoom, CANCEL_HOURS } from './lib/offers.js';
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -128,7 +129,7 @@ function alignDemoClasses() {
     if (b.demo_group && b.status === 'booked') { b.starts_at = nextWeekly(b.demo_group); b.room = groupRoom(b.offer_id, b.starts_at); }
   }
 }
-const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); addSubjects(); addOffers(); alignDemoClasses(); persist(); };
+const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); addSubjects(); addOffers(); addReviews(); alignDemoClasses(); persist(); };
 // Matières des enseignants d'exemple (Coran pour tous, Al-Akhdari pour certains)
 function addSubjects() {
   const AKH = ['u-t1', 'u-t3', 'u-t4'];
@@ -146,6 +147,31 @@ function addVolunteer() {
 }
 // Cours proposés par les enseignants d'exemple (ajoutés aussi aux démonstrations déjà ouvertes).
 // Gratuits ou payants, en tête-à-tête ou en groupe ; une séance payante rapporte 95 % à l'enseignant.
+// Avis d'exemple, laissés par des élèves fictifs qui ont suivi des cours.
+function addReviews() {
+  if (D.reviews) return;
+  const d = n => Date.now() - n * DAY;
+  const R = (teacher_id, author_name, rating, comment, days, criteria = {}, reply = '') => ({ id: uid(), teacher_id, child_id: 'x-' + uid().slice(0, 6), parent_id: 'x', author_name, rating, criteria, comment, created_at: d(days), updated_at: d(days), reply, replied_at: reply ? d(days - 1) : null, hidden: false, flags: [] });
+  D.reviews = [
+    R('u-t1', 'Fatou S.', 5, 'Très patient avec ma fille, il prend le temps de corriger chaque lettre. Elle a mémorisé Al-Mulk en deux mois.', 12, { pedagogie: 5, patience: 5, tajwid: 5, ponctualite: 4 }, 'Barakallahu fikum, Aïcha travaille très bien.'),
+    R('u-t1', 'Omar B.', 5, 'Méthode claire pour la mémorisation, et les révisions sont bien organisées.', 25, { pedagogie: 5, ponctualite: 5 }),
+    R('u-t1', 'Aminata K.', 4, 'Très bon enseignant. Parfois un peu de retard au début du cours.', 40, { ponctualite: 3, pedagogie: 5 }),
+    R('u-t1', 'Ismaïla N.', 5, '', 55),
+    R('u-t1', 'Mariam T.', 5, 'Mes deux enfants adorent ses cours.', 70, { patience: 5 }),
+    R('u-t2', 'Sophie M.', 5, 'Parfaite pour les petits : mon fils de 6 ans lit maintenant l\'alphabet seul.', 9, { patience: 5, pedagogie: 5 }),
+    R('u-t2', 'Abdou D.', 4, 'Cours ludiques, on voit les progrès chaque semaine.', 30),
+    R('u-t2', 'Nafi G.', 5, 'Douce et très encourageante.', 48, { patience: 5 }),
+    R('u-t2', 'Yacine L.', 4, '', 60),
+    R('u-t3', 'Julien A.', 5, 'Converti depuis peu, j\'avais peur de mal prononcer : il explique chaque règle avec calme, en anglais quand je bloque.', 6, { pedagogie: 5, tajwid: 5 }, 'Merci Julien, continuez ainsi !'),
+    R('u-t3', 'Rokhaya F.', 5, 'Excellent en tajwid, très précis.', 20, { tajwid: 5 }),
+    R('u-t3', 'Bilal H.', 4, 'Très compétent. Les cours du soir tombent bien avec mon travail.', 35),
+    R('u-t4', 'Coumba W.', 5, 'Une enseignante très attentive à la prononciation.', 15, { tajwid: 5 }),
+    R('u-t6', 'Awa D.', 5, 'Le groupe du samedi est très bienveillant, on n\'a pas honte de se tromper.', 8, { patience: 5 }),
+    R('u-t6', 'Binta S.', 5, 'Merci Sokhna pour votre patience, et c\'est gratuit !', 16),
+    R('u-t6', 'Karim O.', 4, 'Bon cours pour débutants.', 29)
+  ];
+  persist();
+}
 function addOffers() {
   if (D.offers) return;
   const sl = list => list.map(([w, h, m = 0]) => ({ weekday: w, start_minute_utc: h * 60 + m }));
@@ -187,7 +213,7 @@ const idbPut = async (k, v) => { const db = await idb(); return new Promise((res
 const idbGet = async k => { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('a').objectStore('a').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); };
 
 const prof = id => D.profiles.find(p => p.id === id);
-const teacherFull = t => ({ ...t, full_name: prof(t.id)?.full_name || '', availability: D.availability.filter(a => a.teacher_id === t.id), offers: (D.offers || []).filter(o => o.teacher_id === t.id) });
+const teacherFull = t => ({ ...t, full_name: prof(t.id)?.full_name || '', availability: D.availability.filter(a => a.teacher_id === t.id), offers: (D.offers || []).filter(o => o.teacher_id === t.id), rating: summarize((D.reviews || []).filter(r => r.teacher_id === t.id)) });
 const bookingFull = b => {
   const t = D.teachers.find(x => x.id === b.teacher_id), c = D.children.find(x => x.id === b.child_id), p = prof(b.parent_id);
   const o = (D.offers || []).find(x => x.id === b.offer_id);
@@ -220,7 +246,7 @@ const demo = {
   async signOut() { session = null; try { localStorage.removeItem(SKEY); } catch (e) { /* */ } },
   async resetPassword() { /* rien à envoyer en démonstration */ },
   async setPassword() { /* */ },
-  async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); addSubjects(); addOffers(); alignDemoClasses(); persist(); },
+  async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); addSubjects(); addOffers(); addReviews(); alignDemoClasses(); persist(); },
   async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
 
   async children() { const me = prof(session); return D.children.filter(c => me.role === 'admin' || c.parent_id === session); },
@@ -242,6 +268,39 @@ const demo = {
   /** Places prises par séance : { 'idDuCours|début': nombre }. */
   async seatsTaken() { const m = {}; for (const b of D.bookings) if (b.status !== 'cancelled' && b.offer_id) { const k = b.offer_id + '|' + b.starts_at; m[k] = (m[k] || 0) + 1; } return m; },
   async myOffers() { return (D.offers || []).filter(o => o.teacher_id === session); },
+  // --- Avis ---
+  /** Enseignants que l'élève connecté peut noter : un cours terminé avec lui il y a 30 jours au plus. */
+  async reviewTargets() {
+    const lim = Date.now() - REVIEW_DAYS * DAY, out = new Map();
+    for (const b of D.bookings) {
+      if (b.parent_id !== session || b.status !== 'done' || b.starts_at < lim) continue;
+      const k = b.teacher_id + '|' + b.child_id, x = out.get(k);
+      if (!x || x.last_at < b.starts_at) out.set(k, { teacher_id: b.teacher_id, child_id: b.child_id, last_at: b.starts_at, teacher_name: prof(b.teacher_id)?.full_name, teacher_color: D.teachers.find(t => t.id === b.teacher_id)?.color, child_name: D.children.find(c => c.id === b.child_id)?.first_name });
+    }
+    return [...out.values()].map(x => ({ ...x, review: D.reviews.find(r => r.teacher_id === x.teacher_id && r.child_id === x.child_id) || null }));
+  },
+  async myAuthorName(child_id) { const c = D.children.find(x => x.id === child_id), p = prof(session); const last = (p?.full_name || '').trim().split(/\s+/).slice(1).join(' '); return authorName(c?.is_adult ? (p?.full_name || '').split(/\s+/)[0] : c?.first_name, last); },
+  async saveReview({ teacher_id, child_id, rating, criteria = {}, comment = '' }) {
+    const ok = (await this.reviewTargets()).some(x => x.teacher_id === teacher_id && x.child_id === child_id);
+    if (!ok) throw new Error(`Seuls les élèves qui ont suivi un cours avec cet enseignant ces ${REVIEW_DAYS} derniers jours peuvent donner leur avis.`);
+    rating = Math.round(+rating); if (!(rating >= 1 && rating <= 5)) throw new Error('Choisissez une note de 1 à 5 étoiles.');
+    const crit = Object.fromEntries(Object.entries(criteria).filter(([, v]) => v >= 1 && v <= 5).map(([k, v]) => [k, Math.round(v)]));
+    const r = D.reviews.find(x => x.teacher_id === teacher_id && x.child_id === child_id), now = Date.now(), text = String(comment).slice(0, COMMENT_MAX);
+    if (r) Object.assign(r, { rating, criteria: crit, comment: text, updated_at: now });
+    else D.reviews.push({ id: uid(), teacher_id, child_id, parent_id: session, author_name: await this.myAuthorName(child_id), rating, criteria: crit, comment: text, created_at: now, updated_at: now, reply: '', replied_at: null, hidden: false, flags: [] });
+    persist();
+  },
+  async teacherReviews(teacher_id) { return D.reviews.filter(r => r.teacher_id === teacher_id && (!r.hidden || r.parent_id === session || r.teacher_id === session)).sort((a, b) => b.updated_at - a.updated_at).map(({ flags, ...r }) => r); },
+  async replyReview(id, reply) {
+    const r = D.reviews.find(x => x.id === id && x.teacher_id === session); if (!r) throw new Error('Action non autorisée.');
+    r.reply = String(reply).trim().slice(0, REPLY_MAX); r.replied_at = r.reply ? Date.now() : null; persist();
+  },
+  async flagReview(id, reason) {
+    const r = D.reviews.find(x => x.id === id); if (!r || !session) throw new Error('Action non autorisée.');
+    if (!r.flags.some(f => f.user_id === session)) r.flags.push({ user_id: session, reason, at: Date.now(), handled: false }); persist();
+  },
+  async flaggedReviews() { return D.reviews.filter(r => r.flags.some(f => !f.handled)).map(r => ({ ...r, teacher_name: prof(r.teacher_id)?.full_name, reasons: r.flags.filter(f => !f.handled).map(f => f.reason) })); },
+  async moderateReview(id, hide) { const r = D.reviews.find(x => x.id === id); if (!r) return; r.hidden = !!hide; r.flags.forEach(f => f.handled = true); persist(); },
   async saveOffer(o) {
     const x = normalize({ ...o, teacher_id: session });
     const pb = problems(x); if (pb.length) throw new Error(pb[0]);
@@ -397,7 +456,9 @@ const supa = {
   async teachers({ all = false } = {}) {
     let q = sb.from('teachers').select('*, profiles!inner(full_name), availability(*), offers(*)');
     if (!all) q = q.eq('verified', true);
-    return ok(await q).map(t => ({ ...t, full_name: t.profiles.full_name, verified_at: ms(t.verified_at) }));
+    const [rows, rt] = await Promise.all([q, sb.rpc('teacher_ratings')]);
+    const R = Object.fromEntries((rt.data || []).map(r => [r.teacher_id, { n: r.n, avg: +r.avg, crit: {} }]));
+    return ok(rows).map(t => ({ ...t, full_name: t.profiles.full_name, verified_at: ms(t.verified_at), rating: R[t.id] || { n: 0, avg: 0, crit: {} } }));
   },
   async myTeacher() { const m = await this.me(); const t = ok(await sb.from('teachers').select('*, availability(*), offers(*)').eq('id', m.id).maybeSingle()); return t && { ...t, full_name: m.full_name }; },
   async updateMyTeacher(patch) { const m = await this.me(); delete patch.verified; ok(await sb.from('teachers').update(patch).eq('id', m.id)); },
@@ -409,6 +470,44 @@ const supa = {
   },
   async booking(id) { return (await this.bookings()).find(b => b.id === id) || null; },
   async takenSlots() { const { data } = await sb.rpc('taken_slots'); return (data || []).map(r => r.teacher_id + '|' + ms(r.starts_at)); },
+  // --- Avis (le serveur vérifie qu'il y a bien eu un cours terminé, et calcule le nom affiché) ---
+  async reviewTargets() {
+    const m = await this.me(), since = new Date(Date.now() - REVIEW_DAYS * 864e5).toISOString();
+    const rows = ok(await sb.from('bookings').select('teacher_id, child_id, starts_at, children(first_name), teachers(color, profiles(full_name))').eq('parent_id', m.id).eq('status', 'done').gte('starts_at', since));
+    const mine = ok(await sb.from('reviews').select('*').eq('parent_id', m.id));
+    const out = new Map();
+    for (const b of rows) { const k = b.teacher_id + '|' + b.child_id, at = ms(b.starts_at), x = out.get(k);
+      if (!x || x.last_at < at) out.set(k, { teacher_id: b.teacher_id, child_id: b.child_id, last_at: at, teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name }); }
+    return [...out.values()].map(x => ({ ...x, review: mine.find(r => r.teacher_id === x.teacher_id && r.child_id === x.child_id) || null }));
+  },
+  async myAuthorName(child_id) {
+    const m = await this.me(), c = ok(await sb.from('children').select('first_name, is_adult').eq('id', child_id).single());
+    const parts = (m.full_name || '').trim().split(/\s+/);
+    return authorName(c.is_adult ? parts[0] : c.first_name, parts.slice(1).join(' '));
+  },
+  async saveReview({ teacher_id, child_id, rating, criteria = {}, comment = '' }) {
+    const m = await this.me();
+    const { error } = await sb.from('reviews').upsert({ teacher_id, child_id, parent_id: m.id, rating, criteria, comment: String(comment).slice(0, COMMENT_MAX) }, { onConflict: 'teacher_id,child_id' });
+    if (error) throw new Error(/review not allowed/.test(error.message) ? `Seuls les élèves qui ont suivi un cours avec cet enseignant ces ${REVIEW_DAYS} derniers jours peuvent donner leur avis.` : fr(error.message));
+  },
+  async teacherReviews(teacher_id) {
+    return ok(await sb.from('reviews').select('*').eq('teacher_id', teacher_id).order('updated_at', { ascending: false }))
+      .map(r => ({ ...r, created_at: ms(r.created_at), updated_at: ms(r.updated_at), replied_at: ms(r.replied_at) }));
+  },
+  async replyReview(id, reply) { ok(await sb.from('reviews').update({ reply: String(reply).trim().slice(0, REPLY_MAX) }).eq('id', id)); },
+  async flagReview(id, reason) {
+    const { error } = await sb.from('review_flags').insert({ review_id: id, reason });
+    if (error && error.code !== '23505') throw new Error(fr(error.message));
+  },
+  async flaggedReviews() {
+    const fl = ok(await sb.from('review_flags').select('reason, reviews(*, teachers(profiles(full_name)))').eq('handled', false));
+    const m = new Map(); for (const f of fl) { const r = f.reviews; if (!r) continue; const x = m.get(r.id) || { ...r, teacher_name: r.teachers?.profiles?.full_name, reasons: [] }; x.reasons.push(f.reason); m.set(r.id, x); }
+    return [...m.values()];
+  },
+  async moderateReview(id, hide) {
+    ok(await sb.from('reviews').update({ hidden: !!hide }).eq('id', id));
+    ok(await sb.from('review_flags').update({ handled: true }).eq('review_id', id));
+  },
   async seatsTaken() { const { data } = await sb.rpc('seats_taken'); const m = {}; for (const r of data || []) m[r.offer_id + '|' + ms(r.starts_at)] = r.n; return m; },
   async myOffers() { const m = await this.me(); return ok(await sb.from('offers').select('*').eq('teacher_id', m.id).order('created_at')).map(o => ({ ...o, price_hour: +o.price_hour })); },
   async saveOffer(o) {

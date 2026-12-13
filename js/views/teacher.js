@@ -5,6 +5,7 @@ import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah } from '../data/surahs.js';
 import { maybeTour } from '../lib/help.js';
 import { eur, toFcfa, offerTitle, COMMISSION } from '../lib/offers.js';
+import { summarize, starsHTML, avg1, reviewItem, MIN_SHOWN, REPLY_MAX } from '../lib/reviews.js';
 
 const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement bancaire' };
 const fcfa = n => Math.round(n).toLocaleString(LOCALE) + ' FCFA';
@@ -12,6 +13,7 @@ const fcfa = n => Math.round(n).toLocaleString(LOCALE) + ' FCFA';
 export default async function teacher(el, ctx) {
   const api = ctx.api, now = Date.now();
   const [t, bookings, recs, payouts] = await Promise.all([api.myTeacher(), api.bookings(), api.recitations(), api.payouts()]);
+  let reviews = t ? await api.teacherReviews(t.id).catch(() => []) : [];
   const mine = bookings.filter(b => b.teacher_id === ctx.me.id);
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
   const done = mine.filter(b => b.status === 'done');
@@ -70,6 +72,7 @@ export default async function teacher(el, ctx) {
         <div class="list">${toReview.length ? toReview.map(r => `<div><div class="row between"><b>${esc(r.child_name)}</b><span class="small mut">${r.surah ? esc(surah(r.surah).name) + ' · ' : ''}${esc(fDay(r.created_at, DAKAR))}</span></div>
           <div class="row" style="margin-top:6px"><button class="btn soft sm" data-listen="${r.id}">Écouter</button><button class="btn sm" data-fb="${r.id}">Répondre</button></div><div data-audio="${r.id}"></div></div>`).join('') : '<p class="mut">Aucune récitation en attente.</p>'}</div>
       </div>
+      <div class="card" id="myrev"></div>
       <div class="card">
         <h3>Mes élèves</h3>
         <div class="list">${students.length ? students.map(b => `<div class="row between"><div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b><div class="small mut">${b.child_is_adult ? 'Élève adulte' : 'Famille ' + esc((b.parent_name || '').split(' ').slice(-1)[0])}${b.parent_tz ? ' · ' + esc(b.parent_tz.split('/')[1]?.replace('_', ' ')) : ''}</div></div></div><button class="btn ghost sm" data-prog="${b.child_id}">Progression</button></div>`).join('') : '<p class="mut">Pas encore d\'élève.</p>'}</div>
@@ -78,8 +81,26 @@ export default async function teacher(el, ctx) {
     </div>
   </div>`;
 
+  // Mes avis : visibles par moi même sous 3 avis ; je peux répondre une fois publiquement à chacun.
+  const drawRev = () => {
+    const sm = summarize(reviews);
+    $('#myrev', el).innerHTML = `<div class="row between"><h3 style="margin:0">Mes avis</h3>${sm.n ? `<span>${starsHTML(sm.avg, 16)} <b>${avg1(sm.avg)}</b> <span class="small mut">· ${sm.n} avis</span></span>` : ''}</div>
+      ${sm.n < MIN_SHOWN ? `<p class="small mut">Votre note sera visible par les élèves à partir de ${MIN_SHOWN} avis.</p>` : '<p class="small mut">Visible sur votre profil. Seuls vos élèves ayant suivi un cours peuvent donner un avis.</p>'}
+      <div class="stack" style="gap:10px">${reviews.length ? reviews.slice(0, 6).map(r => (r.hidden ? '<p class="small mut">Un avis a été masqué par l\'équipe.</p>' : reviewItem(r, { canReply: true }))).join('') : '<p class="small mut">Pas encore d\'avis. Ils arrivent après vos premiers cours.</p>'}</div>`;
+  };
+  drawRev();
   maybeTour('teacher');
   el.addEventListener('click', async e => {
+    const rp = e.target.closest('[data-reply]');
+    if (rp) {
+      const r = reviews.find(x => x.id === rp.dataset.reply);
+      const txt = await modal({ title: r.reply ? 'Modifier ma réponse' : 'Répondre à cet avis',
+        body: `<p class="small mut" style="margin-top:0">Votre réponse sera publique, sous l'avis de ${esc(r.author_name)}. Restez courtois, même si l'avis est sévère.</p><textarea id="rp-t" rows="4" maxlength="${REPLY_MAX}">${esc(r.reply || '')}</textarea>`,
+        actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Publier', value: o => o.querySelector('#rp-t').value.trim() }] });
+      if (txt == null) return;
+      try { await api.replyReview(r.id, txt); reviews = await api.teacherReviews(t.id); drawRev(); toast(txt ? 'Réponse publiée.' : 'Réponse retirée.', 'good'); } catch (x) { toast(x.message, 'bad'); }
+      return;
+    }
     if (e.target.closest('#payout')) {
       const method = $('#pm', el).value, amount = owed;
       if (!(await confirmBox('Demander le versement', `${fcfa(amount)} pour ${unpaid.length} séances, par ${METHODS[method]}${t?.payout_account ? ' au ' + t.payout_account : ''}.`, 'Confirmer'))) return;

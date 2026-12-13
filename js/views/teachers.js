@@ -4,13 +4,15 @@ import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
 import { fDay, fTime, fLong, DAKAR, TIMEZONES } from '../lib/time.js';
 import { SURAHS, KIDS_PATH } from '../data/surahs.js';
 import { addChildDialog } from './parent.js';
+import { ratingLine, reviewsDialog, reviewDialog } from '../lib/reviews.js';
 import { LEVELS, AUDIENCES, GENDERS, CANCEL_HOURS, COMMISSION, nextSessions, isGroup, seats, sessionPrice, split, eur, offerTitle, badges, shareOffer } from '../lib/offers.js';
 
 export const SPEC = { qaida: 'Qaïda (débutants)', lecture: 'Lecture', tajwid: 'Tajwid', hifz: 'Mémorisation (hifz)' };
 
 export default async function teachers(el, ctx, params = [], name = '') {
   const api = ctx.api, me = ctx.me;
-  const [list, bookings, taken] = await Promise.all([api.teachers(), me ? api.bookings() : Promise.resolve([]), api.seatsTaken().catch(() => ({}))]);
+  const [list, bookings, taken, targets] = await Promise.all([api.teachers(), me ? api.bookings() : Promise.resolve([]), api.seatsTaken().catch(() => ({})),
+    me && ['parent', 'student'].includes(me.role) ? api.reviewTargets().catch(() => []) : Promise.resolve([])]);
   const mineAt = new Set(bookings.filter(b => b.status !== 'cancelled').map(b => b.offer_id + '|' + b.starts_at));
   const offersOf = t => (t.offers || []).filter(o => o.active && o.slots?.length);
   const langs = [...new Set(list.flatMap(t => offersOf(t).flatMap(o => o.languages)))].sort();
@@ -61,7 +63,9 @@ export default async function teachers(el, ctx, params = [], name = '') {
     $('#list', el).innerHTML = rows.length ? rows.map(({ t, os }) => `<article class="card tcard">
         <div class="head">${avatar(t.full_name, t.color, 60)}<div><h3 style="margin:0">${esc(t.full_name)}</h3>
           <div class="small mut">${esc(t.city || 'Sénégal')} · ${t.years_experience || 0} ans d'expérience</div>
+          ${ratingLine(t.rating, t.id)}
           <div class="chips" style="margin-top:6px"><span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}</div></div></div>
+        ${targets.filter(x => x.teacher_id === t.id).map(x => `<button class="btn soft sm" type="button" data-review="${t.id}" data-child="${x.child_id}" style="align-self:flex-start">★ ${x.review ? 'Modifier mon avis' : 'Donner mon avis'}${targets.filter(y => y.teacher_id === t.id).length > 1 ? ' · ' + esc(x.child_name) : ''}</button>`).join('')}
         ${t.bio ? `<p style="margin:0">${esc(t.bio)}</p>` : ''}
         ${os.map(o => offerHTML(t, o)).join('')}
       </article>`).join('') : `<div class="card">${empty('Aucun cours ne correspond', 'Essayez d\'élargir les filtres.')}</div>`;
@@ -73,6 +77,16 @@ export default async function teachers(el, ctx, params = [], name = '') {
   $('#tz', el)?.addEventListener('change', e => { tz = e.target.value; draw(); });
 
   el.addEventListener('click', async e => {
+    const rv = e.target.closest('[data-reviews]');
+    if (rv) return reviewsDialog(api, list.find(t => t.id === rv.dataset.reviews), me);
+    const gv = e.target.closest('[data-review]');
+    if (gv) {
+      const x = targets.find(y => y.teacher_id === gv.dataset.review && y.child_id === gv.dataset.child), t = list.find(y => y.id === x.teacher_id);
+      const v = await reviewDialog({ teacherName: t.full_name, author: await api.myAuthorName(x.child_id), existing: x.review });
+      if (!v) return;
+      try { await api.saveReview({ teacher_id: t.id, child_id: x.child_id, ...v }); toast('Merci pour votre avis !', 'good'); ctx.go(location.hash.slice(2) || 'enseignants'); } catch (err) { toast(err.message, 'bad'); }
+      return;
+    }
     const sh = e.target.closest('[data-share]');
     if (sh) { const o = list.flatMap(t => t.offers || []).find(x => x.id === sh.dataset.share); return shareOffer(o, sh.dataset.tn, toast); }
     const s = e.target.closest('.slot:not(.taken)'); if (!s) return;

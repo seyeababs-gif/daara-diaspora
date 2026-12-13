@@ -957,3 +957,26 @@ body.in-class #app { padding-bottom: 72px }
 @media (max-width: 640px) { .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .filters select { width: 100%; min-width: 0 } }
 .share-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line, #0002); background: transparent; cursor: pointer; font-size: 16px; flex: none; display: grid; place-items: center }
 .share-btn:hover { background: #0001 }
+/* Avis */
+.stars { display: inline-flex; gap: 1px; vertical-align: -2px }
+.stars i { font-style: normal; font-size: var(--s, 16px); line-height: 1; color: #0002 }
+.stars i.on { color: #e0a526 }
+.stars i.half { background: linear-gradient(90deg, #e0a526 50%, #0002 50%); -webkit-background-clip: text; background-clip: text; color: transparent }
+.rate-line { border: 0; background: none; padding: 2px 0; margin-top: 4px; font: inherit; font-size: 14px; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-align: left }
+.rate-line:hover b, .rate-line:hover .mut { text-decoration: underline }
+.star-pick { display: inline-flex; gap: 4px }
+.star-pick button { border: 0; background: none; padding: 2px; font-size: var(--s, 28px); line-height: 1; color: #0002; cursor: pointer; min-height: 0 }
+.star-pick button.on { color: #e0a526 }
+.rv-form details { margin-top: 10px }
+.rv-crit { padding: 4px 0 }
+.rv { border-top: 1px solid var(--line, #0001); padding-top: 10px }
+.rv p { margin: 6px 0 }
+.rv-reply { margin: 6px 0 0 12px; padding: 8px 10px; border-left: 3px solid var(--g, #0e4d3c); background: #0e4d3c0d; border-radius: 0 8px 8px 0 }
+.rv-reply p { margin: 2px 0 0 }
+.rv-sum { display: flex; align-items: center; gap: 14px }
+.rv-big { font-size: 40px; font-weight: 800; line-height: 1 }
+.rv-crits { margin: 12px 0; display: grid; gap: 6px }
+.rv-ask { display: flex; flex-direction: column; gap: 10px; border-color: #e0a52688 }
+.linkish { border: 0; background: none; padding: 0; color: var(--g, #0e4d3c); text-decoration: underline; cursor: pointer; font: inherit; min-height: 0 }
+:root[data-theme=dark] .stars i:not(.on):not(.half), :root[data-theme=dark] .star-pick button:not(.on) { color: #fff3 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .stars i:not(.on):not(.half), :root:not([data-theme=light]) .star-pick button:not(.on) { color: #fff3 } }

@@ -6,6 +6,7 @@ import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
 import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { GOALS } from '../config.js';
 import { eur } from '../lib/offers.js';
+import { reviewDialog } from '../lib/reviews.js';
 import { setPath, goalList, wireGoalList, pathStrip } from '../lib/path.js';
 import { dueCount, practicable } from './practice.js';
 import { COURSES, nextLesson, isPassed } from '../data/lessons.js';
@@ -46,7 +47,9 @@ export default async function student(el, ctx) {
   const [me] = await ctx.children();
   if (!me) { el.innerHTML = `<div class="card">${empty('Profil introuvable', 'Contactez l\'équipe pour finaliser votre compte.')}</div>`; return; }
   ctx.state.childId = me.id;
-  const [bookings, reports, memo, evals, lessons] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.evaluations(me.id), api.lessons(me.id)]);
+  const [bookings, reports, memo, evals, lessons, targets] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.evaluations(me.id), api.lessons(me.id), api.reviewTargets().catch(() => [])]);
+  // Invitation à donner son avis après un cours terminé (une seule à la fois, celle du cours le plus récent).
+  const ask = targets.filter(x => !x.review).sort((a, b) => b.last_at - a.last_at)[0];
   const mine = bookings.filter(b => b.child_id === me.id);
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
   const next = upcoming[0];
@@ -71,6 +74,8 @@ export default async function student(el, ctx) {
   el.innerHTML = `
   <div class="home-head"><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2>
     <button class="path-chip" id="goal" type="button" style="--gc:${goal.color}" aria-label="Changer de parcours"><span class="small mut">Mon parcours</span><b>${esc(goal.short || goal.name)}</b><span class="path-chg">Changer</span></button></div>
+  ${ask ? `<section class="card rv-ask"><div class="row">${avatar(ask.teacher_name, ask.teacher_color, 40)}<div><b>Comment s'est passé votre cours avec ${esc(ask.teacher_name)} ?</b><div class="small mut">Votre avis aide les autres élèves à choisir.</div></div></div>
+    <div class="star-pick" style="--s:34px">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-ask="${i}" aria-label="${i} sur 5">★</button>`).join('')}</div></section>` : ''}
   <div class="choose">
     <section class="card choice main">
       <span class="choice-k">Avec un enseignant · recommandé</span>
@@ -111,6 +116,12 @@ export default async function student(el, ctx) {
 
   el.addEventListener('click', async e => {
     if (e.target.closest('#rev')) return showRev();
+    const st = e.target.closest('[data-ask]');
+    if (st && ask) {
+      const v = await reviewDialog({ teacherName: ask.teacher_name, author: await api.myAuthorName(ask.child_id), start: +st.dataset.ask });
+      if (!v) return;
+      try { await api.saveReview({ teacher_id: ask.teacher_id, child_id: ask.child_id, ...v }); toast('Merci pour votre avis !', 'good'); return ctx.go('eleve'); } catch (x) { return toast(x.message, 'bad'); }
+    }
     const pick = e.target.closest('[data-goal]');
     if (pick) { await api.updateChild(me.id, { goal: pick.dataset.goal }); toast(`Parcours : ${GOALS.find(g => g.id === pick.dataset.goal).name}`, 'good'); return ctx.go('eleve'); }
     if (e.target.closest('#goal')) {

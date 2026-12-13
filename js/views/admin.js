@@ -9,7 +9,7 @@ const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free 
 
 export default async function admin(el, ctx) {
   const api = ctx.api;
-  const [stats, teachers, payouts, safety, bookings] = await Promise.all([api.adminStats(), api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings()]);
+  const [stats, teachers, payouts, safety, bookings, flagged] = await Promise.all([api.adminStats(), api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings(), api.flaggedReviews().catch(() => [])]);
   const pending = teachers.filter(t => !t.verified);
   const toPay = payouts.filter(p => p.status === 'requested');
   const openSafety = safety.filter(s => !s.resolved);
@@ -24,6 +24,10 @@ export default async function admin(el, ctx) {
     <div class="card stat"><b>${eur(stats.commission || 0)}</b><span>commission (5 %) · ${stats.paid || 0} cours payants · ${stats.free || 0} gratuits</span></div>
     <div class="card stat"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
   </div>
+  ${flagged.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--gold, #e0a526)"><h3>Avis signalés (${flagged.length})</h3><div class="list">${flagged.map(r => `<div class="stack" style="gap:6px">
+      <div class="small"><b>${esc(r.author_name)}</b> sur <b>${esc(r.teacher_name)}</b> · ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+      ${r.comment ? `<p style="margin:0">${esc(r.comment)}</p>` : ''}<div class="small mut">Motif : ${r.reasons.map(esc).join(', ')}</div>
+      <div class="row" style="gap:8px"><button class="btn sm" data-rvhide="${r.id}">Masquer l'avis</button><button class="btn ghost sm" data-rvkeep="${r.id}">Garder</button></div></div>`).join('')}</div></div>` : ''}
   ${openSafety.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--red)"><h3 style="color:var(--red)">Signalements à traiter (${openSafety.length})</h3><div class="list">${openSafety.map(s => `<div><div class="row between"><b>${esc(s.reporter_name)}</b><span class="small mut">${esc(fDay(s.created_at, DAKAR))}</span></div><p style="margin:4px 0">${esc(s.body)}</p><button class="btn sm ghost" data-safe="${s.id}">Marquer comme traité</button></div>`).join('')}</div></div>` : ''}
   <div class="grid g2">
     <div class="card">
@@ -48,6 +52,8 @@ export default async function admin(el, ctx) {
   </div>`;
 
   el.addEventListener('click', async e => {
+    const rh = e.target.closest('[data-rvhide]'); if (rh) { await api.moderateReview(rh.dataset.rvhide, true); toast('Avis masqué.'); return ctx.go('admin'); }
+    const rk = e.target.closest('[data-rvkeep]'); if (rk) { await api.moderateReview(rk.dataset.rvkeep, false); toast('Avis gardé.'); return ctx.go('admin'); }
     const ok = e.target.closest('[data-ok]'); if (ok) { await api.verifyTeacher(ok.dataset.ok, true); toast('Enseignant validé : il est maintenant visible des familles.', 'good'); return ctx.go('admin'); }
     const ko = e.target.closest('[data-ko]'); if (ko) { if (await confirmBox('Suspendre ce profil ?', 'Il ne sera plus visible des familles. Les cours déjà réservés restent à gérer.', 'Suspendre', true)) { await api.verifyTeacher(ko.dataset.ko, false); toast('Profil suspendu.'); ctx.go('admin'); } return; }
     const p = e.target.closest('[data-pay]'); if (p) { if (await confirmBox('Confirmer le versement ?', 'À faire après avoir envoyé l\'argent par le moyen choisi.', 'C\'est versé')) { await api.markPaid(p.dataset.pay); toast('Versement enregistré.', 'good'); ctx.go('admin'); } return; }

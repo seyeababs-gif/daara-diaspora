@@ -1,0 +1,52 @@
+name: Vérifier les relais TURN
+on: workflow_dispatch
+jobs:
+  turn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Appeler la fonction turn (n'affiche jamais les identifiants)
+        run: |
+          KEY=$(grep -o "SUPABASE_ANON_KEY: '[^']*'" js/config.js | cut -d"'" -f2)
+          URL=$(grep -o "SUPABASE_URL: '[^']*'" js/config.js | cut -d"'" -f2)
+          curl -s -X POST "$URL/functions/v1/turn" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -o r.json -w "HTTP %{http_code}\n"
+          python3 - <<'PY'
+          import json
+          j = json.load(open('r.json'))
+          print('relais :', j.get('relay'), '| erreur :', j.get('error'))
+          for s in j.get('iceServers', []):
+              u = s.get('urls'); u = u if isinstance(u, list) else [u]
+              print(' -', ', '.join(u), '| identifiants fournis :', bool(s.get('username') and s.get('credential')))
+          assert j.get('relay') is True, 'Pas de relais TURN'
+          PY
+      - name: Tester un vrai passage par le relais (Chrome, connexion forcée en relais)
+        run: |
+          pip install playwright==1.47.0 >/dev/null
+          KEY=$(grep -o "SUPABASE_ANON_KEY: '[^']*'" js/config.js | cut -d"'" -f2)
+          URL=$(grep -o "SUPABASE_URL: '[^']*'" js/config.js | cut -d"'" -f2)
+          python3 - "$URL" "$KEY" <<'PY'
+          import sys, json
+          from playwright.sync_api import sync_playwright
+          url, key = sys.argv[1], sys.argv[2]
+          js = """async ([url, key]) => {
+            const r = await fetch(url + '/functions/v1/turn', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key } });
+            const { iceServers } = await r.json();
+            const cfg = { iceServers, iceTransportPolicy: 'relay' };
+            const a = new RTCPeerConnection(cfg), b = new RTCPeerConnection(cfg);
+            a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate);
+            b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate);
+            const ch = a.createDataChannel('t');
+            const got = new Promise(res => { b.ondatachannel = e => { e.channel.onmessage = m => res(m.data); }; });
+            ch.onopen = () => ch.send('salam');
+            await a.setLocalDescription(); await b.setRemoteDescription(a.localDescription);
+            await b.setLocalDescription(); await a.setRemoteDescription(b.localDescription);
+            const msg = await Promise.race([got, new Promise(r => setTimeout(() => r(null), 15000))]);
+            return { msg, state: a.connectionState };
+          }"""
+          with sync_playwright() as p:
+              br = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+              pg = br.new_page(); pg.goto('about:blank')
+              res = pg.evaluate(js, [url, key]); print('connexion forcée par le relais :', res)
+              assert res['msg'] == 'salam', 'Le relais ne transmet pas'
+              br.close()
+          PY

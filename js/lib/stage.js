@@ -209,7 +209,7 @@ export function stage(chan, me, ui, opts) {
       if (m.t === 'hi') { if (Date.now() - (a.sent || 0) > 3000) { a.sent = Date.now(); sendTo(m.from, { t: 'live', live }); } if (m.hand) hands.set(m.from, { name: a.name, at: hands.get(m.from)?.at || Date.now() }); else if (m.hand === false) hands.delete(m.from); emitStage(); }
       else if (m.t === 'hand') { if (m.up) hands.set(m.from, { name: a.name, at: Date.now() }); else hands.delete(m.from); emitStage(); }
       else if (m.t === 'pub') { const sp = live.speakers.find(s => s.id === m.from); if (sp) { sp.s = m.s; sp.tr = m.tr; pubLive(); sync(); } }
-      else if (m.t === 'unpub') { if (live.speakers.some(s => s.id === m.from)) { live.speakers = live.speakers.filter(s => s.id !== m.from); pubLive(); sync(); } }
+      else if (m.t === 'unpub') { if (m.why) ui.toast?.(`${a.name} n'a pas pu ouvrir son micro${m.why === 'refused' ? ' (micro refusé sur son appareil)' : ''}.`); if (live.speakers.some(s => s.id === m.from)) { live.speakers = live.speakers.filter(s => s.id !== m.from); pubLive(); sync(); } }
       else if (m.t === 'bye') { audience.delete(m.from); hands.delete(m.from); if (live.speakers.some(s => s.id === m.from)) { live.speakers = live.speakers.filter(s => s.id !== m.from); pubLive(); sync(); } else emitStage(); }
       return;
     }
@@ -231,7 +231,11 @@ export function stage(chan, me, ui, opts) {
         wantSpeak = true; myHand = false;
         q(async () => {
           try { const r = await publishNow(); speaking = true; announce(r); ui.toast?.('🎙 Vous avez la parole : toute la salle vous entend.', 'good'); }
-          catch (e) { wantSpeak = false; ui.micError?.(e.name === 'NotAllowedError' ? 'refused' : 'missing'); sendTo(tkey, { t: 'unpub' }); }
+          catch (e) {
+            wantSpeak = false; log('micro', e?.name, e?.message);
+            ui.toast?.(e?.name === 'NotAllowedError' ? '🎙 Le micro est refusé : autorisez-le dans les réglages du navigateur, puis levez à nouveau la main.' : '🎙 Votre micro n\'a pas pu s\'ouvrir. Levez à nouveau la main pour réessayer.', 'bad');
+            sendTo(tkey, { t: 'unpub', why: e?.name === 'NotAllowedError' ? 'refused' : 'failed' });
+          }
           emit(); emitStage();
         });
       } else if (speaking || wantSpeak) {

@@ -159,7 +159,9 @@ const oops = err => {
   console.error(err);
   if (/play\(\)|NotAllowedError|AbortError|Failed to fetch dynamically/i.test(String(err?.message || err))) return;
   if (Date.now() - lastErr < 4000) return; lastErr = Date.now();
-  toast('Un petit problème est survenu. Si quelque chose ne répond plus, rechargez la page.', 'bad');
+  // En version de conception, on montre le détail : une capture d'écran suffit pour corriger.
+  const detail = CONFIG.DESIGN_MODE ? ` (détail : ${String(err?.message || err).slice(0, 120)}${err?.stack ? ' · ' + String(err.stack).split('\n').find(l => /\.js/.test(l))?.trim().replace(/^at\s+/, '').replace(location.origin, '').slice(0, 80) : ''})` : '';
+  toast('Un petit problème est survenu. Si quelque chose ne répond plus, rechargez la page.' + detail, 'bad');
 };
 addEventListener('unhandledrejection', e => oops(e.reason));
 addEventListener('error', e => { if (e.error) oops(e.error); });

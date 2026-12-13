@@ -886,7 +886,7 @@ body.in-class #app { padding-bottom: 72px }
 .rm-err { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line, #eee) }
 .rm-tag { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #fde2e2; color: #b42318 }
 .rm-tag.skipped_passage { background: #fff1cc; color: #8a5a00 }
-.rm-w { font-size: 24px } .rm-err .btn { margin-inline-start: auto }
+.rm-w { font-size: 24px } .rm-acts { display: flex; gap: 6px; margin-inline-start: auto }
 .rm-note { margin: 14px 4px 30px; line-height: 1.5 }
 
 .rm-detail { display: block; margin-top: 4px; font-size: 11px; color: var(--mut); word-break: break-word }

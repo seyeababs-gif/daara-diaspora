@@ -175,14 +175,21 @@ export default async function recite(el, ctx, params = []) {
     const list = [...marks.values()].filter(m => m.state === 'confirmed');
     if (!list.length && !final) { errsBox.innerHTML = ''; return; }
     errsBox.innerHTML = `<div class="card rm-errs"><b>${list.length ? `${list.length} point${list.length > 1 ? 's' : ''} à revoir` : 'Aucune erreur repérée'}</b>
+      ${list.length ? '<span class="small mut">L\'application peut se tromper : réécoutez le mot, et touchez « C\'était juste » si vous l\'aviez bien récité.</span>' : ''}
       ${list.map(m => {
         const f = flat[idx.get(m.k)], [t, d] = LABEL[m.e.errorClass] || ['À vérifier', ''];
-        return `<div class="rm-err"><span class="rm-tag ${m.e.errorClass}">${t}</span>
+        return `<div class="rm-err"><span class="rm-tag ${m.e.errorClass}">${t} ?</span>
           <span class="ar rm-w">${f ? esc(f.ar) : ''}</span><span class="small mut">verset ${m.e.location.ayah}${d ? ' · ' + d : ''}</span>
-          ${f ? `<button class="btn soft sm" data-play="${m.k}">▶ Écouter</button>` : ''}</div>`;
+          <span class="rm-acts">${f ? `<button class="btn soft sm" data-play="${m.k}">▶ Écouter</button>` : ''}<button class="btn ghost sm" data-ok="${esc(m.e.id)}" title="L'application s'est trompée">✓ C'était juste</button></span></div>`;
       }).join('')}</div>`;
   }
   errsBox.addEventListener('click', async ev => {
+    const okb = ev.target.closest('[data-ok]');
+    if (okb) { // fausse alerte : l'élève la retire
+      const m = marks.get(okb.dataset.ok);
+      if (m) { m.state = 'dismissed'; const sp = wordEl(m.k); if (sp) { sp.classList.remove('err', 'add', 'sus'); sp.classList.add('ok'); } }
+      drawErrors(!mic); return;
+    }
     const b = ev.target.closest('[data-play]'); if (!b) return;
     const f = flat[idx.get(b.dataset.play)]; if (!f) return;
     b.disabled = true;

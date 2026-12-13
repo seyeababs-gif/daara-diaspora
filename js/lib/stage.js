@@ -39,7 +39,8 @@ export function stage(chan, me, ui, opts) {
 
   // ----- État de la scène -----
   // Professeur : il tient l'état ; élèves : ils le reçoivent.
-  let live = isT ? { tkey: id, teacher: null, speakers: [], n: 0, cap: opts.cap || 0, name: me.name } : null;
+  let live = isT ? { tkey: id, since: Date.now(), teacher: null, speakers: [], n: 0, cap: opts.cap || 0, name: me.name } : null;
+  let passive = false;                         // (professeur) le direct a été rouvert sur un autre appareil ou onglet
   const audience = new Map();                  // (professeur) id élève -> { name, seen }
   const hands = new Map();                     // (professeur) id élève -> { name, at }
   let invited = false, micOk = false, failAt = 0, myHand = false, handAck = true, handSentAt = 0, speaking = false, wantSpeak = false, lastLive = 0, hiAt = 0;
@@ -179,7 +180,7 @@ export function stage(chan, me, ui, opts) {
   const sync = () => q(syncNow);
 
   // ----- Professeur -----
-  const pubLive = () => { if (!isT || closed) return; live.n = [...audience.values()].filter(a => Date.now() - a.seen < 45000).length; live.hands = [...hands.keys()]; send({ t: 'live', live }); emitStage(); };
+  const pubLive = () => { if (!isT || closed || passive) return; live.n = [...audience.values()].filter(a => Date.now() - a.seen < 45000).length; live.hands = [...hands.keys()]; send({ t: 'live', live }); emitStage(); };
   function give(sid2) {
     if (!isT) return false;
     if (live.speakers.some(s => s.id === sid2)) return true;
@@ -207,6 +208,19 @@ export function stage(chan, me, ui, opts) {
     if (closed || !m || m.from === id || (m.to && m.to !== id)) return;
     log('←', m.from, m.t, m.to ? '(perso)' : '');
     if (isT) {
+      // Un autre onglet ou appareil du professeur diffuse aussi : le plus récent anime, l'autre se retire.
+      if (m.t === 'live') {
+        const o = m.live || {};
+        if (o.ended || passive) return;
+        if ((o.since || 0) > live.since) {
+          passive = true; log('relais', m.from);
+          q(unpublishNow);
+          ui.toast?.('Ce direct est maintenant animé depuis votre autre appareil ou onglet. Rechargez cette page pour le reprendre ici.', 'bad');
+          emit(); emitStage();
+        } else pubLive();
+        return;
+      }
+      if (passive) return;
       const a = audience.get(m.from) || { name: m.name || 'Élève', first: Date.now() };
       if (m.name) a.name = m.name; if (m.place) a.place = m.place; a.seen = Date.now(); audience.set(m.from, a);
       if (m.u) { a.u = m.u; for (const [k, o] of audience) if (k !== m.from && o.u === m.u) { audience.delete(k); hands.delete(k); if (live.speakers.some(x => x.id === k)) { live.speakers = live.speakers.filter(x => x.id !== k); pubLive(); sync(); } } }
@@ -218,7 +232,9 @@ export function stage(chan, me, ui, opts) {
       return;
     }
     if (m.t === 'live') {
-      const first = !tkey;
+      // Deux diffusions du professeur (deux onglets) : on suit la plus récente, sauf si elle s'est tue.
+      if (tkey && m.live?.tkey !== tkey && (m.live?.ended || ((m.live?.since || 0) < (live?.since || 0) && Date.now() - lastLive < 12000))) return;
+      const first = !tkey || m.live?.tkey !== tkey;
       live = m.live; tkey = live.tkey; lastLive = Date.now();
       if (Array.isArray(live.hands) && live.hands.includes(id) === myHand) handAck = true;
       if (first) hello();

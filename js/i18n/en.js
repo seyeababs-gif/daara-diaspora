@@ -2195,6 +2195,7 @@ export default {"Alkabirou : apprendre, réciter et mémoriser le Coran, seul av
 "🎙 Votre micro est bloqué : autorisez-le pour pouvoir parler quand le professeur vous donnera la parole.":"🎙 Your microphone is blocked: allow it so you can speak when the teacher gives you the floor.",
 "{} préfère continuer à écouter.":"{} prefers to keep listening.",
 "{} n'a pas pris la parole : sa place est libérée.":"{} didn't take the floor: their spot is free again.",
+"Ce direct est maintenant animé depuis votre autre appareil ou onglet. Rechargez cette page pour le reprendre ici.":"This live class is now being run from your other device or tab. Reload this page to take it back here.",
 "Langue · Language":"Language",
 "aḥadoun":"aḥadun",
 "djâ'a":"jā'a",

@@ -394,3 +394,4 @@ Plus tard|Later
 {} préfère continuer à écouter.|{} prefers to keep listening.
 {} n'a pas pris la parole : sa place est libérée.|{} didn't take the floor: their spot is free again.
 Vous écoutez à nouveau.|You're listening again.
+Ce direct est maintenant animé depuis votre autre appareil ou onglet. Rechargez cette page pour le reprendre ici.|This live class is now being run from your other device or tab. Reload this page to take it back here.

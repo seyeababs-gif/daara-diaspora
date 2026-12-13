@@ -5,6 +5,8 @@ from playwright.sync_api import sync_playwright
 B = 'http://localhost:8765/'
 ARGS = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required']
 R, errs, ok = {}, [], True
+import random
+ROOM = 'qa-live-' + str(random.randint(10**6, 10**7))
 def check(k, c, info=None):
     global ok
     R[k] = ('OK' if c else 'ÉCHEC') + (f' · {info}' if info is not None else ''); ok &= bool(c)
@@ -25,6 +27,8 @@ def login(pg, role, name=None):
     if name: pg.evaluate(f"(()=>{{const d=JSON.parse(localStorage.getItem('daara.demo.v4'));d.profiles.find(p=>p.id==='u-student').full_name='{name}';d.children.find(c=>c.id==='c-khadija').first_name='{name}';localStorage.setItem('daara.demo.v4',JSON.stringify(d));}})()")
     pg.evaluate("document.querySelectorAll('.overlay').forEach(o=>o.remove())")
 def open_live(pg):
+    # Salle à part pour le test : il ne se mélange pas aux vrais essais faits au même moment dans la classe de démonstration.
+    pg.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('daara.demo.v4'));d.bookings.filter(b=>b.offer_id==='o-t1-live').forEach(b=>b.room='" + ROOM + "');localStorage.setItem('daara.demo.v4',JSON.stringify(d));})()")
     bid = pg.evaluate("JSON.parse(localStorage.getItem('daara.demo.v4')).bookings.find(b=>b.offer_id==='o-t1-live').id")
     pg.goto(B + '#/classe/' + bid); pg.reload(); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelectorAll('.overlay').forEach(o=>o.remove())")
@@ -80,6 +84,13 @@ with sync_playwright() as p:
     check('parole redonnée à Awa et entendue', g3 is not None and h3 is not None, t.evaluate(hear))
     for nm, s2 in [('PROF', t), ('Binta', S[1][1]), ('Awa', S[0][1])]:
         print('--- journal', nm); print('\n'.join(s2.evaluate("window.__stageLog || []")[-25:]))
+    # Le professeur rouvre le cours dans un second onglet : les élèves suivent le nouvel onglet, l'ancien se retire.
+    t2 = tctx.new_page(); watch(t2, 'PROF-2'); open_live(t2)
+    sw = until(lambda: t2.evaluate("document.querySelector('#stagebox .chip')?.textContent || ''").startswith(str(len(S))), 40)
+    check('second onglet du professeur : il retrouve les élèves', sw is not None, t2.evaluate("document.querySelector('#stagebox .chip')?.textContent"))
+    S[2][1].click('#mic')
+    h4 = until(lambda: 'Coumba' in t2.locator('#stagebox').inner_text() and 'Mains levées (1)' in t2.locator('#stagebox').inner_text(), 20)
+    check('main levée reçue par le nouvel onglet', h4 is not None, t2.locator('#stagebox').inner_text()[:160].replace('\n', ' | '))
     time.sleep(8)
     br_errs = [e for e in errs if 'Importing a module script failed' not in e or 'main.js' not in e]
     check('aucune erreur dans les pages', not br_errs, len(br_errs))

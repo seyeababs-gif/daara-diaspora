@@ -16,7 +16,7 @@ export const GLOSSARY = [
   ['Muraja\'a', 'La révision régulière des sourates déjà apprises, pour ne pas les oublier.'],
   ['Juz Amma', 'La dernière des 30 parties du Coran : 37 sourates courtes, souvent apprises en premier.'],
   ['Sourate, verset', 'Le Coran compte 114 sourates (chapitres). Chaque sourate est faite de versets (ayat).'],
-  ['Daara', 'L\'école coranique traditionnelle au Sénégal.'],
+  ['Daara', 'L\'école coranique traditionnelle d\'Afrique de l\'Ouest.'],
   ['Akhdari', 'Le Mukhtasar d\'al-Akhdari : un court traité de fiqh malikite (règles de la purification et de la prière), étudié dans les daaras après le Coran.'],
   ['Fiqh', 'La science des règles pratiques de la religion : comment faire les ablutions, la prière, le jeûne…'],
   ['Oustaz, Sokhna', 'Façons respectueuses de s\'adresser à un enseignant (Oustaz) ou à une enseignante (Sokhna).']
@@ -75,19 +75,19 @@ export function todayHTML(items, title = 'Aujourd\'hui') {
 /* ---------- Guide de bienvenue (une seule fois par rôle) ---------- */
 const TOURS = {
   parent: [
-    ['Bienvenue sur Alkabirou', 'Votre enfant apprend le Coran avec un enseignant du Sénégal, en visio, et s\'entraîne seul entre les cours.'],
+    ['Bienvenue sur Alkabirou', 'Votre enfant apprend le Coran avec un enseignant vérifié, en visio, et s\'entraîne seul entre les cours.'],
     ['Chaque jour, 3 choses simples', 'Sur l\'accueil, la liste « Aujourd\'hui » dit quoi faire : la leçon du jour, les révisions, le prochain cours. Il suffit de toucher la ligne.'],
     ['L\'espace enfant', 'Donnez le téléphone à votre enfant sur « Espace enfant » : il y trouve ses leçons, ses jeux et son baobab qui grandit avec ses étoiles.'],
     ['Le jour du cours', 'Touchez « Rejoindre » : la vidéo et le Coran s\'ouvrent sur la même page. Vous pouvez rester à côté. Après le cours, l\'enseignant vous écrit un compte-rendu.']
   ],
   student: [
-    ['Bienvenue sur Alkabirou', 'Vous apprenez à votre rythme, avec un enseignant du Sénégal en visio et des leçons à faire seul entre les cours.'],
+    ['Bienvenue sur Alkabirou', 'Vous apprenez à votre rythme, avec un enseignant vérifié en visio et des leçons à faire seul entre les cours.'],
     ['Chaque jour, 3 choses simples', 'Sur l\'accueil, la liste « Aujourd\'hui » indique la leçon du jour, les révisions et votre prochain cours. Touchez une ligne pour commencer.'],
     ['Votre parcours', 'Dans « Mon parcours », la plateforme vous guide pas à pas selon votre objectif : apprendre à lire, le tajwid ou la mémorisation. Vous pouvez en changer à tout moment.'],
     ['Le jour du cours', 'Touchez « Rejoindre » : la vidéo et le Coran s\'ouvrent sur la même page, et votre enseignant vous montre le verset à réciter.']
   ],
   teacher: [
-    ['Bienvenue, et merci d\'enseigner', 'Vous donnez des cours en visio à des familles de la diaspora, depuis le Sénégal. Les horaires sont toujours affichés à l\'heure de Dakar.'],
+    ['Bienvenue, et merci d\'enseigner', 'Vous donnez des cours en visio, où que vous soyez, à des élèves du monde entier. Vos horaires sont affichés à l\'heure de Dakar (GMT).'],
     ['Vos cours', 'Dans « Mon espace », créez vos cours : gratuit ou payant (votre prix à l\'heure), langues, durée, tête-à-tête ou groupe, et vos horaires. Les élèves réservent ensuite eux-mêmes.'],
     ['Pendant le cours', 'Touchez un verset pour le souligner en bleu chez l\'élève. Double-touchez pour passer au mot, puis à la lettre, puis revenir au verset. Le verset de l\'élève apparaît en doré. Notez : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],
     ['Vos paiements', 'Pour un cours payant, vous recevez 95 % du prix (la plateforme garde 5 %). Demandez votre versement par Wave ou Orange Money depuis « Mes séances ».']

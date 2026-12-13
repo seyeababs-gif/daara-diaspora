@@ -62,7 +62,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
     const rows = only ? [{ t: onlyT, os: [onlyO] }] : list.map(t => ({ t, os: offersOf(t).filter(fits) })).filter(({ t, os }) => os.length && (!f.gender || t.gender === f.gender));
     $('#list', el).innerHTML = rows.length ? rows.map(({ t, os }) => `<article class="card tcard">
         <div class="head">${avatar(t.full_name, t.color, 60)}<div><h3 style="margin:0">${esc(t.full_name)}</h3>
-          <div class="small mut">${esc(t.city || 'Sénégal')} · ${t.years_experience || 0} ans d'expérience</div>
+          <div class="small mut">${t.city ? esc(t.city) + ' · ' : ''}${t.years_experience || 0} ans d'expérience</div>
           ${ratingLine(t.rating, t.id)}
           <div class="chips" style="margin-top:6px"><span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}</div></div></div>
         ${targets.filter(x => x.teacher_id === t.id).map(x => `<button class="btn soft sm" type="button" data-review="${t.id}" data-child="${x.child_id}" style="align-self:flex-start">★ ${x.review ? 'Modifier mon avis' : 'Donner mon avis'}${targets.filter(y => y.teacher_id === t.id).length > 1 ? ' · ' + esc(x.child_name) : ''}</button>`).join('')}

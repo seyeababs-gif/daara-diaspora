@@ -24,7 +24,7 @@ export default async function auth(el, ctx, params, name) {
       <div class="role-pick">
         ${ctx.CONFIG.KIDS ? '<button data-demo="parent"><b>Parent</b><span>Je fais apprendre le Coran à mes enfants</span><small>Exemple : Fatou, à Paris, avec Aïcha et Moussa</small></button>' : ''}
         <button data-demo="student"><b>Élève</b><span>J'apprends et j'écoute : seul ou avec un enseignant</span><small>Exemple : Khadija, à Montréal</small></button>
-        <button data-demo="teacher"><b>Enseignant</b><span>J'enseigne depuis le Sénégal</span><small>Exemple : Oustaz Ibrahima, à Thiès</small></button>
+        <button data-demo="teacher"><b>Enseignant</b><span>J'enseigne le Coran, d'où que je sois</span><small>Exemple : Oustaz Ibrahima, à Dakar</small></button>
       </div>
       <p class="small mut" style="text-align:center;margin-top:14px"><button class="btn ghost sm" data-demo="admin">Espace équipe Alkabirou</button></p></div>`;
     el.addEventListener('click', async e => {

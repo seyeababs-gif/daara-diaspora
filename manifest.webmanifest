@@ -1,7 +1,7 @@
 {
   "name": "Alkabirou",
   "short_name": "Alkabirou",
-  "description": "Apprendre, réciter et mémoriser le Coran : seul ou avec un enseignant du Sénégal",
+  "description": "Apprendre, réciter et mémoriser le Coran : seul ou avec un enseignant, où que vous soyez",
   "lang": "fr",
   "start_url": "./#/",
   "scope": "./",

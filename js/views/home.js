@@ -26,23 +26,23 @@ const TRUST = [
   ['shield', 'Enseignants vérifiés', 'Identité, références, test de récitation et de pédagogie. Les enseignants qui ont une ijaza sont signalés.'],
   ['video', 'Un cours en direct, simplement', 'L\'appel audio et le texte synchronisé sont sur la même page : rien à installer.'],
   ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, seul ou en petit groupe, pour que personne ne reste sans apprendre.'],
-  ['wallet', 'Juste pour les enseignants', 'Les enseignants rémunérés au Sénégal sont payés chaque mois par Wave ou Orange Money, en FCFA.']
+  ['wallet', 'Juste pour les enseignants', 'Chaque enseignant fixe son prix et garde 95 % de ce qu\'il gagne, versé par Wave, Orange Money ou virement.']
 ];
 
 const FAQ = [
   ['Puis-je apprendre sans enseignant ?', 'Oui. Choisissez un parcours : le site vous guide avec les leçons, la mémorisation verset par verset, les révisions et l\'écoute animée. Vous ajoutez des cours avec un enseignant quand vous voulez.'],
   ['Comment se passe un cours ?', 'À l\'heure prévue, vous entrez dans la classe : l\'appel audio démarre et votre écran suit celui de l\'enseignant, qui souligne le verset, le mot ou la lettre. La vidéo est facultative.'],
-  ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié dans les daaras du Sénégal : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
-  ['Quelle langue parlent les enseignants ?', 'Le français et le wolof pour la plupart, certains aussi le pulaar, le diola, l\'anglais ou l\'arabe. Vous filtrez selon votre langue.'],
-  ['Et le décalage horaire ?', 'Le Sénégal est à l\'heure GMT toute l\'année : une ou deux heures d\'écart avec l\'Europe. Les créneaux s\'affichent toujours à votre heure.'],
+  ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié depuis des siècles dans les daaras d\'Afrique de l\'Ouest : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
+  ['Quelle langue parlent les enseignants ?', 'Chaque cours indique les langues parlées : français, wolof, arabe, anglais, pulaar… Vous choisissez un cours dans votre langue.'],
+  ['Et le décalage horaire ?', 'Où que soit l\'enseignant, les horaires s\'affichent toujours à votre heure : aucun calcul à faire.'],
   ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Ils sont donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert à tous.'],
   ['Combien coûte un cours payant ?', 'Chaque enseignant fixe son prix à l\'heure ; il s\'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 5 % du prix ; le reste va à l\'enseignant.'],
-  ['Puis-je arrêter quand je veux ?', 'Oui, l\'abonnement est sans engagement et se gère depuis votre compte.']
+  ['Faut-il un abonnement ?', 'Non. Apprendre seul est gratuit, les cours gratuits aussi. Vous ne payez que les cours particuliers que vous réservez, un par un, sans engagement.']
 ];
 
 /** Illustration : la tablette partagée, le verset de l'enseignant en bleu, celui de l'élève en doré, et la loupe. */
 function heroArt() {
-  return `<svg viewBox="0 0 520 440" width="100%" role="img" aria-label="Une tablette coranique partagée entre un enseignant au Sénégal et un élève en Europe : le verset de l’enseignant en bleu, celui de l’élève en doré, et la loupe sur les lettres">
+  return `<svg viewBox="0 0 520 440" width="100%" role="img" aria-label="Une tablette coranique partagée entre un enseignant à Dakar et un élève à Paris : le verset de l’enseignant en bleu, celui de l’élève en doré, et la loupe sur les lettres">
     <defs><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dfb6"/><stop offset="1" stop-color="#d9bd84"/></linearGradient></defs>
     <circle cx="260" cy="220" r="200" fill="#ffffff0d"/><circle cx="260" cy="220" r="140" fill="#ffffff0a"/>
     <path d="M70 200 C 150 80, 370 80, 450 200" stroke="#e0a526" stroke-width="2" stroke-dasharray="6 8" fill="none"/>
@@ -57,8 +57,8 @@ function heroArt() {
       <text x="90" y="206" text-anchor="middle" font-family="Amiri" font-size="22" fill="#3b2a10" direction="rtl">لَمْ يَلِدْ وَلَمْ يُولَدْ</text>
       <rect x="66" y="244" width="48" height="6" rx="3" fill="#b89554"/>
     </g>
-    <g transform="translate(26 140)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#2c6e91" stroke-width="2"/><circle cx="64" cy="40" r="17" fill="#c8553d"/><path d="M34 86c4-18 16-26 30-26s26 8 30 26" fill="#c8553d"/><text x="10" y="-10" fill="#cfe6dd" font-family="Outfit" font-size="13">Thiès, 17:00</text></g>
-    <g transform="translate(366 140)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#e0a526" stroke-width="2"/><circle cx="64" cy="42" r="15" fill="#e0a526"/><path d="M38 86c4-15 14-22 26-22s22 7 26 22" fill="#e0a526"/><text x="10" y="-10" fill="#cfe6dd" font-family="Outfit" font-size="13">Paris, 18:00</text></g>
+    <g transform="translate(26 140)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#2c6e91" stroke-width="2"/><circle cx="64" cy="40" r="17" fill="#c8553d"/><path d="M34 86c4-18 16-26 30-26s26 8 30 26" fill="#c8553d"/><g transform="translate(10 -23)"><rect width="6" height="13" fill="#00853f"/><rect x="6" width="6" height="13" fill="#fdef42"/><rect x="12" width="6" height="13" fill="#e31b23"/><path d="M9 4l.9 2.4h2.4l-2 1.5.8 2.4-2.1-1.5-2.1 1.5.8-2.4-2-1.5h2.4z" fill="#00853f"/></g><text x="34" y="-12" fill="#cfe6dd" font-family="Outfit" font-size="13">Dakar, 17:00</text></g>
+    <g transform="translate(366 140)"><rect width="128" height="96" rx="16" fill="#0b3a2d" stroke="#e0a526" stroke-width="2"/><circle cx="64" cy="42" r="15" fill="#e0a526"/><path d="M38 86c4-15 14-22 26-22s22 7 26 22" fill="#e0a526"/><g transform="translate(10 -23)"><rect width="6" height="13" fill="#0055a4"/><rect x="6" width="6" height="13" fill="#fff"/><rect x="12" width="6" height="13" fill="#ef4135"/></g><text x="34" y="-12" fill="#cfe6dd" font-family="Outfit" font-size="13">Paris, 18:00</text></g>
     <g transform="translate(300 300)"><path d="M28 2l10 -12 10 12" fill="#fff8e8" stroke="#b89554" stroke-width="2"/><rect width="168" height="84" rx="14" fill="#fff8e8" stroke="#b89554" stroke-width="2"/>
       <text x="84" y="30" text-anchor="middle" font-family="Amiri" font-size="22" fill="#1d1508">ٱلصَّمَدُ</text>
       <rect x="12" y="42" width="40" height="32" rx="8" fill="#fff" stroke="#e6e1d5"/><rect x="64" y="42" width="40" height="32" rx="8" fill="#2c6e91"/><rect x="116" y="42" width="40" height="32" rx="8" fill="#fff" stroke="#e6e1d5"/>
@@ -92,8 +92,8 @@ export default async function home(el, ctx) {
   <section class="hero"><div class="wrap in">
     <div>
       <p class="hero-k">Apprendre. Réciter. Mémoriser.</p>
-      <h1>Le Coran, à la portée de tous : seul ou avec un enseignant du Sénégal.</h1>
-      <p class="lead">Apprenez en direct avec un enseignant du Sénégal : vous choisissez un créneau, il vous guide verset par verset. Entre deux cours, ou si vous préférez, avancez seul avec les leçons, la mémorisation guidée et l'écoute animée.</p>
+      <h1>Le Coran, à la portée de tous : seul ou avec un enseignant, où que vous soyez.</h1>
+      <p class="lead">Des enseignants vérifiés vous font lire et réciter en direct, verset par verset, depuis Dakar, Paris ou ailleurs, dans votre langue et à votre heure. Entre deux cours, avancez seul avec les leçons, la mémorisation guidée et l'écoute animée.</p>
       <div class="row" style="margin-top:22px">
         <a class="btn acc" href="#/enseignants">Choisir mon enseignant</a>
         <a class="btn ghost" href="#/inscription/adulte" style="color:#fff;border-color:#ffffff55">Apprendre seul</a>
@@ -107,14 +107,14 @@ export default async function home(el, ctx) {
   <section class="band"><div class="wrap">
     <h2>Deux façons d'apprendre</h2>
     <div class="choose" style="margin-top:18px">
-      <div class="card choice main"><span class="choice-k">Recommandé · avec un enseignant du Sénégal</span><h3>Apprendre avec un enseignant</h3>
+      <div class="card choice main"><span class="choice-k">Recommandé · avec un enseignant vérifié</span><h3>Apprendre avec un enseignant</h3>
         <p class="mut">Choisissez un enseignant, touchez un créneau, confirmez. Le cours se fait ici, en direct : l'appel audio et le texte synchronisé sur la même page.</p>
         <a class="btn acc block" href="#/enseignants" style="margin-top:auto">Choisir mon enseignant</a></div>
       <div class="card choice"><span class="choice-k">Seul, à mon rythme</span><h3>Apprendre en autonomie</h3>
         <p class="mut">Choisissez un parcours (lire, tajwid, mémoriser, Akhdari…) : chaque jour, le site vous propose l'étape suivante. Leçons, mémorisation guidée, révisions et écoute animée.</p>
         <a class="btn ghost block" href="#/inscription/adulte" style="margin-top:auto">Commencer seul</a></div>
     </div>
-    <p class="small mut" style="margin-top:12px">Vous enseignez au Sénégal ? <a href="#/inscription/enseignant">Rejoignez l'équipe</a>.</p>
+    <p class="small mut" style="margin-top:12px">Vous enseignez le Coran, où que vous soyez ? <a href="#/inscription/enseignant">Rejoignez l'équipe</a>.</p>
   </div></section>
 
   <section class="band sand"><div class="wrap">
@@ -193,7 +193,7 @@ export default async function home(el, ctx) {
     <div class="card" style="margin-top:28px;text-align:center;background:var(--gd);color:#fff;border:0">
       <h2>Prêt à commencer ?</h2><p style="color:#d6ebe2">Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez un cours gratuit ou particulier.</p>
       <div class="row" style="justify-content:center"><a class="btn acc" href="#/inscription/adulte">Créer mon compte</a><a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter</a></div>
-      <p class="small" style="color:#bcd9cd;margin:12px 0 0">Vous enseignez au Sénégal ? <a href="#/inscription/enseignant" style="color:#f4d27a">Rejoignez l'équipe</a></p>
+      <p class="small" style="color:#bcd9cd;margin:12px 0 0">Vous enseignez le Coran, où que vous soyez ? <a href="#/inscription/enseignant" style="color:#f4d27a">Rejoignez l'équipe</a></p>
     </div>
   </div></section>`;
 }

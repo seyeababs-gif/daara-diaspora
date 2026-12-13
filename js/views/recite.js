@@ -35,13 +35,16 @@ function safeStorage() {
 const errText = e => [e?.name, e?.message, e?.stage && `étape ${e.stage}`, e?.cause && `${e.cause.name || ''} ${e.cause.message || e.cause}`].filter(Boolean).join(' · ').slice(0, 300);
 
 // Le moteur est chargé une fois par visite de la page, et libéré en partant (il occupe de la mémoire).
-let engineP = null, onProg = null;
+// Le module est chargé dès l'ouverture de la page : sur iPhone, le micro doit être ouvert DANS le toucher
+// (prepareMicrophone), donc le module doit déjà être là à ce moment-là.
+let engineP = null, onProg = null, MOD = null;
+const modP = () => import('../../vendor/tilawa/tilawa.js').then(m => (MOD = m));
 function engine() {
   if (!engineP) {
     // Fichiers servis par notre propre site (vendor/tilawa/v3/) ; le site de Tilawa en secours.
     const own = new URL('vendor/tilawa/v3/', location.href).href;
     const make = (m, assetBase) => m.createTilawa({ tier: 'lite', telemetry: false, storage: safeStorage(), assetBase, onProgress: p => onProg?.(p) });
-    engineP = import('../../vendor/tilawa/tilawa.js')
+    engineP = modP()
       .then(m => make(m, own).catch(e => { console.warn('Tilawa (site) :', e); return make(m, 'https://tilawa.dev/v3/'); }))
       .catch(e => { engineP = null; throw e; });
   }
@@ -63,6 +66,7 @@ export default async function recite(el, ctx, params = []) {
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
   let ayahs = null, flat = [], idx = new Map(), maxDone = -1, mic = null, session = null, wake = null, alive = true;
+  let rec = [], recLen = 0; // l'enregistrement de la récitation (reste sur le téléphone ; téléchargeable pour signaler un souci)
   const marks = new Map(); // id d'erreur → { e, state }
   const audio = new Audio();
 
@@ -212,10 +216,14 @@ export default async function recite(el, ctx, params = []) {
 
   async function start() {
     micBtn.disabled = true;
+    // iPhone : micro et son ouverts tout de suite, pendant le toucher (avant toute attente)
+    let prep = null;
+    try { prep = MOD?.prepareMicrophone?.() || null; } catch (e) { prep = null; }
     setStatus('Préparation de l\'écoute…');
     let tw;
     try { tw = await engine(); }
     catch (e) {
+      prep?.release();
       console.error('Tilawa', e);
       micBtn.disabled = false; prog.hidden = true;
       setStatus('L\'outil d\'écoute n\'a pas pu se charger. Vérifiez votre connexion et réessayez.', 'warn');
@@ -227,8 +235,11 @@ export default async function recite(el, ctx, params = []) {
     resetMarks();
     session = tw.startMemorization({ surah: s, fromAyah: from, toAyah: to }, { confirm: { after: 'next-word' } });
     session.subscribe(onEvent);
-    try { mic = await tw.listen(session); }
+    rec = []; recLen = 0;
+    session.onAudio?.(pcm => { if (recLen < 16000 * 600) { rec.push(pcm.slice()); recLen += pcm.length; } });
+    try { mic = await tw.listen(session, prep ? { prepared: prep } : {}); }
     catch (e) {
+      prep?.release();
       micBtn.disabled = false; session = null;
       const r = e?.reason;
       setStatus(r === 'denied' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur pour ce site.' : r === 'insecure-context' ? 'Le micro demande une connexion sécurisée (https).' : 'Aucun micro disponible sur cet appareil.', 'warn');
@@ -263,8 +274,21 @@ export default async function recite(el, ctx, params = []) {
     // le texte complet réapparaît pour comparer
     $$('.rw.hid', page).forEach(x => x.classList.remove('hid'));
     drawErrors(true);
+    if (recLen > 16000) errsBox.insertAdjacentHTML('beforeend', `<p class="small mut" style="text-align:center;margin-top:8px">Un résultat bizarre ? <a href="#" id="rm-dl">Télécharger mon enregistrement</a> et l'envoyer à l'équipe.</p>`);
     ses?.dispose?.();
   }
+  function wavBlob() {
+    const pcm = new Int16Array(recLen); let o = 0;
+    for (const c of rec) for (let i = 0; i < c.length; i++) pcm[o++] = Math.max(-1, Math.min(1, c[i])) * 32767;
+    const b = new ArrayBuffer(44 + pcm.byteLength), v = new DataView(b), w = (p, t) => [...t].forEach((ch, i) => v.setUint8(p + i, ch.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + pcm.byteLength, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.byteLength, true);
+    new Int16Array(b, 44).set(pcm); return new Blob([b], { type: 'audio/wav' });
+  }
+  errsBox.addEventListener('click', ev => {
+    if (ev.target.id !== 'rm-dl') return; ev.preventDefault();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(wavBlob()); a.download = `recitation-${s}-${from}-${to}.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
 
   function lockSettings(on) { ['#rm-s', '#rm-from', '#rm-to'].forEach(q => { $(q, el).disabled = on; }); }
 
@@ -284,6 +308,8 @@ export default async function recite(el, ctx, params = []) {
   $('#rm-to', el).addEventListener('change', e => { to = +e.target.value; draw(); });
 
   await draw();
+  // l'outil se prépare pendant que l'élève choisit son passage (et tout est prêt au premier toucher)
+  engine().then(() => { if (alive && !mic) { prog.hidden = true; if (/Préparation|téléchargement/.test(status.textContent)) setStatus('Prêt. Touchez le micro, puis récitez posément.'); } }).catch(() => {});
 
   return () => { alive = false; audio.pause(); onProg = null; stop(false).finally(release); };
 }

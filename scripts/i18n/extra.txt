@@ -49,3 +49,190 @@ Mes cours ({}) · dernier retour|My classes ({}) · latest feedback
 Mes cours · dernier retour|My classes · latest feedback
 Mes cours ({})|My classes ({})
 {} à {}|{} at {}
+Coran|Quran
+Al-Akhdari (fiqh)|Al-Akhdari (fiqh)
+Apprendre à lire (qaïda)|Learn to read (qaida)
+Lecture du Coran|Reading the Quran
+Révision et récitation|Revision and recitation
+Al-Akhdari|Al-Akhdari
+Enfants et adultes|Children and adults
+Ouvert à tous|Open to all
+Femmes et filles uniquement|Women and girls only
+Hommes et garçons uniquement|Men and boys only
+Soninké|Soninke
+Mandingue|Mandinka
+Choisissez ce que vous enseignez.|Choose what you teach.
+Indiquez au moins une langue parlée pendant le cours.|Choose at least one language spoken during the class.
+Indiquez le prix d'une heure (au moins {} €).|Enter the price per hour (at least €{}).
+Ajoutez au moins un horaire dans la semaine.|Add at least one weekly time.
+Gratuit|Free
+{} / h|{} / h
+👥 Groupe · {} places|👥 Group · {} seats
+👤 Tête-à-tête|👤 One-to-one
+Tête-à-tête|One-to-one
+Groupe ouvert|Open group
+Cours|Class
+Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en petit groupe. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.|Each teacher offers their own classes: free or paid, one-to-one or in a small group. Choose a class, tap a date, confirm. Times are shown in your time zone.
+Tout ce qui s'enseigne|Everything taught
+Ce que vous voulez apprendre|What you want to learn
+Gratuits et payants|Free and paid
+Cours gratuits|Free classes
+Cours payants|Paid classes
+Tête-à-tête ou groupe|One-to-one or group
+En groupe|In a group
+Langue du cours|Class language
+Aucun cours ne correspond|No class matches
+la séance|per session
+Complet|Full
+1 place|1 seat
+{} places|{} seats
+Inscrit ✓|Booked ✓
+Déjà inscrit|Already booked
+Pas de séance ces deux prochaines semaines.|No session in the next two weeks.
+🗣 {} · {}|🗣 {} · {}
+Réserver ce cours gratuit|Book this free class
+{} à Dakar pour l'enseignant · {} minutes|{} in Dakar for the teacher · {} minutes
+👥 Cours de groupe gratuit · {} place{} libre{} sur {}|👥 Free group class · {0} seat{1} left out of {3}
+👤 Cours en tête-à-tête : vous seul avec l'enseignant|👤 One-to-one class: just you and the teacher
+Prix de la séance ({} / h × {} min)|Session price ({} / h × {} min)
+Vous payez {} ; l'enseignant reçoit {} et {} % ({}) font vivre la plateforme.|You pay {}; the teacher receives {} and {}% ({}) keeps the platform running.
+Annulation gratuite et remboursée jusqu'à {} h avant le cours.|Free cancellation with a refund up to {} h before the class.
+Démonstration :|Demo:
+aucun paiement réel n'est demandé.|no real payment is taken.
+Ce cours est réservé aux {} : je confirme en faire partie.|This class is for {} only: I confirm that I am one of them.
+femmes et aux filles|women and girls
+hommes et aux garçons|men and boys
+Payer {} et réserver|Pay {} and book
+Cochez la case pour confirmer.|Tick the box to confirm.
+Inscription confirmée ! Retrouvez le cours sur votre accueil.|You're in! You'll find the class on your home page.
+Cours réservé ! Retrouvez-le sur votre accueil.|Class booked! You'll find it on your home page.
+Ce cours est réservé aux enfants.|This class is for children only.
+Ce cours est réservé aux adultes.|This class is for adults only.
+Ce cours n'est plus proposé.|This class is no longer offered.
+Cet horaire ne fait pas partie du cours.|This time isn't part of the class.
+Vous êtes déjà inscrit à cette séance.|You're already booked for this session.
+Cette séance de groupe est complète. Choisissez une autre date.|This group session is full. Choose another date.
+Pour laisser de la place à tout le monde, {} cours gratuits en tête-à-tête à venir maximum par élève.|To leave room for everyone, at most {} upcoming free one-to-one classes per student.
+{} cours gratuits en tête-à-tête à venir maximum par élève.|At most {} upcoming free one-to-one classes per student.
+Un de vos autres cours a déjà lieu à cette heure-là. Changez l'horaire.|One of your other classes already takes place at that time. Change the time.
+Des élèves ont réservé ce cours : mettez-le en pause au lieu de le supprimer, et honorez les séances déjà réservées.|Students have booked this class: pause it instead of deleting it, and honour the sessions already booked.
+Un cours payant ne s'annule plus moins de {} h avant. Contactez l'équipe en cas de problème.|A paid class can no longer be cancelled less than {} h before. Contact the team if there's a problem.
+Mon espace enseignant|My teacher space
+Vos cours et votre présentation : c'est ce que les élèves voient avant de réserver.|Your classes and your introduction: this is what students see before booking.
+Mes cours|My classes
++ Créer un cours|+ Create a class
+Pour chaque cours, vous choisissez : gratuit ou payant (et votre prix à l'heure), la ou les langues parlées, la durée, le format et vos horaires. Un cours payant se donne toujours en tête-à-tête. La plateforme garde {} % du prix des cours payants ; les cours gratuits ne coûtent rien à personne.|For each class you choose: free or paid (and your hourly price), the language(s) spoken, the length, the format and your times. A paid class is always one-to-one. The platform keeps {}% of the price of paid classes; free classes cost nobody anything.
+Aucun cours proposé|No class offered
+Créez votre premier cours : gratuit ou payant, en tête-à-tête ou en groupe.|Create your first class: free or paid, one-to-one or in a group.
+En pause|Paused
+🕒 {}|🕒 {}
+(heure de Dakar)|(Dakar time)
+Séance : {} · vous recevez {} (≈ {})|Session: {} · you receive {} (≈ {})
+{} réservation{} à venir|{0} upcoming booking{1}
+Modifier|Edit
+Mettre en pause|Pause
+Réactiver|Reactivate
+Supprimer|Delete
+Ma présentation|My introduction
+Présentation (votre parcours, votre méthode)|Introduction (your background, your method)
+Pour vos cours payants : vous recevez {} % du prix, en FCFA.|For your paid classes: you receive {}% of the price, in FCFA.
+Enregistrer ma présentation|Save my introduction
+Présentation enregistrée.|Introduction saved.
+Créer un cours|Create a class
+Modifier le cours|Edit the class
+Ce que j'enseigne|What I teach
+Choisir…|Choose…
+Titre (facultatif)|Title (optional)
+Ex. : Tajwid pour adultes, le soir|E.g. Tajwid for adults, in the evening
+Prix|Price
+Payant|Paid
+Prix d'une heure (en euros)|Price per hour (in euros)
+Un cours payant se donne toujours en tête-à-tête : un seul élève réserve la séance.|A paid class is always one-to-one: a single student books the session.
+Format|Format
+Nombre de places|Number of seats
+Un groupe ouvert est visible de tous : plusieurs élèves s'inscrivent à la même séance ({} au plus, pour que l'appel reste clair).|An open group is visible to everyone: several students sign up for the same session ({} at most, so the call stays clear).
+Langues parlées pendant le cours|Languages spoken during the class
+Durée d'une séance|Session length
+Pour qui|For whom
+Qui peut s'inscrire|Who can sign up
+Horaires chaque semaine|Weekly times
++ Ajouter|+ Add
+Retirer|Remove
+Aucun horaire pour l'instant.|No times yet.
+Description (facultatif)|Description (optional)
+Niveau attendu, méthode, ce que l'élève doit préparer…|Expected level, method, what the student should prepare…
+Les élèves peuvent annuler sans frais jusqu'à {} h avant ; si vous annulez, l'élève est remboursé.|Students can cancel free of charge up to {} h before; if you cancel, the student is refunded.
+Enregistrer|Save
+Publier le cours|Publish the class
+Séance de {} min : l'élève paie {}, vous recevez {} (≈ {}), commission de la plateforme {} % : {}.|{} min session: the student pays {}, you receive {} (≈ {}), platform commission {}%: {}.
+Le prix d'une heure doit être entre {} et {} €.|The hourly price must be between €{} and €{}.
+Un horaire tombe en même temps que votre cours « {} ».|A time clashes with your class “{}”.
+Cours mis à jour.|Class updated.
+Cours publié : les élèves peuvent le réserver.|Class published: students can book it.
+Cours en pause : il n'est plus proposé. Les séances déjà réservées restent prévues.|Class paused: it's no longer offered. Sessions already booked still go ahead.
+Cours de nouveau proposé.|Class offered again.
+Supprimer ce cours ?|Delete this class?
+Il ne sera plus proposé aux élèves.|It will no longer be offered to students.
+Cours supprimé.|Class deleted.
+{} cours payant{} non encore versé{} · {} après la commission de {} %|{0} paid class{1} not yet paid out · {3} after the {4}% commission
+Mes cours|My classes
+Gérer mes cours|Manage my classes
+Créez un cours (gratuit ou payant) pour recevoir des réservations.|Create a class (free or paid) to receive bookings.
+Cours de groupe|Group class
+{} inscrit{}|{0} signed up
+{} · {}|{} · {}
+Gratuit pour apprendre|Free to learn
+Alkabirou ne vous facture rien : leçons, écoute animée, mémorisation guidée et révisions sont gratuites. Chaque enseignant fixe lui-même ses cours.|Alkabirou charges you nothing: lessons, animated listening, guided memorisation and revision are free. Each teacher sets their own classes.
+Apprendre seul|Learn on your own
+0 €|€0
+Leçons, écoute animée, mémorisation guidée, récitation corrigée, révisions.|Lessons, animated listening, guided memorisation, corrected recitation, revision.
+Commencer|Start
+Donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert.|Given by volunteer teachers, one-to-one or in a small open group.
+Voir les cours|See the classes
+Cours particuliers|Private classes
+Prix de l'enseignant|Teacher's price
+En tête-à-tête, au prix à l'heure fixé par l'enseignant. Annulation gratuite jusqu'à 24 h avant.|One-to-one, at the hourly price set by the teacher. Free cancellation up to 24 h before.
+Des enseignants bénévoles donnent des cours à 0 €, seul ou en petit groupe, pour que personne ne reste sans apprendre.|Volunteer teachers give classes for €0, one-to-one or in a small group, so that no one is left without learning.
+Oui. Dans la liste des cours, choisissez « Cours gratuits ». Certains se font en petit groupe ouvert à tous ; pour les cours gratuits en tête-à-tête, un élève peut en avoir 2 à venir à la fois, pour que chacun en profite.|Yes. In the list of classes, choose “Free classes”. Some take place in a small group open to all; for free one-to-one classes, a student can have 2 upcoming at a time, so that everyone benefits.
+Combien coûte un cours payant ?|How much does a paid class cost?
+Chaque enseignant fixe son prix à l'heure ; il s'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 5 % du prix ; le reste va à l'enseignant.|Each teacher sets their hourly price; it's shown before you book. A paid class is always one-to-one. You pay when booking, and you're refunded if you cancel at least 24 h before. The platform keeps 5% of the price; the rest goes to the teacher.
+Gratuit pour apprendre · Cours gratuits avec des bénévoles · Cours particuliers au prix de l'enseignant|Free to learn · Free classes with volunteers · Private classes at the teacher's price
+Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez un cours gratuit ou particulier.|Create your account in two minutes: learn on your own today, or book a free or private class.
+Gratuit ou payant, seul ou en groupe, dans votre langue. Les horaires s'affichent à votre heure.|Free or paid, one-to-one or in a group, in your language. Times are shown in your time zone.
+Mes paiements|My payments
+Apprendre sur Alkabirou est gratuit. Vous ne payez que les cours particuliers que vous réservez, au prix fixé par l'enseignant.|Learning on Alkabirou is free. You only pay for the private classes you book, at the price set by the teacher.
+{} min · annulé|{} min · cancelled
+{} · remboursé|{} · refunded
+Aucun paiement pour l'instant.|No payments yet.
+{} · en groupe · gratuit|{} · in a group · free
+{} · gratuit|{} · free
+L'enseignant sera prévenu, le créneau libéré et vos {} remboursés.|The teacher will be notified, the slot freed and your {} refunded.
+Cours annulé et remboursé.|Class cancelled and refunded.
+enseignants vérifiés · {} cours proposés|verified teachers · {} classes offered
+commission (5 %) · {} cours payants · {} gratuits|commission (5%) · {} paid classes · {} free
+Cours de groupe · {}|Group class · {}
+Ma classe · cours de groupe|My class · group class
+Élèves ({})|Students ({})
+Retour aux élèves|Feedback to the students
+Envoyé à chacun des {} inscrits.|Sent to each of the {} students.
+Vos cours|Your classes
+Dans « Mon espace », créez vos cours : gratuit ou payant (votre prix à l'heure), langues, durée, tête-à-tête ou groupe, et vos horaires. Les élèves réservent ensuite eux-mêmes.|In “My space”, create your classes: free or paid (your hourly price), languages, length, one-to-one or group, and your times. Students then book by themselves.
+Pour un cours payant, vous recevez 95 % du prix (la plateforme garde 5 %). Demandez votre versement par Wave ou Orange Money depuis « Mes séances ».|For a paid class, you receive 95% of the price (the platform keeps 5%). Request your payout via Wave or Orange Money from “My sessions”.
+Proposer un cours|Offer a class
+« Profil » → « + Créer un cours » : gratuit ou payant (prix à l'heure), langues, durée, tête-à-tête ou groupe ouvert, horaires (heure de Dakar) → « Publier le cours ».|“Profile” → “+ Create a class”: free or paid (hourly price), languages, length, one-to-one or open group, times (Dakar time) → “Publish the class”.
+Vous recevez 95 % du prix de vos cours payants. « Mes séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).|You receive 95% of the price of your paid classes. “My sessions” → “Request payout” (Wave, Orange Money, Free Money or bank transfer).
+Mémorisation verset par verset et révision régulière (muraja'a).|Verse-by-verse memorisation and regular revision (muraja'a).
+Le texte expliqué chapitre par chapitre, avec des exemples.|The text explained chapter by chapter, with examples.
+L'alphabet et la qaïda en jouant, pour les 5 à 10 ans.|The alphabet and the qaida through play, for ages 5 to 10.
+Corriger sa récitation règle par règle, en soirée.|Correcting your recitation rule by rule, in the evening.
+Mémorisation progressive, très attentive à la prononciation.|Progressive memorisation, very attentive to pronunciation.
+Lire le Coran ensemble (débutants)|Reading the Quran together (beginners)
+Petit groupe bienveillant : chacun lit à son tour, on corrige ensemble.|A friendly small group: everyone reads in turn, we correct together.
+Pour celles et ceux qui commencent : l'alphabet, puis les premières sourates.|For beginners: the alphabet, then the first surahs.
+Lun|Mon
+Mar|Tue
+Mer|Wed
+Jeu|Thu
+Ven|Fri
+Sam|Sat
+Dim|Sun

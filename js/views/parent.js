@@ -113,7 +113,7 @@ export default async function parent(el, ctx) {
     const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('parent'); }
     if (e.target.closest('#add-kid')) { if (await addChildDialog(ctx)) ctx.go('parent'); return; }
     const c = e.target.closest('[data-cancel]');
-    if (c && !c.disabled) { if (await confirmBox('Annuler ce cours ?', "L'enseignant sera prévenu et le créneau libéré.", 'Annuler le cours', true)) { await api.updateBooking(c.dataset.cancel, { status: 'cancelled' }); toast('Cours annulé.'); ctx.go('parent'); } return; }
+    if (c && !c.disabled) { if (await confirmBox('Annuler ce cours ?', "L'enseignant sera prévenu et le créneau libéré.", 'Annuler le cours', true)) { await api.cancelBooking(c.dataset.cancel); toast('Cours annulé.'); ctx.go('parent'); } return; }
     const p = e.target.closest('[data-plan]');
     if (p && p.dataset.plan !== plan.id) {
       const np = PLANS.find(x => x.id === p.dataset.plan), link = ctx.CONFIG.STRIPE_LINKS[np.id];

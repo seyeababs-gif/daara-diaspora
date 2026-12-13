@@ -1,7 +1,7 @@
-// Compte : informations, formule, confort de lecture, aide et signalement.
+// Compte : informations, paiements des cours particuliers, confort de lecture, aide et signalement.
 import { $, esc, toast, avatar, modal, confirmBox } from '../lib/dom.js';
 import { TIMEZONES, fDay } from '../lib/time.js';
-import { PLANS, PLANS_ADULT } from '../config.js';
+import { eur } from '../lib/offers.js';
 import { addChildDialog } from './parent.js';
 import { getBigText, applyBigText, maybeTour } from '../lib/help.js';
 import { LANG, setLang } from '../lib/i18n.js';
@@ -9,9 +9,8 @@ import { LANG, setLang } from '../lib/i18n.js';
 export default async function account(el, ctx) {
   const api = ctx.api, me = ctx.me, tz = ctx.tz;
   const payer = me.role === 'parent' || me.role === 'student';
-  const [kids, sub, bookings] = await Promise.all([me.role === 'parent' ? ctx.children() : [], payer ? api.subscription() : null, payer ? api.bookings() : []]);
-  const plans = me.role === 'student' ? PLANS_ADULT : PLANS;
-  const plan = plans.find(p => p.id === sub?.plan) || plans[1];
+  const [kids, bookings] = await Promise.all([me.role === 'parent' ? ctx.children() : [], payer ? api.bookings() : []]);
+  const pays = bookings.filter(b => b.payment_status === 'paid' || b.payment_status === 'refunded').sort((a, b) => b.starts_at - a.starts_at);
 
   el.innerHTML = `<div class="page-head"><h2>Mon compte</h2></div>
   <div class="grid g2">
@@ -40,9 +39,9 @@ export default async function account(el, ctx) {
     </div>
     <div class="stack">
       ${payer ? `<div class="card">
-        <div class="row between"><h3 style="margin:0">Ma formule</h3><span class="chip ${sub?.status === 'active' ? 'ok' : 'warn'}">${sub?.status === 'active' ? 'Active' : 'Essai'}</span></div>
-        <div style="margin-top:6px">${plans.map(p => `<button class="price ${p.id === plan.id ? 'on' : ''}" data-plan="${p.id}" style="flex-direction:row;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:8px"><span><b>${esc(p.name)}</b><br><span class="small mut">${esc(p.desc)}</span></span><span class="amt" style="font-size:26px">${p.price} €</span></button>`).join('')}</div>
-        <p class="small mut" style="margin:10px 0 0">Sans engagement : vous pouvez changer ou arrêter quand vous voulez.</p>
+        <h3>Mes paiements</h3>
+        <p class="small mut">Apprendre sur Alkabirou est gratuit. Vous ne payez que les cours particuliers que vous réservez, au prix fixé par l'enseignant.</p>
+        ${pays.length ? `<div class="list">${pays.slice(0, 8).map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(b.teacher_name)}</b><div class="small mut">${b.duration_min} min${b.status === 'cancelled' ? ' · annulé' : ''}</div></div><span class="chip ${b.payment_status === 'refunded' ? 'line' : 'warn'}">${eur(b.price_eur)}${b.payment_status === 'refunded' ? ' · remboursé' : ''}</span></div>`).join('')}</div>` : '<p class="small mut">Aucun paiement pour l\'instant.</p>'}
       </div>` : ''}
       ${me.role === 'parent' ? `<div class="card"><h3>Mes enfants</h3><div class="list">${kids.map(k => `<div class="row">${avatar(k.first_name, k.avatar_color, 40)}<div><b>${esc(k.first_name)}</b><div class="small mut">${k.birth_year ? 'Né(e) en ' + k.birth_year : ''}</div></div></div>`).join('')}</div>
         <button class="btn soft" id="add" style="margin-top:12px">Ajouter un enfant</button></div>` : ''}
@@ -69,13 +68,6 @@ export default async function account(el, ctx) {
   $('#tour', el).addEventListener('click', () => maybeTour(me.role, true));
   $('#add', el)?.addEventListener('click', async () => { if (await addChildDialog(ctx)) ctx.go('compte'); });
   el.addEventListener('click', async e => {
-    const p = e.target.closest('[data-plan]');
-    if (p && p.dataset.plan !== plan.id) {
-      const np = plans.find(x => x.id === p.dataset.plan), link = ctx.CONFIG.STRIPE_LINKS[np.id];
-      if (link) { location.href = link + (link.includes('?') ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(me.id) + (me.email ? '&prefilled_email=' + encodeURIComponent(me.email) : ''); return; }
-      if (await confirmBox(`Passer à la formule ${np.name} ?`, `${np.price} € par mois, ${np.desc.toLowerCase()}.`, 'Confirmer')) { await api.setPlan(np.id); toast('Formule mise à jour.', 'good'); ctx.go('compte'); }
-      return;
-    }
     if (e.target.closest('#safety')) {
       const mine = bookings.slice(-6).reverse();
       const body = await modal({ title: 'Signaler un problème', body: `<p class="mut small">Votre message va directement à l'équipe. En cas de danger immédiat, appelez les services d'urgence de votre pays.</p>

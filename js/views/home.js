@@ -1,6 +1,5 @@
 // Page d'accueil publique : ce que fait le site, pour qui, et comment commencer.
 import { esc } from '../lib/dom.js';
-import { PLANS, PLANS_ADULT } from '../config.js';
 import { goalList } from '../lib/path.js';
 
 const ic = {
@@ -26,7 +25,7 @@ const BETWEEN = [
 const TRUST = [
   ['shield', 'Enseignants vérifiés', 'Identité, références, test de récitation et de pédagogie. Les enseignants qui ont une ijaza sont signalés.'],
   ['video', 'Un cours en direct, simplement', 'L\'appel audio et le texte synchronisé sont sur la même page : rien à installer.'],
-  ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, pour que personne ne reste sans apprendre.'],
+  ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, seul ou en petit groupe, pour que personne ne reste sans apprendre.'],
   ['wallet', 'Juste pour les enseignants', 'Les enseignants rémunérés au Sénégal sont payés chaque mois par Wave ou Orange Money, en FCFA.']
 ];
 
@@ -36,7 +35,8 @@ const FAQ = [
   ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié dans les daaras du Sénégal : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
   ['Quelle langue parlent les enseignants ?', 'Le français et le wolof pour la plupart, certains aussi le pulaar, le diola, l\'anglais ou l\'arabe. Vous filtrez selon votre langue.'],
   ['Et le décalage horaire ?', 'Le Sénégal est à l\'heure GMT toute l\'année : une ou deux heures d\'écart avec l\'Europe. Les créneaux s\'affichent toujours à votre heure.'],
-  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des enseignants, cochez « Cours gratuits ». Pour que chacun en profite, un élève peut avoir 2 cours gratuits à venir à la fois.'],
+  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Certains se font en petit groupe ouvert à tous ; pour les cours gratuits en tête-à-tête, un élève peut en avoir 2 à venir à la fois, pour que chacun en profite.'],
+  ['Combien coûte un cours payant ?', 'Chaque enseignant fixe son prix à l\'heure ; il s\'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 5 % du prix ; le reste va à l\'enseignant.'],
   ['Puis-je arrêter quand je veux ?', 'Oui, l\'abonnement est sans engagement et se gère depuis votre compte.']
 ];
 
@@ -99,7 +99,7 @@ export default async function home(el, ctx) {
         <a class="btn ghost" href="#/inscription/adulte" style="color:#fff;border-color:#ffffff55">Apprendre seul</a>
         <a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter</a>
       </div>
-      <p class="small" style="color:#bcd9cd;margin-top:16px">Premier cours offert · Cours gratuits avec des bénévoles · Sans engagement</p>
+      <p class="small" style="color:#bcd9cd;margin-top:16px">Gratuit pour apprendre · Cours gratuits avec des bénévoles · Cours particuliers au prix de l'enseignant</p>
     </div>
     <div class="art">${heroArt()}</div>
   </div></section>
@@ -156,7 +156,7 @@ export default async function home(el, ctx) {
     <h2>Comment ça marche</h2>
     <div class="steps" style="margin-top:18px">
       <div><b class="n">1</b><h3>Créez votre compte</h3><p class="mut">Et choisissez ce que vous voulez apprendre.</p></div>
-      <div><b class="n">2</b><h3>Choisissez un enseignant</h3><p class="mut">Par matière, par langue ou cours gratuits. Les créneaux s'affichent à votre heure.</p></div>
+      <div><b class="n">2</b><h3>Choisissez un enseignant</h3><p class="mut">Gratuit ou payant, seul ou en groupe, dans votre langue. Les horaires s'affichent à votre heure.</p></div>
       <div><b class="n">3</b><h3>Suivez le cours en direct</h3><p class="mut">Le texte souligné sur la page, la visio en un bouton.</p></div>
       <div><b class="n">4</b><h3>Avancez chaque jour</h3><p class="mut">Le plan du jour, les leçons, les révisions et les progrès, au même endroit.</p></div>
     </div>
@@ -171,10 +171,12 @@ export default async function home(el, ctx) {
   </div></section>
 
   <section class="band"><div class="wrap">
-    <h2>Des formules simples</h2>
-    <p class="mut">Apprendre seul est gratuit. Avec un enseignant, le premier cours est offert et des bénévoles proposent des <a href="#/enseignants">cours gratuits</a>.</p>
+    <h2>Gratuit pour apprendre</h2>
+    <p class="mut">Alkabirou ne vous facture rien : leçons, écoute animée, mémorisation guidée et révisions sont gratuites. Chaque enseignant fixe lui-même ses cours.</p>
     <div class="grid g3" style="margin-top:18px">
-      ${(ctx.CONFIG.KIDS ? PLANS : PLANS_ADULT).map(p => `<div class="price ${/regulier$/.test(p.id) ? 'on' : ''}"><b>${esc(p.name)}</b><span class="amt">${p.price} €<span class="small mut"> /mois</span></span><span class="mut">${esc(p.desc)}</span><a class="btn ${/regulier$/.test(p.id) ? '' : 'ghost'}" href="#/inscription/adulte" style="margin-top:10px">Choisir</a></div>`).join('')}
+      <div class="price"><b>Apprendre seul</b><span class="amt">0 €</span><span class="mut">Leçons, écoute animée, mémorisation guidée, récitation corrigée, révisions.</span><a class="btn ghost" href="#/parcours" style="margin-top:10px">Commencer</a></div>
+      <div class="price on"><b>Cours gratuits</b><span class="amt">0 €</span><span class="mut">Donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert.</span><a class="btn" href="#/enseignants" style="margin-top:10px">Voir les cours</a></div>
+      <div class="price"><b>Cours particuliers</b><span class="amt">Prix de l'enseignant</span><span class="mut">En tête-à-tête, au prix à l'heure fixé par l'enseignant. Annulation gratuite jusqu'à 24 h avant.</span><a class="btn ghost" href="#/enseignants" style="margin-top:10px">Choisir</a></div>
     </div>
   </div></section>
 
@@ -189,7 +191,7 @@ export default async function home(el, ctx) {
       ${FAQ.map(([q, a]) => `<details><summary style="cursor:pointer;font-weight:600;min-height:32px">${esc(q)}</summary><p class="mut" style="margin-top:8px">${esc(a)}</p></details>`).join('')}
     </div>
     <div class="card" style="margin-top:28px;text-align:center;background:var(--gd);color:#fff;border:0">
-      <h2>Prêt à commencer ?</h2><p style="color:#d6ebe2">Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez votre premier cours offert.</p>
+      <h2>Prêt à commencer ?</h2><p style="color:#d6ebe2">Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez un cours gratuit ou particulier.</p>
       <div class="row" style="justify-content:center"><a class="btn acc" href="#/inscription/adulte">Créer mon compte</a><a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter</a></div>
       <p class="small" style="color:#bcd9cd;margin:12px 0 0">Vous enseignez au Sénégal ? <a href="#/inscription/enseignant" style="color:#f4d27a">Rejoignez l'équipe</a></p>
     </div>

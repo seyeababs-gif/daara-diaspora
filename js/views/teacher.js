@@ -4,25 +4,30 @@ import { $, esc, toast, modal, avatar, empty, confirmBox } from '../lib/dom.js';
 import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah } from '../data/surahs.js';
 import { maybeTour } from '../lib/help.js';
+import { eur, toFcfa, offerTitle, COMMISSION } from '../lib/offers.js';
 
 const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement bancaire' };
-const fcfa = n => n.toLocaleString(LOCALE) + ' FCFA';
+const fcfa = n => Math.round(n).toLocaleString(LOCALE) + ' FCFA';
 
 export default async function teacher(el, ctx) {
-  const api = ctx.api, rate = ctx.CONFIG.TEACHER_RATE_FCFA, now = Date.now();
+  const api = ctx.api, now = Date.now();
   const [t, bookings, recs, payouts] = await Promise.all([api.myTeacher(), api.bookings(), api.recitations(), api.payouts()]);
   const mine = bookings.filter(b => b.teacher_id === ctx.me.id);
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
   const done = mine.filter(b => b.status === 'done');
   const lastPayout = payouts.filter(p => p.status !== 'rejected').map(p => p.created_at).sort((a, b) => b - a)[0] || 0;
-  const unpaid = done.filter(b => b.starts_at > lastPayout && !b.is_free);
-  const offered = done.filter(b => b.is_free).length;
+  // Revenus : 95 % du prix de chaque cours payant donné (la plateforme garde 5 %), versés en FCFA.
+  const unpaid = done.filter(b => b.starts_at > lastPayout && !b.is_free && b.payment_status === 'paid');
+  const owedEur = unpaid.reduce((a, b) => a + (b.net_eur || 0), 0), owed = toFcfa(owedEur);
+  const offered = new Set(done.filter(b => b.is_free).map(b => b.room)).size;
   const month = done.filter(b => new Date(b.starts_at).getMonth() === new Date().getMonth() && new Date(b.starts_at).getFullYear() === new Date().getFullYear());
   const toReview = recs.filter(r => r.status === 'pending');
   const students = [...new Map(mine.filter(b => b.status !== 'cancelled').map(b => [b.child_id, b])).values()];
   const todayKey = fDay(now, DAKAR);
+  // Une séance de groupe = plusieurs réservations dans la même salle : on l'affiche une seule fois.
+  const sessions = [...upcoming.reduce((m, b) => { const k = b.is_group ? b.room : b.id; const x = m.get(k); if (x) x.people.push(b); else m.set(k, { ...b, people: [b] }); return m; }, new Map()).values()];
   const groups = {};
-  upcoming.forEach(b => { const k = fDay(b.starts_at, DAKAR); (groups[k] = groups[k] || []).push(b); });
+  sessions.forEach(b => { const k = fDay(b.starts_at, DAKAR); (groups[k] = groups[k] || []).push(b); });
 
   const volunteerCard = n => `<div class="card">
         <h3>Merci pour votre engagement</h3>
@@ -31,8 +36,8 @@ export default async function teacher(el, ctx) {
       </div>`;
   const paidCard = () => `<div class="card">
         <h3>Revenus</h3>
-        <div class="money">${fcfa(unpaid.length * rate)}</div>
-        <div class="small mut">${unpaid.length} séance${unpaid.length > 1 ? 's' : ''} non encore versée${unpaid.length > 1 ? 's' : ''} · ${fcfa(rate)} par séance</div>
+        <div class="money">${fcfa(owed)}</div>
+        <div class="small mut">${unpaid.length} cours payant${unpaid.length > 1 ? 's' : ''} non encore versé${unpaid.length > 1 ? 's' : ''} · ${eur(owedEur)} après la commission de ${Math.round(COMMISSION * 100)} %</div>
         <div class="row" style="margin-top:12px">
           <select id="pm" style="flex:1">${Object.entries(METHODS).map(([k, l]) => `<option value="${k}" ${t?.payout_method === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
           <button class="btn acc" id="payout" ${unpaid.length ? '' : 'disabled'}>Demander le versement</button>
@@ -42,10 +47,10 @@ export default async function teacher(el, ctx) {
       ${offered ? `<p class="small mut" style="margin-top:8px">Et ${offered} séance${offered > 1 ? 's' : ''} offerte${offered > 1 ? 's' : ''} bénévolement.</p>` : ''}`;
   el.innerHTML = `
   <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div><a class="btn acc sm" href="#/live">🎥 Live TikTok</a>
-    <a class="btn ghost" href="#/profil-enseignant">Mes disponibilités</a></div>
+    <a class="btn ghost" href="#/profil-enseignant">Mes cours</a></div>
   ${t && !t.verified ? '<div class="notice" style="margin-bottom:16px"><b>Profil en cours de vérification.</b> Notre équipe va vous contacter pour l\'entretien. Vous serez visible des familles dès la validation. Complétez votre profil en attendant.</div>' : ''}
   <div class="grid g4" style="margin-bottom:16px">
-    <div class="card stat"><b>${upcoming.length}</b><span>séances à venir</span></div>
+    <div class="card stat"><b>${sessions.length}</b><span>séances à venir</span></div>
     <div class="card stat"><b>${students.length}</b><span>élèves suivis</span></div>
     <div class="card stat"><b>${toReview.length}</b><span>récitations à écouter</span></div>
     <div class="card stat"><b>${month.length}</b><span>séances ce mois-ci</span></div>
@@ -55,11 +60,11 @@ export default async function teacher(el, ctx) {
       <h3>Mon planning</h3>
       ${upcoming.length ? Object.entries(groups).map(([d, list]) => `<div class="small mut" style="margin:12px 0 4px;font-weight:600">${d === todayKey ? 'Aujourd\'hui' : esc(d)}</div>
         <div class="sched list">${list.map(b => `<div><span class="h">${esc(fTime(b.starts_at, DAKAR))}</span>
-          <div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b>${b.child_is_adult ? ' <span class="chip line">Adulte</span>' : b.child_birth_year ? `<span class="small mut">, ${new Date().getFullYear() - b.child_birth_year} ans</span>` : ''}<div class="small mut">${b.subject === 'akhdari' ? 'Al-Akhdari · ' : b.focus_surah ? esc(surah(b.focus_surah).name) + ' · ' : ''}${esc(relative(b.starts_at))}</div></div></div>
-          <a class="btn sm" href="#/classe/${b.id}">Ouvrir</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Ajoutez des disponibilités pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes disponibilités</a>')}
+          <div class="row">${b.is_group ? `<span class="grp-av">👥</span><div><b>${esc(b.offer ? offerTitle(b.offer) : 'Cours de groupe')}</b> <span class="chip line">${b.people.length} inscrit${b.people.length > 1 ? 's' : ''}</span><div class="small mut">${b.people.map(p => esc(p.child_name)).join(', ')} · ${esc(relative(b.starts_at))}</div></div></div>` : `${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b>${b.is_free ? ' <span class="chip ok">Gratuit</span>' : b.price_eur ? ` <span class="chip warn">${eur(b.price_eur)}</span>` : ''}${b.child_is_adult ? ' <span class="chip line">Adulte</span>' : b.child_birth_year ? `<span class="small mut">, ${new Date().getFullYear() - b.child_birth_year} ans</span>` : ''}<div class="small mut">${b.subject === 'akhdari' ? 'Al-Akhdari · ' : b.focus_surah ? esc(surah(b.focus_surah).name) + ' · ' : ''}${esc(relative(b.starts_at))}</div></div></div>`}
+          <a class="btn sm" href="#/classe/${b.id}">Ouvrir</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Créez un cours (gratuit ou payant) pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes cours</a>')}
     </div>
     <div class="stack">
-      ${t?.volunteer && !unpaid.length ? volunteerCard(offered) : paidCard()}
+      ${!unpaid.length && !payouts.length && offered ? volunteerCard(offered) : paidCard()}
       <div class="card">
         <h3>Récitations à écouter</h3>
         <div class="list">${toReview.length ? toReview.map(r => `<div><div class="row between"><b>${esc(r.child_name)}</b><span class="small mut">${r.surah ? esc(surah(r.surah).name) + ' · ' : ''}${esc(fDay(r.created_at, DAKAR))}</span></div>
@@ -76,7 +81,7 @@ export default async function teacher(el, ctx) {
   maybeTour('teacher');
   el.addEventListener('click', async e => {
     if (e.target.closest('#payout')) {
-      const method = $('#pm', el).value, amount = unpaid.length * rate;
+      const method = $('#pm', el).value, amount = owed;
       if (!(await confirmBox('Demander le versement', `${fcfa(amount)} pour ${unpaid.length} séances, par ${METHODS[method]}${t?.payout_account ? ' au ' + t.payout_account : ''}.`, 'Confirmer'))) return;
       await api.requestPayout({ amount_fcfa: amount, sessions: unpaid.length, method });
       if (t && t.payout_method !== method) await api.updateMyTeacher({ payout_method: method });

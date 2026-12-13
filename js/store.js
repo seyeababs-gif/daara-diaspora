@@ -3,6 +3,7 @@
 //  - Supabase : base Postgres sécurisée par RLS, authentification, stockage et temps réel
 import { CONFIG, isDemo, hasBackend } from './config.js';
 import { DAY } from './lib/time.js';
+import { normalize, problems, overlaps, sessionPrice, split, isGroup, seats, groupRoom, CANCEL_HOURS } from './lib/offers.js';
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -124,9 +125,10 @@ function alignDemoClasses() {
   for (const b of D.bookings) {
     const slot = DEMO_SLOTS[b.room];
     if (slot && b.status === 'booked') b.starts_at = nextWeekly(slot);
+    if (b.demo_group && b.status === 'booked') { b.starts_at = nextWeekly(b.demo_group); b.room = groupRoom(b.offer_id, b.starts_at); }
   }
 }
-const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); addSubjects(); alignDemoClasses(); persist(); };
+const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); addSubjects(); addOffers(); alignDemoClasses(); persist(); };
 // Matières des enseignants d'exemple (Coran pour tous, Al-Akhdari pour certains)
 function addSubjects() {
   const AKH = ['u-t1', 'u-t3', 'u-t4'];
@@ -142,6 +144,39 @@ function addVolunteer() {
   [[2, 18], [4, 18], [6, 11], [0, 11]].forEach(([w, h]) => D.availability.push({ id: uid(), teacher_id: 'u-t6', weekday: w, start_minute_utc: h * 60 }));
   persist();
 }
+// Cours proposés par les enseignants d'exemple (ajoutés aussi aux démonstrations déjà ouvertes).
+// Gratuits ou payants, en tête-à-tête ou en groupe ; une séance payante rapporte 95 % à l'enseignant.
+function addOffers() {
+  if (D.offers) return;
+  const sl = list => list.map(([w, h, m = 0]) => ({ weekday: w, start_minute_utc: h * 60 + m }));
+  const O = [
+    { id: 'o-t1-hifz', teacher_id: 'u-t1', level: 'hifz', audience: 'tous', languages: ['Français', 'Wolof', 'Arabe'], free: false, price_hour: 14, duration_min: 45, slots: sl([[1, 17], [1, 18], [2, 21], [3, 17], [3, 18], [5, 17]]), description: 'Mémorisation verset par verset et révision régulière (muraja\'a).' },
+    { id: 'o-t1-akh', teacher_id: 'u-t1', level: 'akhdari', audience: 'tous', languages: ['Français', 'Wolof'], free: false, price_hour: 12, duration_min: 45, slots: sl([[3, 19], [6, 10], [6, 11]]), description: 'Le texte expliqué chapitre par chapitre, avec des exemples.' },
+    { id: 'o-t2-qaida', teacher_id: 'u-t2', level: 'qaida', audience: 'enfants', languages: ['Français', 'Wolof'], free: false, price_hour: 10, duration_min: 30, slots: sl([[2, 16], [2, 17], [4, 16], [4, 17], [6, 9], [6, 10], [0, 10]]), description: 'L\'alphabet et la qaïda en jouant, pour les 5 à 10 ans.' },
+    { id: 'o-t3-tajwid', teacher_id: 'u-t3', level: 'tajwid', audience: 'adultes', languages: ['Français', 'Anglais', 'Pulaar'], free: false, price_hour: 15, duration_min: 60, slots: sl([[1, 21], [2, 22], [3, 22], [4, 21], [6, 15], [0, 15]]), description: 'Corriger sa récitation règle par règle, en soirée.' },
+    { id: 'o-t4-hifz', teacher_id: 'u-t4', level: 'hifz', audience: 'tous', gender: 'femmes', languages: ['Wolof', 'Arabe', 'Français'], free: false, price_hour: 12, duration_min: 45, slots: sl([[1, 9], [3, 9], [5, 17], [0, 9]]), description: 'Mémorisation progressive, très attentive à la prononciation.' },
+    { id: 'o-t5-lect', teacher_id: 'u-t5', level: 'lecture', audience: 'tous', languages: ['Wolof', 'Français'], free: false, price_hour: 8, duration_min: 45, slots: sl([[2, 18]]) },
+    { id: 'o-t6-groupe', teacher_id: 'u-t6', title: 'Lire le Coran ensemble (débutants)', level: 'lecture', audience: 'adultes', languages: ['Français', 'Wolof'], free: true, visibility: 'public', capacity: 6, duration_min: 60, slots: sl([[6, 11], [0, 11]]), description: 'Petit groupe bienveillant : chacun lit à son tour, on corrige ensemble.' },
+    { id: 'o-t6-prive', teacher_id: 'u-t6', level: 'qaida', audience: 'tous', languages: ['Français', 'Wolof', 'Diola'], free: true, visibility: 'private', duration_min: 45, slots: sl([[2, 18], [4, 18]]), description: 'Pour celles et ceux qui commencent : l\'alphabet, puis les premières sourates.' }
+  ];
+  D.offers = O.map(o => normalize({ ...o, created_at: Date.now() }));
+  // Les cours déjà réservés sont rattachés au cours proposé correspondant, avec leur prix.
+  for (const b of D.bookings) {
+    const o = D.offers.find(x => x.teacher_id === b.teacher_id && x.subject === (b.subject || 'coran')) || D.offers.find(x => x.teacher_id === b.teacher_id);
+    if (!o) continue;
+    const pr = split(sessionPrice(o));
+    Object.assign(b, { offer_id: o.id, is_free: o.free, duration_min: o.duration_min, price_eur: pr.price, fee_eur: pr.fee, net_eur: pr.net, payment_status: o.free ? 'none' : 'paid', is_group: false });
+  }
+  // Un cours de groupe gratuit d'exemple : Khadija et deux autres élèves avec Sokhna Ndèye, le samedi.
+  const ex = [['u-s2', 'Awa Diallo', 'Europe/Paris', 'France', 'c-awa', 'Awa', '#c8553d'], ['u-s3', 'Binta Sarr', 'Europe/Rome', 'Italie', 'c-binta', 'Binta', '#6b4fa0']];
+  for (const [id, name, tz, country, cid, first, col] of ex) {
+    if (!D.profiles.some(p => p.id === id)) D.profiles.push({ id, role: 'student', full_name: name, timezone: tz, country, email: id.slice(2) + '@demo.sn', demo_extra: true });
+    if (!D.children.some(c => c.id === cid)) D.children.push({ id: cid, parent_id: id, first_name: first, birth_year: 1995, avatar_color: col, level: 'lecture', is_adult: true });
+  }
+  for (const [pid, cid] of [['u-student', 'c-khadija'], ['u-s2', 'c-awa'], ['u-s3', 'c-binta']])
+    D.bookings.push({ id: uid(), teacher_id: 'u-t6', child_id: cid, parent_id: pid, offer_id: 'o-t6-groupe', starts_at: 0, duration_min: 60, status: 'booked', subject: 'coran', is_free: true, is_group: true, price_eur: 0, fee_eur: 0, net_eur: 0, payment_status: 'none', room: '', demo_group: [6, 11] });
+  persist();
+}
 const persist = () => { try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { /* quota */ } };
 let session = null;
 try { session = localStorage.getItem(SKEY); } catch (e) { /* */ }
@@ -152,10 +187,11 @@ const idbPut = async (k, v) => { const db = await idb(); return new Promise((res
 const idbGet = async k => { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('a').objectStore('a').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); };
 
 const prof = id => D.profiles.find(p => p.id === id);
-const teacherFull = t => ({ ...t, full_name: prof(t.id)?.full_name || '', availability: D.availability.filter(a => a.teacher_id === t.id) });
+const teacherFull = t => ({ ...t, full_name: prof(t.id)?.full_name || '', availability: D.availability.filter(a => a.teacher_id === t.id), offers: (D.offers || []).filter(o => o.teacher_id === t.id) });
 const bookingFull = b => {
   const t = D.teachers.find(x => x.id === b.teacher_id), c = D.children.find(x => x.id === b.child_id), p = prof(b.parent_id);
-  return { ...b, teacher_name: prof(b.teacher_id)?.full_name, teacher_color: t?.color, child_name: c?.first_name, child_is_adult: !!c?.is_adult, child_color: c?.avatar_color, child_birth_year: c?.birth_year, parent_name: p?.full_name, parent_tz: p?.timezone };
+  const o = (D.offers || []).find(x => x.id === b.offer_id);
+  return { ...b, offer: o || null, teacher_name: prof(b.teacher_id)?.full_name, teacher_color: t?.color, child_name: c?.first_name, child_is_adult: !!c?.is_adult, child_color: c?.avatar_color, child_birth_year: c?.birth_year, parent_name: p?.full_name, parent_tz: p?.timezone };
 };
 
 const demo = {
@@ -184,7 +220,7 @@ const demo = {
   async signOut() { session = null; try { localStorage.removeItem(SKEY); } catch (e) { /* */ } },
   async resetPassword() { /* rien à envoyer en démonstration */ },
   async setPassword() { /* */ },
-  async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); addSubjects(); alignDemoClasses(); persist(); },
+  async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); addSubjects(); addOffers(); alignDemoClasses(); persist(); },
   async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
 
   async children() { const me = prof(session); return D.children.filter(c => me.role === 'admin' || c.parent_id === session); },
@@ -203,17 +239,48 @@ const demo = {
   async bookings() { const me = prof(session); return D.bookings.filter(b => me.role === 'admin' || b.parent_id === session || b.teacher_id === session).map(bookingFull).sort((a, b) => a.starts_at - b.starts_at); },
   async booking(id) { const b = D.bookings.find(x => x.id === id); return b ? bookingFull(b) : null; },
   async takenSlots() { return D.bookings.filter(b => b.status !== 'cancelled').map(b => b.teacher_id + '|' + b.starts_at); },
-  async book({ teacher_id, child_id, starts_at, focus_surah, subject = 'coran' }) {
+  /** Places prises par séance : { 'idDuCours|début': nombre }. */
+  async seatsTaken() { const m = {}; for (const b of D.bookings) if (b.status !== 'cancelled' && b.offer_id) { const k = b.offer_id + '|' + b.starts_at; m[k] = (m[k] || 0) + 1; } return m; },
+  async myOffers() { return (D.offers || []).filter(o => o.teacher_id === session); },
+  async saveOffer(o) {
+    const x = normalize({ ...o, teacher_id: session });
+    const pb = problems(x); if (pb.length) throw new Error(pb[0]);
+    const other = (D.offers || []).find(y => y.teacher_id === session && y.id !== x.id && y.active && x.active && overlaps(x, y));
+    if (other) throw new Error('Un de vos autres cours a déjà lieu à cette heure-là. Changez l\'horaire.');
+    if (x.id) { const i = D.offers.findIndex(y => y.id === x.id && y.teacher_id === session); if (i < 0) throw new Error('Action non autorisée.'); D.offers[i] = { ...D.offers[i], ...x }; }
+    else { x.id = uid(); x.created_at = Date.now(); D.offers.push(x); }
+    persist(); return x;
+  },
+  async deleteOffer(id) {
+    if (D.bookings.some(b => b.offer_id === id && b.status === 'booked' && b.starts_at > Date.now())) throw new Error('Des élèves ont réservé ce cours : mettez-le en pause au lieu de le supprimer, et honorez les séances déjà réservées.');
+    D.offers = D.offers.filter(o => !(o.id === id && o.teacher_id === session)); persist();
+  },
+  async book({ offer_id, child_id, starts_at, focus_surah }) {
+    const o = (D.offers || []).find(x => x.id === offer_id);
+    if (!o || !o.active) throw new Error('Ce cours n\'est plus proposé.');
+    const tt = D.teachers.find(x => x.id === o.teacher_id), cc = D.children.find(x => x.id === child_id);
+    if (!tt?.verified) throw new Error('Cet enseignant n\'est pas encore disponible.');
     if (starts_at < Date.now() + 36e5) throw new Error('Ce créneau est trop proche, choisissez-en un autre.');
-    const tt = D.teachers.find(x => x.id === teacher_id), cc = D.children.find(x => x.id === child_id);
-    if (cc?.is_adult ? tt?.teaches_adults === false : tt?.teaches_children === false) throw new Error(cc?.is_adult ? 'Cet enseignant ne donne pas de cours aux adultes.' : 'Cet enseignant ne donne pas de cours aux enfants.');
-    if (D.bookings.some(b => b.teacher_id === teacher_id && b.starts_at === starts_at && b.status !== 'cancelled')) throw new Error('Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.');
-    const free = !!tt?.volunteer;
-    if (free && D.bookings.filter(b => b.child_id === child_id && b.is_free && b.status === 'booked' && b.starts_at > Date.now()).length >= CONFIG.MAX_FREE_UPCOMING)
-      throw new Error(`Pour laisser de la place à tout le monde, ${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.`);
-    if (subject !== 'coran' && !(tt?.subjects || ['coran']).includes(subject)) throw new Error('Cet enseignant n\'enseigne pas cette matière.');
-    const b = { id: uid(), teacher_id, child_id, parent_id: session, starts_at, subject, is_free: free, duration_min: CONFIG.SESSION_MINUTES, status: 'booked', room: uid().replace(/-/g, '').slice(0, 18), focus_surah };
+    const d = new Date(starts_at); if (!o.slots.some(s => s.weekday === d.getUTCDay() && s.start_minute_utc === d.getUTCHours() * 60 + d.getUTCMinutes())) throw new Error('Cet horaire ne fait pas partie du cours.');
+    if (o.audience === 'enfants' && cc?.is_adult) throw new Error('Ce cours est réservé aux enfants.');
+    if (o.audience === 'adultes' && cc && !cc.is_adult) throw new Error('Ce cours est réservé aux adultes.');
+    const here = D.bookings.filter(b => b.offer_id === o.id && b.starts_at === starts_at && b.status !== 'cancelled');
+    if (here.some(b => b.child_id === child_id)) throw new Error('Vous êtes déjà inscrit à cette séance.');
+    if (here.length >= seats(o)) throw new Error(isGroup(o) ? 'Cette séance de groupe est complète. Choisissez une autre date.' : 'Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.');
+    if (o.free && !isGroup(o) && D.bookings.filter(b => b.child_id === child_id && b.is_free && !b.is_group && b.status === 'booked' && b.starts_at > Date.now()).length >= CONFIG.MAX_FREE_UPCOMING)
+      throw new Error(`Pour laisser de la place à tout le monde, ${CONFIG.MAX_FREE_UPCOMING} cours gratuits en tête-à-tête à venir maximum par élève.`);
+    const pr = split(sessionPrice(o)), group = isGroup(o);
+    const b = { id: uid(), teacher_id: o.teacher_id, offer_id: o.id, child_id, parent_id: session, starts_at, subject: o.subject, is_free: o.free, is_group: group, duration_min: o.duration_min,
+      price_eur: pr.price, fee_eur: pr.fee, net_eur: pr.net, payment_status: o.free ? 'none' : 'paid', status: 'booked',
+      room: group ? groupRoom(o.id, starts_at) : uid().replace(/-/g, '').slice(0, 18), focus_surah: group ? null : focus_surah };
     D.bookings.push(b); persist(); return bookingFull(b);
+  },
+  /** Annulation : sans frais (et remboursée si payée) jusqu'à 24 h avant ; l'enseignant peut toujours annuler (remboursement complet). */
+  async cancelBooking(id) {
+    const b = D.bookings.find(x => x.id === id); if (!b) return;
+    const byTeacher = b.teacher_id === session, early = b.starts_at - Date.now() > CANCEL_HOURS * 36e5;
+    if (!byTeacher && !early && !b.is_free) throw new Error(`Un cours payant ne s'annule plus moins de ${CANCEL_HOURS} h avant. Contactez l'équipe en cas de problème.`);
+    b.status = 'cancelled'; if (b.payment_status === 'paid') b.payment_status = 'refunded'; persist();
   },
   async updateBooking(id, patch) { Object.assign(D.bookings.find(b => b.id === id), patch); persist(); },
 
@@ -265,7 +332,9 @@ const demo = {
     const now = Date.now();
     return { families: D.profiles.filter(p => p.role === 'parent').length, adults: D.profiles.filter(p => p.role === 'student').length, children: D.children.filter(c => !c.is_adult).length, teachers: D.teachers.filter(t => t.verified).length, volunteers: D.teachers.filter(t => t.verified && t.volunteer).length, pending: D.teachers.filter(t => !t.verified).length,
       upcoming: D.bookings.filter(b => b.status === 'booked' && b.starts_at > now).length, done: D.bookings.filter(b => b.status === 'done').length,
-      mrr: D.subscriptions.filter(s => s.status === 'active').length };
+      paid: D.bookings.filter(b => !b.is_free && b.status !== 'cancelled').length, free: D.bookings.filter(b => b.is_free && b.status !== 'cancelled').length,
+      commission: D.bookings.filter(b => b.payment_status === 'paid' && b.status !== 'cancelled').reduce((a, b) => a + (b.fee_eur || 0), 0),
+      offers: (D.offers || []).filter(o => o.active).length };
   },
 
   classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, null, onStatus); }
@@ -328,25 +397,50 @@ const supa = {
   async setPlan(plan) { const m = await this.me(); ok(await sb.from('subscriptions').update({ plan }).eq('parent_id', m.id)); },
 
   async teachers({ all = false } = {}) {
-    let q = sb.from('teachers').select('*, profiles!inner(full_name), availability(*)');
+    let q = sb.from('teachers').select('*, profiles!inner(full_name), availability(*), offers(*)');
     if (!all) q = q.eq('verified', true);
     return ok(await q).map(t => ({ ...t, full_name: t.profiles.full_name, verified_at: ms(t.verified_at) }));
   },
-  async myTeacher() { const m = await this.me(); const t = ok(await sb.from('teachers').select('*, availability(*)').eq('id', m.id).maybeSingle()); return t && { ...t, full_name: m.full_name }; },
+  async myTeacher() { const m = await this.me(); const t = ok(await sb.from('teachers').select('*, availability(*), offers(*)').eq('id', m.id).maybeSingle()); return t && { ...t, full_name: m.full_name }; },
   async updateMyTeacher(patch) { const m = await this.me(); delete patch.verified; ok(await sb.from('teachers').update(patch).eq('id', m.id)); },
   async setAvailability(list) { const m = await this.me(); ok(await sb.from('availability').delete().eq('teacher_id', m.id)); if (list.length) ok(await sb.from('availability').insert(list.map(a => ({ ...a, teacher_id: m.id })))); },
 
   async bookings() {
-    const rows = ok(await sb.from('bookings').select('*, children(first_name, avatar_color, birth_year, is_adult), teachers(color, profiles(full_name)), parent:profiles!bookings_parent_id_fkey(full_name, timezone)').order('starts_at'));
-    return rows.map(b => ({ ...b, starts_at: ms(b.starts_at), teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name, child_is_adult: !!b.children?.is_adult, child_color: b.children?.avatar_color, child_birth_year: b.children?.birth_year, parent_name: b.parent?.full_name, parent_tz: b.parent?.timezone }));
+    const rows = ok(await sb.from('bookings').select('*, offer:offers(*), children(first_name, avatar_color, birth_year, is_adult), teachers(color, profiles(full_name)), parent:profiles!bookings_parent_id_fkey(full_name, timezone)').order('starts_at'));
+    return rows.map(b => ({ ...b, price_eur: +b.price_eur, fee_eur: +b.fee_eur, net_eur: +b.net_eur, starts_at: ms(b.starts_at), teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name, child_is_adult: !!b.children?.is_adult, child_color: b.children?.avatar_color, child_birth_year: b.children?.birth_year, parent_name: b.parent?.full_name, parent_tz: b.parent?.timezone }));
   },
   async booking(id) { return (await this.bookings()).find(b => b.id === id) || null; },
   async takenSlots() { const { data } = await sb.rpc('taken_slots'); return (data || []).map(r => r.teacher_id + '|' + ms(r.starts_at)); },
-  async book({ teacher_id, child_id, starts_at, focus_surah, subject = 'coran' }) {
+  async seatsTaken() { const { data } = await sb.rpc('seats_taken'); const m = {}; for (const r of data || []) m[r.offer_id + '|' + ms(r.starts_at)] = r.n; return m; },
+  async myOffers() { const m = await this.me(); return ok(await sb.from('offers').select('*').eq('teacher_id', m.id).order('created_at')).map(o => ({ ...o, price_hour: +o.price_hour })); },
+  async saveOffer(o) {
+    const m = await this.me(), x = normalize({ ...o, teacher_id: m.id });
+    const pb = problems(x); if (pb.length) throw new Error(pb[0]);
+    const mine = await this.myOffers();
+    if (x.active && mine.some(y => y.id !== x.id && y.active && overlaps(x, y))) throw new Error('Un de vos autres cours a déjà lieu à cette heure-là. Changez l\'horaire.');
+    const row = { teacher_id: m.id, title: x.title || null, description: x.description || null, level: x.level, subject: x.subject, audience: x.audience, gender: x.gender, languages: x.languages, free: x.free, price_hour: x.price_hour, duration_min: x.duration_min, visibility: x.visibility, capacity: x.capacity, slots: x.slots, active: x.active };
+    return x.id ? ok(await sb.from('offers').update(row).eq('id', x.id).select().single()) : ok(await sb.from('offers').insert(row).select().single());
+  },
+  async deleteOffer(id) {
+    const { count } = await sb.from('bookings').select('id', { count: 'exact', head: true }).eq('offer_id', id).eq('status', 'booked').gte('starts_at', new Date().toISOString());
+    if (count) throw new Error('Des élèves ont réservé ce cours : mettez-le en pause au lieu de le supprimer, et honorez les séances déjà réservées.');
+    ok(await sb.from('offers').delete().eq('id', id));
+  },
+  async book({ offer_id, child_id, starts_at, focus_surah }) {
     const m = await this.me();
-    const { data, error } = await sb.from('bookings').insert({ teacher_id, child_id, parent_id: m.id, starts_at: iso(starts_at), duration_min: CONFIG.SESSION_MINUTES, focus_surah, subject }).select().single();
-    if (error) throw new Error(error.code === '23505' ? 'Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.' : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits à venir maximum par élève.` : fr(error.message));
+    // Le serveur recalcule tout à partir du cours (enseignant, prix, format, salle) : teacher_id n'est qu'une valeur provisoire.
+    const o = ok(await sb.from('offers').select('teacher_id').eq('id', offer_id).single());
+    const { data, error } = await sb.from('bookings').insert({ offer_id, teacher_id: o.teacher_id, child_id, parent_id: m.id, starts_at: iso(starts_at), focus_surah }).select().single();
+    if (error) {
+      const E = { 'group full': 'Cette séance de groupe est complète. Choisissez une autre date.', 'slot not in offer': 'Cet horaire ne fait pas partie du cours.', 'offer not available': 'Ce cours n\'est plus proposé.', 'children only': 'Ce cours est réservé aux enfants.', 'adults only': 'Ce cours est réservé aux adultes.' };
+      const k = Object.keys(E).find(k => error.message.includes(k));
+      throw new Error(k ? E[k] : error.code === '23505' ? (/child_once/.test(error.message) ? 'Vous êtes déjà inscrit à cette séance.' : 'Ce créneau vient d\'être réservé par un autre élève. Choisissez-en un autre.') : /free limit/.test(error.message) ? `${CONFIG.MAX_FREE_UPCOMING} cours gratuits en tête-à-tête à venir maximum par élève.` : fr(error.message));
+    }
     return { ...data, starts_at: ms(data.starts_at) };
+  },
+  async cancelBooking(id) {
+    const { error } = await sb.from('bookings').update({ status: 'cancelled' }).eq('id', id);
+    if (error) throw new Error(/late cancel/.test(error.message) ? `Un cours payant ne s'annule plus moins de ${CANCEL_HOURS} h avant. Contactez l'équipe en cas de problème.` : fr(error.message));
   },
   async updateBooking(id, patch) { ok(await sb.from('bookings').update(patch).eq('id', id)); },
 
@@ -410,7 +504,9 @@ const supa = {
   async adminStats() {
     const c = async (t, f) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); if (f) q = f(q); const { count } = await q; return count || 0; };
     return { families: await c('profiles', q => q.eq('role', 'parent')), adults: await c('profiles', q => q.eq('role', 'student')), children: await c('children', q => q.eq('is_adult', false)), teachers: await c('teachers', q => q.eq('verified', true)), volunteers: await c('teachers', q => q.eq('verified', true).eq('volunteer', true)), pending: await c('teachers', q => q.eq('verified', false)),
-      upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')), mrr: await c('subscriptions', q => q.eq('status', 'active')) };
+      upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')),
+      paid: await c('bookings', q => q.eq('is_free', false).neq('status', 'cancelled')), free: await c('bookings', q => q.eq('is_free', true).neq('status', 'cancelled')), offers: await c('offers', q => q.eq('active', true)),
+      commission: (ok(await sb.from('bookings').select('fee_eur').eq('payment_status', 'paid').neq('status', 'cancelled')) || []).reduce((a, b) => a + +b.fee_eur, 0) };
   },
 
   classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, sb, onStatus); }

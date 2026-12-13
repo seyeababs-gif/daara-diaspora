@@ -942,3 +942,16 @@ body.in-class #app { padding-bottom: 72px }
 .pk-quran { flex-direction: row; flex-wrap: wrap; gap: 2px 8px }
 .lang-btn { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 99px; border: 1px solid #ffffff55; background: transparent; color: #fff; font: 700 12px/1 inherit; letter-spacing: .04em; cursor: pointer; flex: none }
 .lang-btn:hover { background: #ffffff22 }
+/* Cours proposés par les enseignants */
+.offer { border: 1px solid var(--line, #0001); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--card, #fff) 92%, var(--g, #0e4d3c) 8%) }
+.offer.paused { opacity: .6 }
+.offer .of-t { font-size: 16px }
+.offer .of-p { text-align: right; font-weight: 800; white-space: nowrap; line-height: 1.1 }
+.offer .of-p small { display: block; font-weight: 500; font-size: 11px; opacity: .7 }
+.offer .slots { margin-top: 2px }
+.slot.mine { border-color: var(--g, #0e4d3c); opacity: 1 }
+.bill { border: 1px dashed var(--line, #0002); border-radius: 12px; padding: 10px 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 4px }
+.grp-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #e0a52633; font-size: 18px; flex: none }
+.chip .x { border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; padding: 0 0 0 6px; cursor: pointer }
+.oe .seg { margin-top: 4px }
+@media (max-width: 640px) { .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .filters select { width: 100%; min-width: 0 } }

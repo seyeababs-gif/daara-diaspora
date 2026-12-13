@@ -3,6 +3,7 @@ import { LOCALE } from '../lib/i18n.js';
 import { esc, toast, avatar, confirmBox, empty } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SPEC } from './teachers.js';
+import { eur } from '../lib/offers.js';
 
 const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement' };
 
@@ -19,7 +20,8 @@ export default async function admin(el, ctx) {
   <div class="grid g4" style="margin-bottom:16px">
     <div class="card stat"><b>${stats.families}</b><span>familles</span></div>
     <div class="card stat"><b>${stats.children}</b><span>enfants · ${stats.adults || 0} adultes</span></div>
-    <div class="card stat"><b>${stats.teachers}</b><span>enseignants vérifiés · ${stats.volunteers || 0} bénévoles</span></div>
+    <div class="card stat"><b>${stats.teachers}</b><span>enseignants vérifiés · ${stats.offers || 0} cours proposés</span></div>
+    <div class="card stat"><b>${eur(stats.commission || 0)}</b><span>commission (5 %) · ${stats.paid || 0} cours payants · ${stats.free || 0} gratuits</span></div>
     <div class="card stat"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
   </div>
   ${openSafety.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--red)"><h3 style="color:var(--red)">Signalements à traiter (${openSafety.length})</h3><div class="list">${openSafety.map(s => `<div><div class="row between"><b>${esc(s.reporter_name)}</b><span class="small mut">${esc(fDay(s.created_at, DAKAR))}</span></div><p style="margin:4px 0">${esc(s.body)}</p><button class="btn sm ghost" data-safe="${s.id}">Marquer comme traité</button></div>`).join('')}</div></div>` : ''}

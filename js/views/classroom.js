@@ -9,6 +9,7 @@ import { COURSES, verseAudio, nextLesson, gridHTML, isPassed } from '../data/les
 import { wordPlayer, cellPop, cellSound } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
 import { audioCall } from '../lib/call.js';
+import { offerTitle } from '../lib/offers.js';
 import { getSurahText, audioUrl, RECITERS, arabicDigits, BASMALA, OFFLINE_SURAHS, savedReciter, saveReciter, reciterOf, surahAudioUrl, hasVerseAudio, setAudio, loadToure } from '../data/quran.js';
 import { schedule } from '../lib/srs.js';
 import { words, letters, placeLoupe } from '../lib/mushaf.js';
@@ -28,6 +29,10 @@ export default async function classroom(el, ctx, params) {
     if (!b) { el.innerHTML = `<div class="card" style="margin-top:20px">${empty('Aucun cours en vue', 'Réservez un cours pour ouvrir une salle de classe.', me.role === 'parent' ? '<a class="btn" href="#/enseignants">Réserver</a>' : '')}</div>`; return; }
   }
   const isTeacher = me.role === 'teacher' && b.teacher_id === me.id;
+  // Cours de groupe : tous les inscrits partagent la même salle ; l'enseignant les voit tous.
+  const isGrp = !!b.is_group;
+  const people = isGrp ? bookings.filter(x => x.room === b.room && x.status !== 'cancelled') : [b];
+  const pupilName = isGrp ? (isTeacher ? `Élèves (${people.length})` : b.child_name) : b.child_name;
   const memo = await api.memorization(b.child_id);
   const learning = Object.values(memo).find(m => m.state === 'learning');
   // Parcours enseigné : choisi par l'enseignant pendant le cours (gardé pour cette séance, sur chaque appareil).
@@ -159,7 +164,7 @@ export default async function classroom(el, ctx, params) {
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&config.disableDeepLinking=true&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>${me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${isAkh ? ' · Al-Akhdari' : ''}${b.child_is_adult && me.role !== 'student' ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
+  <div class="page-head"><div><h2>${isGrp ? (isTeacher ? 'Cours de groupe · ' + esc(b.offer ? offerTitle(b.offer) : '') : 'Ma classe · cours de groupe') : me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${isAkh ? ' · Al-Akhdari' : ''}${b.child_is_adult && me.role !== 'student' && !isGrp ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
     <p class="mut">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}${tz !== DAKAR ? ` (${esc(fTime(b.starts_at, DAKAR))} à Dakar)` : ''} · avec ${esc(b.teacher_name)}</p></div>
     <div class="row" style="gap:8px"><span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span>
       <button class="btn ghost sm" id="leave">Quitter la classe</button></div></div>
@@ -219,7 +224,7 @@ export default async function classroom(el, ctx, params) {
       <div class="call-dock" id="dock" role="region" aria-label="Appel en cours">
         <button class="dk-st" id="dkst" title="Réduire / agrandir la barre d'appel" aria-label="Réduire ou agrandir la barre d'appel"></button>
         <span class="dk-b" data-role="teacher" title="${esc(b.teacher_name)}"><span class="dk-av">${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 40)}</span><video class="dk-v" playsinline autoplay muted hidden></video></span>
-        <span class="dk-b" data-role="student" title="${esc(b.child_name)}"><span class="dk-av">${avatar(b.child_name, b.child_color || '#e0a526', 40)}</span><video class="dk-v" playsinline autoplay muted hidden></video></span>
+        <span class="dk-b" data-role="student" title="${esc(pupilName)}"><span class="dk-av">${isGrp && isTeacher ? '<span class="grp-av" style="width:40px;height:40px">👥</span>' : avatar(b.child_name, b.child_color || '#e0a526', 40)}</span><video class="dk-v" playsinline autoplay muted hidden></video></span>
         <button class="dk-btn" id="dkmic" aria-label="Micro">🎙</button>
         <button class="dk-btn off" id="dkcam" aria-label="Caméra">📷</button>
         ${isTeacher ? '<button class="dk-btn" id="dkpmic" aria-label="Micro de l\'élève" title="Couper ou rouvrir le micro de l\'élève">🔇<small>élève</small></button>' : ''}
@@ -229,7 +234,7 @@ export default async function classroom(el, ctx, params) {
         <div class="row between"><h3 style="margin:0">Appel</h3><span class="chip warn" id="callst">Connexion…</span></div>
         <div class="vids" id="tiles">
           <div class="vid" data-role="teacher">${ctx.CONFIG.RECORDING ? '<span class="rec">● Enregistré</span>' : ''}<span class="ring">${avatar(b.teacher_name, b.teacher_color || '#0e4d3c', 64)}<video class="mini-v" playsinline autoplay muted hidden></video></span><b>${esc(b.teacher_name)}</b><span class="small mut st">${isTeacher ? 'Vous' : 'En attente'}</span></div>
-          <div class="vid" data-role="student"><span class="ring">${avatar(b.child_name, b.child_color || '#e0a526', 64)}<video class="mini-v" playsinline autoplay muted hidden></video></span><b>${esc(b.child_name)}</b><span class="small mut st">${!isTeacher ? 'Vous' : 'En attente'}</span></div>
+          <div class="vid" data-role="student"><span class="ring">${isGrp && isTeacher ? '<span class="grp-av" style="width:64px;height:64px;font-size:30px">👥</span>' : avatar(b.child_name, b.child_color || '#e0a526', 64)}<video class="mini-v" playsinline autoplay muted hidden></video></span><b>${esc(pupilName)}</b>${isGrp && isTeacher ? `<span class="small mut">${people.map(p => esc(p.child_name)).join(', ')}</span>` : ''}<span class="small mut st">${!isTeacher ? 'Vous' : 'En attente'}</span></div>
         </div>
         <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn" id="mic">🎙 Micro activé</button>
@@ -248,13 +253,13 @@ export default async function classroom(el, ctx, params) {
         <button class="btn ghost" id="tbtn">Démarrer</button>
       </div>
       ${isTeacher ? `<div class="card">
-        <h3>${b.child_is_adult ? 'Retour à l\'élève' : 'Compte-rendu aux parents'}</h3>
+        <h3>${isGrp ? 'Retour aux élèves' : b.child_is_adult ? 'Retour à l\'élève' : 'Compte-rendu aux parents'}</h3>${isGrp ? `<p class="small mut">Envoyé à chacun des ${people.length} inscrits.</p>` : ''}
         <label class="f" for="rb">Ce qui a été travaillé</label><textarea id="rb" rows="4" placeholder="Points forts, difficultés, conseils…"></textarea>
         <label class="f" for="rh">Devoirs pour la prochaine séance</label><textarea id="rh" rows="2"></textarea>
         <label class="f">${b.child_is_adult ? 'Bilan de la séance' : 'Ambiance de la séance'}</label>
         <div class="seg" id="mood"><button type="button" data-m="3" class="on">Excellente</button><button type="button" data-m="2">Bonne</button><button type="button" data-m="1">Difficile</button></div>
-        <label class="f ${isAkh ? 'hidden' : ''}" for="rs">Sourate travaillée</label>
-        <select id="rs" class="${isAkh ? 'hidden' : ''}"><option value="learning">En cours d'apprentissage</option><option value="memorized">Mémorisée, à mettre en révision</option><option value="none">Ne pas changer la progression</option></select>
+        <label class="f ${isAkh || isGrp ? 'hidden' : ''}" for="rs">Sourate travaillée</label>
+        <select id="rs" class="${isAkh || isGrp ? 'hidden' : ''}"><option value="learning">En cours d'apprentissage</option><option value="memorized">Mémorisée, à mettre en révision</option><option value="none">Ne pas changer la progression</option></select>
         <button class="btn block" id="finish" style="margin-top:14px">Envoyer et terminer le cours</button>
       </div>` : (me.role === 'student' ? `<div class="card"><h3>Entre deux cours</h3><p class="small mut">Enregistrez votre récitation : votre enseignant l'écoute et vous répond.</p>${isAkh ? '<a class="btn soft block" href="#/akhdari">Revoir les chapitres</a>' : `<a class="btn soft block" href="#/jeu/enregistre/${S.surah}">M'enregistrer</a>`}</div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`)}
     </div>
@@ -279,7 +284,7 @@ export default async function classroom(el, ctx, params) {
     }
     try { S.ayahs = await getSurahText(S.surah); }
     catch (e) { $('#mushaf', el).innerHTML = `<p class="mut" style="font:16px/1.5 Outfit,system-ui,sans-serif;direction:ltr;text-align:left">Le texte de cette sourate n'a pas pu être chargé (connexion). Disponibles hors ligne : ${OFFLINE_SURAHS.map(n => surah(n).name).join(', ')}.</p>`; S.ayahs = []; return; }
-    const ev = await api.evaluations(b.child_id, S.surah);
+    const ev = isGrp ? [] : await api.evaluations(b.child_id, S.surah);
     S.evals = Object.fromEntries(ev.map(x => [x.ayah - 1, x.grade]));
     S.cur = Math.min(S.cur, S.ayahs.length - 1);
     $('#basm', el).textContent = S.surah !== 1 && S.surah !== 9 ? BASMALA : '';
@@ -348,7 +353,8 @@ export default async function classroom(el, ctx, params) {
     if (!S.ayahs.length) return;
     if (g) S.evals[S.cur] = g; else delete S.evals[S.cur];
     drawMushaf();
-    try { await api.setEvaluation({ child_id: b.child_id, surah: S.surah, ayah: S.cur + 1, grade: g || null, booking_id: b.id }); } catch (e) { toast(e.message, 'bad'); }
+    // En groupe, les marques servent pendant la séance ; seules les séances en tête-à-tête les gardent dans la progression.
+    if (!isGrp) try { await api.setEvaluation({ child_id: b.child_id, surah: S.surah, ayah: S.cur + 1, grade: g || null, booking_id: b.id }); } catch (e) { toast(e.message, 'bad'); }
     share();
     if (g === 'ok' && S.cur < S.ayahs.length - 1) move(1);
   }
@@ -632,16 +638,21 @@ export default async function classroom(el, ctx, params) {
     $('#mood', el).addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (!m) return; el.querySelectorAll('#mood button').forEach(x => x.classList.toggle('on', x === m)); });
     $('#finish', el).onclick = async () => {
       const body = $('#rb', el).value.trim();
-      if (!body) { $('#rb', el).focus(); return toast(b.child_is_adult ? 'Écrivez quelques mots pour l\'élève.' : 'Écrivez quelques mots pour les parents.'); }
+      if (!body) { $('#rb', el).focus(); return toast(isGrp || b.child_is_adult ? 'Écrivez quelques mots pour l\'élève.' : 'Écrivez quelques mots pour les parents.'); }
       const btn = $('#finish', el); btn.disabled = true;
       try {
-        await api.addReport({ child_id: b.child_id, booking_id: b.id, body, homework: $('#rh', el).value.trim(), mood: +(el.querySelector('#mood .on')?.dataset.m || 2) });
-        const st = isAkh ? 'none' : $('#rs', el).value, m = isAkh ? {} : (await api.memorization(b.child_id))[S.surah] || {};
-        if (st === 'learning') await api.setMemo(b.child_id, S.surah, { ...m, state: 'learning' });
-        if (st === 'memorized') await api.setMemo(b.child_id, S.surah, schedule({ ...m, reps: 0 }, 5));
+        const homework = $('#rh', el).value.trim(), mood = +(el.querySelector('#mood .on')?.dataset.m || 2);
         const oks = Object.values(S.evals).filter(g => g === 'ok').length;
-        await api.bump(b.child_id, { stars: 5 + oks });
-        await api.updateBooking(b.id, { status: 'done' });
+        if (isGrp) {
+          for (const p of people) { await api.addReport({ child_id: p.child_id, booking_id: p.id, body, homework, mood }); await api.bump(p.child_id, { stars: 5 }); await api.updateBooking(p.id, { status: 'done' }); }
+        } else {
+          await api.addReport({ child_id: b.child_id, booking_id: b.id, body, homework, mood });
+          const st = isAkh ? 'none' : $('#rs', el).value, m = isAkh ? {} : (await api.memorization(b.child_id))[S.surah] || {};
+          if (st === 'learning') await api.setMemo(b.child_id, S.surah, { ...m, state: 'learning' });
+          if (st === 'memorized') await api.setMemo(b.child_id, S.surah, schedule({ ...m, reps: 0 }, 5));
+          await api.bump(b.child_id, { stars: 5 + oks });
+          await api.updateBooking(b.id, { status: 'done' });
+        }
         confetti(); toast('Compte-rendu envoyé. Cours terminé.', 'good'); ctx.leaveGuard = null; ctx.go('enseignant');
       } catch (e) { btn.disabled = false; toast(e.message, 'bad'); }
     };

@@ -21,11 +21,11 @@ const HOWTO = {
     ['Réviser', 'Quand une sourate revient dans « Réviser », récitez-la de mémoire puis dites honnêtement comment ça s\'est passé : la plateforme choisit la prochaine date.']
   ],
   teacher: [
-    ['Ouvrir mes créneaux', '« Mon profil » → touchez les cases de la grille (heure de Dakar) → « Enregistrer ».'],
+    ['Proposer un cours', '« Profil » → « + Créer un cours » : gratuit ou payant (prix à l\'heure), langues, durée, tête-à-tête ou groupe ouvert, horaires (heure de Dakar) → « Publier le cours ».'],
     ['Donner le cours', '« Mes séances » → « Ouvrir ». Un toucher souligne en bleu ; un double toucher passe du verset au mot, puis à la lettre (dans la loupe), puis revient au verset. Les boutons Verset · Mot · Lettre font la même chose. L\'élève voit tout en direct ; son propre verset apparaît en doré.'],
     ['Noter', 'Notez le verset souligné : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid. Sur ordinateur, les flèches avancent d\'un verset, d\'un mot ou d\'une lettre.'],
     ['Terminer le cours', 'Écrivez quelques mots et les devoirs, choisissez l\'état de la sourate, puis « Envoyer et terminer ».'],
-    ['Être payé', '« Mes séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).']
+    ['Être payé', 'Vous recevez 95 % du prix de vos cours payants. « Mes séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).']
   ]
 };
 

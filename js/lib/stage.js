@@ -28,6 +28,8 @@ export async function sfuAvailable(cfg) {
 
 export function stage(chan, me, ui, opts) {
   const id = Math.random().toString(36).slice(2, 10);
+  // Identifiant stable de l'onglet : après un rechargement, l'ancienne place est remplacée au lieu d'être comptée deux fois.
+  let tab = ''; try { tab = sessionStorage.getItem('alk.stage.tab') || ''; if (!tab) { tab = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('alk.stage.tab', tab); } } catch { tab = id; }
   const isT = !!opts.isTeacher;
   let pc = null, sid = null, closed = false, muted = false, stream = null, pubTr = null, pubName = null, actx = null;
   const pulled = new Map();                    // « session:piste » -> { s, tr, name, pid, mid, audio }
@@ -197,7 +199,7 @@ export function stage(chan, me, ui, opts) {
   // ----- Élève -----
   let tkey = null;
   function announce(r) { if (!isT && tkey && r) sendTo(tkey, { t: 'pub', s: r.s, tr: r.tr }); }
-  const hello = () => { if (!isT && tkey) sendTo(tkey, { t: 'hi', name: me.name, place: me.place || '', hand: myHand }); };
+  const hello = () => { if (!isT && tkey) sendTo(tkey, { t: 'hi', name: me.name, place: me.place || '', hand: myHand, u: tab }); };
 
   // ----- Messages -----
   async function handleOne(m) {
@@ -206,6 +208,7 @@ export function stage(chan, me, ui, opts) {
     if (isT) {
       const a = audience.get(m.from) || { name: m.name || 'Élève', first: Date.now() };
       if (m.name) a.name = m.name; if (m.place) a.place = m.place; a.seen = Date.now(); audience.set(m.from, a);
+      if (m.u) { a.u = m.u; for (const [k, o] of audience) if (k !== m.from && o.u === m.u) { audience.delete(k); hands.delete(k); if (live.speakers.some(x => x.id === k)) { live.speakers = live.speakers.filter(x => x.id !== k); pubLive(); sync(); } } }
       if (m.t === 'hi') { if (Date.now() - (a.sent || 0) > 3000) { a.sent = Date.now(); sendTo(m.from, { t: 'live', live }); } if (m.hand) hands.set(m.from, { name: a.name, at: hands.get(m.from)?.at || Date.now() }); else if (m.hand === false) hands.delete(m.from); emitStage(); }
       else if (m.t === 'hand') { if (m.up) { if (!hands.has(m.from)) hands.set(m.from, { name: a.name, at: Date.now() }); } else hands.delete(m.from); sendTo(m.from, { t: 'handok', up: !!m.up }); emitStage(); }
       else if (m.t === 'pub') { const sp = live.speakers.find(s => s.id === m.from); if (sp) { sp.s = m.s; sp.tr = m.tr; pubLive(); sync(); } }

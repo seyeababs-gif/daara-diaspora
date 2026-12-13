@@ -888,3 +888,5 @@ body.in-class #app { padding-bottom: 72px }
 .rm-tag.skipped_passage { background: #fff1cc; color: #8a5a00 }
 .rm-w { font-size: 24px } .rm-err .btn { margin-inline-start: auto }
 .rm-note { margin: 14px 4px 30px; line-height: 1.5 }
+
+.rm-detail { display: block; margin-top: 4px; font-size: 11px; color: var(--mut); word-break: break-word }

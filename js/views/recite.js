@@ -19,12 +19,27 @@ const wordsOf = s => {
   return WORDS.get(s);
 };
 
+// Rangement du modèle : le cache du navigateur s'il est disponible, sinon la mémoire (navigation privée,
+// stockage plein sur iPhone…) : dans ce cas le modèle sera simplement retéléchargé à la prochaine visite.
+function safeStorage() {
+  const mem = new Map(); let box;
+  const open = async () => { if (box === undefined) { try { box = await caches.open('alkabirou-tilawa'); } catch (e) { box = null; } } return box; };
+  const url = k => `${location.origin}/__tilawa__/${encodeURIComponent(k)}`;
+  return {
+    async get(k) { if (mem.has(k)) return mem.get(k); try { const c = await open(); const r = c && await c.match(url(k)); return r ? new Uint8Array(await r.arrayBuffer()) : null; } catch (e) { return null; } },
+    async put(k, b) { try { const c = await open(); if (!c) throw 0; await c.put(url(k), new Response(b)); } catch (e) { mem.set(k, b); } },
+    async delete(k) { mem.delete(k); try { const c = await open(); await c?.delete(url(k)); } catch (e) { /* */ } },
+    async keys() { const out = new Set(mem.keys()); try { const c = await open(); for (const r of (c ? await c.keys() : [])) out.add(decodeURIComponent(new URL(r.url).pathname.split('/__tilawa__/')[1] || '')); } catch (e) { /* */ } return [...out].filter(Boolean); },
+  };
+}
+const errText = e => [e?.name, e?.message, e?.stage && `étape ${e.stage}`, e?.cause && `${e.cause.name || ''} ${e.cause.message || e.cause}`].filter(Boolean).join(' · ').slice(0, 300);
+
 // Le moteur est chargé une fois par visite de la page, et libéré en partant (il occupe de la mémoire).
 let engineP = null, onProg = null;
 function engine() {
   if (!engineP) {
     engineP = import('../../vendor/tilawa/tilawa.js')
-      .then(m => m.createTilawa({ tier: 'lite', telemetry: false, onProgress: p => onProg?.(p) }))
+      .then(m => m.createTilawa({ tier: 'lite', telemetry: false, storage: safeStorage(), onProgress: p => onProg?.(p) }))
       .catch(e => { engineP = null; throw e; });
   }
   return engineP;
@@ -188,7 +203,13 @@ export default async function recite(el, ctx, params = []) {
     setStatus('Préparation de l\'écoute…');
     let tw;
     try { tw = await engine(); }
-    catch (e) { micBtn.disabled = false; prog.hidden = true; setStatus('L\'outil d\'écoute n\'a pas pu se charger. Vérifiez votre connexion et réessayez.', 'warn'); return; }
+    catch (e) {
+      console.error('Tilawa', e);
+      micBtn.disabled = false; prog.hidden = true;
+      setStatus('L\'outil d\'écoute n\'a pas pu se charger. Vérifiez votre connexion et réessayez.', 'warn');
+      status.insertAdjacentHTML('beforeend', `<small class="rm-detail">Détail : ${esc(errText(e) || 'inconnu')}</small>`);
+      return;
+    }
     prog.hidden = true;
     if (!alive) return;
     resetMarks();

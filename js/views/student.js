@@ -63,35 +63,37 @@ export default async function student(el, ctx) {
   const report = reports[0];
   const due2 = dueCount(me.id);
 
+  // Accueil épuré : une salutation, le parcours sur une ligne, puis deux cartes avec UNE action principale chacune.
+  // Le détail (autres cours réservés, annulation, dernier retour) est replié dans « Mes cours ».
+  const nCours = upcoming.length + (report ? 1 : 0);
   el.innerHTML = `
-  <div class="page-head"><div><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2><p class="mut">Comment voulez-vous apprendre aujourd'hui ?</p></div></div>
-  ${pathStrip(goal.id)}
+  <div class="home-head"><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2>
+    <button class="path-chip" id="goal" type="button" style="--gc:${goal.color}" aria-label="Changer de parcours"><span class="small mut">Mon parcours</span><b>${esc(goal.short || goal.name)}</b><span class="path-chg">Changer</span></button></div>
   <div class="choose">
     <section class="card choice main">
-      <span class="choice-k">Recommandé · avec un enseignant du Sénégal</span>
-      <h3>Apprendre avec un enseignant</h3>
-      ${next ? `<div class="notice" style="margin:4px 0 0"><b>Prochain cours : ${esc(fDay(next.starts_at, tz))} à ${esc(fTime(next.starts_at, tz))}</b><br>Avec ${esc(next.teacher_name)} · ${esc(relative(next.starts_at))}</div>
-        <a class="btn block" href="#/classe/${next.id}" style="margin-top:14px">Entrer en classe</a>`
-      : `<p class="mut">Choisissez un enseignant, puis un créneau : le cours se fait ici, en direct, avec l'appel audio intégré.</p>
-        <a class="btn block" href="#/enseignants" style="margin-top:14px">Choisir un enseignant</a>`}
-      ${upcoming.length ? `<div class="list" style="margin-top:12px">${upcoming.map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.subject === 'akhdari' ? ' · Al-Akhdari' : ''}${b.is_free ? ' · gratuit' : ''}</div></div>
-        <button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div>`).join('')}</div>
-        <a class="small" href="#/enseignants" style="display:inline-block;margin-top:8px">Réserver un autre cours →</a>` : ''}
-      ${report ? `<div class="report" style="margin-top:14px">${avatar(report.teacher_name, '#0e4d3c', 34)}<div><b class="small">Dernier retour de ${esc(report.teacher_name)}</b><p class="small" style="margin:2px 0 0">${esc(report.body)}</p>${report.homework ? `<div class="hw small"><b>À préparer :</b> ${esc(report.homework)}</div>` : ''}</div></div>` : ''}
+      <span class="choice-k">Avec un enseignant · recommandé</span>
+      ${next ? `<div class="next-row"><div class="next-date"><b>${new Date(next.starts_at).toLocaleDateString('fr-FR', { day: 'numeric', timeZone: tz })}</b><small>${esc(new Date(next.starts_at).toLocaleDateString('fr-FR', { month: 'short', timeZone: tz }))}</small></div>
+          <div><b>Prochain cours · ${esc(fTime(next.starts_at, tz))}</b><div class="small mut">${esc(next.teacher_name)} · ${esc(relative(next.starts_at))}</div></div></div>
+        <a class="btn block" href="#/classe/${next.id}" style="margin-top:12px">Entrer en classe</a>`
+      : `<h3>Apprendre avec un enseignant</h3><p class="mut small">Un enseignant vous fait lire et vous corrige, en direct, ici.</p>
+        <a class="btn block" href="#/enseignants" style="margin-top:12px">Choisir un enseignant</a>`}
+      ${nCours ? `<details class="home-more"><summary>Mes cours${upcoming.length ? ` (${upcoming.length})` : ''}${report ? ' · dernier retour' : ''}</summary>
+        ${upcoming.length ? `<div class="list" style="margin-top:8px">${upcoming.map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.subject === 'akhdari' ? ' · Al-Akhdari' : ''}${b.is_free ? ' · gratuit' : ''}</div></div>
+          <button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div>`).join('')}</div>` : ''}
+        ${report ? `<div class="report" style="margin-top:12px">${avatar(report.teacher_name, '#0e4d3c', 30)}<div><b class="small">Retour de ${esc(report.teacher_name)}</b><p class="small" style="margin:2px 0 0">${esc(report.body)}</p>${report.homework ? `<div class="hw small"><b>À préparer :</b> ${esc(report.homework)}</div>` : ''}</div></div>` : ''}
+        <a class="small" href="#/enseignants" style="display:inline-block;margin-top:10px">Réserver un autre cours →</a>
+      </details>` : ''}
     </section>
     <section class="card choice">
       <span class="choice-k">Seul, à mon rythme</span>
-      <h3>Apprendre en autonomie</h3>
-      <p class="mut">Avec les leçons, la mémorisation guidée et l'écoute des récitateurs.</p>
-      <div class="bar g" style="margin:8px 0 4px"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
-      <div class="small mut">${esc(path.label)}</div>
-      <a class="btn block" href="${step.href}" style="margin-top:14px">Continuer · ${esc(step.label)}</a>
-      ${practicable(lessons).length ? `<a class="btn acc block drill-btn" href="#/entrainement" style="margin-top:8px">🎯 S'entraîner · 5 min${due2 ? ` <span class="drill-due">${due2} à revoir</span>` : ''}</a>` : ''}
-      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
-        <a class="btn soft sm" href="#/ecoute/${current}">🎧 Écouter ${esc(surah(current).name)}</a>
-        <a class="btn soft sm" href="#/reciter/${current}">🎙️ Réciter de mémoire</a>
-        <a class="btn ghost sm" href="#/parcours">Tout mon parcours</a>
-        ${due.length ? `<button class="btn ghost sm" id="rev">Réviser (${due.length})</button>` : ''}
+      <div class="row between" style="align-items:baseline;gap:8px"><b class="small">${esc(path.label)}</b><span class="small mut">${Math.round(path.pct * 100)} %</span></div>
+      <div class="bar g" style="margin:6px 0 0"><i style="width:${Math.round(path.pct * 100)}%"></i></div>
+      <a class="btn block" href="${step.href}" style="margin-top:12px">Continuer · ${esc(step.label)}</a>
+      <div class="quick">
+        ${practicable(lessons).length ? `<a class="quick-t" href="#/entrainement"><span>🎯</span>S'entraîner${due2 ? `<i class="drill-due">${due2}</i>` : ''}</a>` : ''}
+        <a class="quick-t" href="#/ecoute/${current}"><span>🎧</span>Écouter</a>
+        <a class="quick-t" href="#/reciter/${current}"><span>🎙️</span>Réciter</a>
+        ${due.length ? `<button class="quick-t" id="rev" type="button"><span>🔁</span>Réviser<i class="drill-due">${due.length}</i></button>` : `<a class="quick-t" href="#/parcours"><span>🧭</span>Parcours</a>`}
       </div>
     </section>
   </div>

@@ -901,3 +901,21 @@ body.in-class #app { padding-bottom: 72px }
 .dr-w.on { background: color-mix(in srgb, #e7b84a 22%, var(--card, #fff)); border-color: #e7b84a }
 .dr-prog { text-align: center }
 .glyph.gl-verse { font-size: 34px; line-height: 1.9; max-width: 32em; margin-inline: auto }
+
+/* Accueil élève épuré */
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px }
+.home-head h2 { margin: 0 }
+.path-chip { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; text-align: start; padding: 7px 12px; border-radius: 14px; border: 1px solid var(--line, #0002); border-inline-start: 4px solid var(--gc, var(--g)); background: var(--card, #fff); color: var(--ink); font: inherit; cursor: pointer }
+.path-chip .small { grid-column: 1 / -1; font-size: 11px; line-height: 1.2 }
+.path-chip .path-chg { font-size: 12px; font-weight: 700; color: var(--g, #0e4d3c) }
+.next-row { display: flex; align-items: center; gap: 12px; margin-top: 6px }
+.next-date { display: grid; place-items: center; width: 54px; height: 58px; flex: none; border-radius: 14px; background: color-mix(in srgb, #e7b84a 22%, transparent); line-height: 1 }
+.next-date b { font-size: 24px } .next-date small { font-size: 12px; margin-top: 3px }
+.home-more { margin-top: 12px; border-top: 1px solid var(--line, #0001); padding-top: 10px }
+.home-more summary { cursor: pointer; font-size: 14px; color: var(--mut); list-style: none }
+.home-more summary::before { content: '▸ '; } .home-more[open] summary::before { content: '▾ '; }
+.home-more summary::-webkit-details-marker { display: none }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px }
+.quick-t { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border-radius: 14px; border: 1px solid var(--line, #0001); background: color-mix(in srgb, var(--g, #0e4d3c) 6%, transparent); color: var(--ink); font: inherit; font-size: 12.5px; text-decoration: none; cursor: pointer }
+.quick-t span { font-size: 22px; line-height: 1 }
+.quick-t .drill-due { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 10px; min-width: 16px; padding: 1px 4px; border-radius: 99px; background: #e7b84a; color: #1d1607; font-weight: 700 }

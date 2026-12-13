@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Banc d'essai des appels : ?name=…&loss=0.2&jitter=400&cam=1
+     Les participants d'un même navigateur se parlent par BroadcastChannel (comme le canal en direct de la classe). -->
+<html lang="fr"><meta charset="utf-8"><title>Banc d'essai appel</title><body><pre id="o"></pre>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const loss = +q.get('loss') || 0, jitter = +q.get('jitter') || 0;
+const mod = await import('../../js/lib/call.js');
+const bc = new BroadcastChannel('harness-' + (q.get('room') || 'r'));
+let deaf = 0;                     // panne du canal : rien ne passe pendant ce temps
+window.__sent = 0; window.__lost = 0;
+const deliver = m => { if (Date.now() < deaf) return; call.handle(m.rtc); };
+bc.onmessage = e => {
+  if (Date.now() < deaf) return;
+  if (Math.random() < loss) { window.__lost++; return; }
+  if (jitter) setTimeout(() => deliver(e.data), Math.random() * jitter); else deliver(e.data);
+};
+window.__types = {};
+const chan = { send: m => { window.__sent++; const k = m.rtc.t + (m.rtc.d ? ':' + m.rtc.d.type : ''); window.__types[k] = (window.__types[k] || 0) + 1; if (Date.now() < deaf) return; bc.postMessage(m); } };
+const ui = { update(s) { window.__ui = s; } };
+const call = mod.audioCall(chan, { name: q.get('name') || 'X', role: q.get('role') || 'student' }, ui);
+window.__call = call;
+window.__deaf = ms => { deaf = Date.now() + ms; };
+if (q.get('cam')) setTimeout(() => call.startCam(), 2500);
+</script></body></html>

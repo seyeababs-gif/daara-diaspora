@@ -83,7 +83,9 @@ export default async function classroom(el, ctx, params) {
     if (st.surah !== S.surah) { S.surah = st.surah; S.cur = st.cur; S.pupil = null; loadSurah(); }
     else { S.cur = st.cur; drawMushaf(); }
   }, st => {
+    const wasDown = liveSt === 'down';
     liveSt = st; applyLive();
+    if (st === 'live' && wasDown) call?.reconnected();       // le canal revient après une coupure : l'appel se répare
     if (st === 'live') { if (isTeacher) { share(); chan.send({ hello: true }); } else { chan.send({ hello: true }); sharePupil(); } }
   });
   let liveSt = null;
@@ -91,6 +93,7 @@ export default async function classroom(el, ctx, params) {
   let call = null, tapFns = [];
   const roleOf = r => (r === 'teacher' ? 'teacher' : 'student');   // compte parent = souvent l'appareil de l'enfant
   const callUI = {
+    full: () => toast('La classe est complète (8 personnes au plus dans l\'appel).', 'bad'),
     update({ peers, muted, mic, micError }) {
       const btn = $('#mic', el); if (!btn) return;
       btn.textContent = micError ? '🎙 Activer le micro' : S.autoMuted ? '🎧 Écoute en cours' : muted && S.cutByTeacher ? '🔇 Coupé par l\'enseignant · toucher pour rouvrir' : muted ? '🔇 Micro coupé' : '🎙 Micro activé';
@@ -153,7 +156,9 @@ export default async function classroom(el, ctx, params) {
   const sharePupil = () => !isTeacher && S.pupil != null && chan.send({ t: Date.now(), pupil: { surah: S.surah, cur: S.pupil } });
   if (!isTeacher) chan.send({ hello: true });
   if (b.status !== 'done' && window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia) {
-    call = audioCall(chan, { name: me.role === 'teacher' ? b.teacher_name : me.role === 'parent' ? me.full_name : b.child_name, role: me.role }, callUI);
+    // Relais TURN : identifiants temporaires fournis par la fonction « turn » du serveur (si elle est configurée).
+    const turn = ctx.CONFIG.SUPABASE_URL ? { url: ctx.CONFIG.SUPABASE_URL + '/functions/v1/turn', headers: { apikey: ctx.CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + ctx.CONFIG.SUPABASE_ANON_KEY } } : null;
+    call = audioCall(chan, { name: me.role === 'teacher' ? b.teacher_name : me.role === 'parent' ? me.full_name : b.child_name, role: me.role }, callUI, { turn });
   }
   // Chaque geste est envoyé tout de suite ; ce rappel toutes les 10 s ne sert qu'à rattraper un message perdu
   // (moins de messages = beaucoup plus de classes en même temps dans le forfait Supabase).

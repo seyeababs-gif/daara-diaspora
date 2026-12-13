@@ -36,22 +36,59 @@ function liveChannel(room, onMsg, client, onStatus = () => {}) {
   const deliver = m => { if (!m || m._from === me || seen.has(m._id)) return; seen.add(m._id); if (seen.size > 200) seen.clear(); onMsg(m); };
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel('daara-class-' + room) : null;
   if (bc) bc.onmessage = e => deliver(e.data);
-  let ch = null, ready = false, closed = false; const queue = [];
+  let ch = null, ready = false, closed = false, sbc = null, downTimer = 0, sbcDone; const queue = [];
+  const sbcReady = new Promise(r => { sbcDone = r; });
   const push = m => ch.send({ type: 'broadcast', event: 'state', payload: m });
+  // Abonnement au canal ; s'il reste coupé plus de 12 s (réseau perdu, mise en veille), on le recrée entièrement.
+  const open = () => {
+    if (closed || !sbc) return;
+    ch = sbc.channel('class:' + room, { config: { broadcast: { self: false } } });
+    const mine = ch;
+    ch.on('broadcast', { event: 'state' }, ({ payload }) => deliver(payload)).subscribe(st => {
+      if (mine !== ch) return;
+      if (st === 'SUBSCRIBED') { clearTimeout(downTimer); downTimer = 0; ready = true; onStatus('live'); queue.splice(0).forEach(push); }
+      else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') {
+        ready = false; if (closed) return; onStatus('down');
+        if (!downTimer) downTimer = setTimeout(() => { downTimer = 0; if (closed || ready) return; try { sbc.removeChannel(mine); } catch (e) { /* */ } open(); }, 12000);
+      }
+    });
+  };
   (async () => {
     try {
-      const sbc = client || (hasBackend() ? await realtimeClient() : null);
+      sbc = client || (hasBackend() ? await realtimeClient() : null);
+      sbcDone();
       if (!sbc || closed) return onStatus('local');
-      ch = sbc.channel('class:' + room, { config: { broadcast: { self: false } } });
-      ch.on('broadcast', { event: 'state' }, ({ payload }) => deliver(payload)).subscribe(st => {
-        if (st === 'SUBSCRIBED') { ready = true; onStatus('live'); queue.splice(0).forEach(push); }
-        else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { ready = false; if (!closed) onStatus('down'); }
-      });
-    } catch (e) { console.warn('Synchronisation en direct indisponible', e); onStatus('down'); }
+      open();
+    } catch (e) { sbcDone(); console.warn('Synchronisation en direct indisponible', e); onStatus('down'); }
   })();
+  // Retour du réseau ou de l'onglet : si le canal est tombé, on le relance sans attendre.
+  const revive = () => { if (!closed && sbc && !ready && !downTimer) { try { sbc.removeChannel(ch); } catch (e) { /* */ } open(); } };
+  window.addEventListener('online', revive);
+  document.addEventListener('visibilitychange', revive);
+  // Canaux personnels : un message destiné à une seule personne (appel) ne passe que par son canal,
+  // au lieu d'être livré à toute la classe (8 fois moins de messages dans un groupe de 8).
+  const own = new Map(), out = new Map();
+  // Abonnement au canal personnel ; la promesse est tenue quand il est prêt (ou au bout de 4 s au plus).
+  const listen = key => new Promise(res => {
+    if (closed || !sbc || own.has(key)) return res();
+    const c = sbc.channel('class:' + room + ':' + key, { config: { broadcast: { self: false } } });
+    const to = setTimeout(res, 4000);
+    c.on('broadcast', { event: 'state' }, ({ payload }) => deliver(payload)).subscribe(st => { if (st === 'SUBSCRIBED') { clearTimeout(to); res(); } });
+    own.set(key, c);
+  });
+  const sendTo = (key, m) => {
+    const msg = { ...m, _from: me, _id: me + Date.now() + Math.random() };
+    bc?.postMessage(msg);
+    if (!sbc) return;
+    let c = out.get(key);
+    if (!c) { c = own.get(key) || sbc.channel('class:' + room + ':' + key, { config: { broadcast: { self: false } } }); if (!own.has(key)) c.subscribe(); out.set(key, c); if (out.size > 20) { const [k0, c0] = out.entries().next().value; out.delete(k0); try { sbc.removeChannel(c0); } catch (e) { /* */ } } }
+    c.send({ type: 'broadcast', event: 'state', payload: msg }).catch?.(() => {});   // envoi direct, sans abonnement
+  };
   return {
-    send: m => { const msg = { ...m, _from: me, _id: me + Date.now() + Math.random() }; bc?.postMessage(msg); if (ready) push(msg); else queue.push(msg); },
-    close: () => { closed = true; bc?.close(); if (ch) ch.unsubscribe(); }
+    listen: key => Promise.race([sbcReady.then(() => listen(key)), new Promise(r => setTimeout(r, 6000))]),
+    sendTo,
+    send: m => { const msg = { ...m, _from: me, _id: me + Date.now() + Math.random() }; bc?.postMessage(msg); if (ready) push(msg); else { queue.push(msg); if (queue.length > 60) queue.splice(0, queue.length - 60); } },
+    close: () => { closed = true; for (const c of [...own.values(), ...out.values()]) { try { sbc.removeChannel(c); } catch (e) { /* */ } } clearTimeout(downTimer); window.removeEventListener('online', revive); document.removeEventListener('visibilitychange', revive); bc?.close(); if (ch) { try { sbc.removeChannel(ch); } catch (e) { ch.unsubscribe(); } } }
   };
 }
 

@@ -122,8 +122,12 @@ for lec, key, allow, need, title in STAGES:
             mk = KA if key == 'kasra' else DA
             if not any(mk in m for _, m in units(w)[:-1]): continue
         # emplacement préféré : Juz ʿAmma / Al-Fatiha (sourates connues), sinon le premier
-        pl = sorted(places, key=lambda p: (0 if p[0] == 1 or p[0] >= 78 else 1, -p[0] if p[0] >= 78 else p[0], p[1]))[0]
-        cand.append((len(places), w, pl, '-'.join(syl)))
+        # emplacements où le mot n'apparaît qu'une fois dans le verset (sinon l'audio pourrait être l'autre occurrence),
+        # Juz ʿAmma et Al-Fatiha d'abord, puis les versets courts
+        uniq = [p for p in places if sum(skel(x) == skel(w) for x in QURAN[p[0]][p[1] - 1]) == 1]
+        if not uniq: continue
+        alts = sorted(set(uniq), key=lambda p: (0 if p[0] == 1 or p[0] >= 78 else 1, len(QURAN[p[0]][p[1] - 1]), p[0], p[1]))[:6]
+        cand.append((len(places), w, alts, '-'.join(syl)))
     cand.sort(key=lambda x: (-x[0], len(x[1])))
     pick = []
     for n, w, pl, tr in cand:
@@ -131,7 +135,7 @@ for lec, key, allow, need, title in STAGES:
         if any(p[3] == tr for p in pick): continue
         pick.append((n, w, pl, tr))
     pick.sort(key=lambda x: len(x[3]))
-    out.setdefault(lec, []).append({'key': key, 'title': title, 'words': [{'s': p[2][0], 'a': p[2][1], 'ar': p[1], 'tr': p[3]} for p in pick]})
+    out.setdefault(lec, []).append({'key': key, 'title': title, 'words': [{'s': p[2][0][0], 'a': p[2][0][1], 'ar': p[1], 'tr': p[3], 'alts': [list(x) for x in p[2][1:]]} for p in pick]})
     print(f'{lec} {key}: {len(cand)} mots possibles → {" ".join(p[1] + "(" + p[3] + ")" for p in pick)}')
     # verset entier lisible avec ce qui est appris (sourates courtes d'abord)
     best = None

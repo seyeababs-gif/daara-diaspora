@@ -77,6 +77,7 @@ export default async function course(el, ctx) {
   <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.desc)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button></p></div>
     </div>
   ${pathStrip(goalId)}
+  <a class="card drill-card" href="#/reciter"><span class="drill-ic">🎙️</span><div><b>Réciter de mémoire</b><div class="small mut">Récitez à voix haute : l'application repère les mots oubliés ou différents</div></div><span aria-hidden="true">›</span></a>
   ${practicable(done).length ? `<a class="card drill-card" href="#/entrainement"><span class="drill-ic">🎯</span><div><b>S'entraîner · 5 min</b><div class="small mut">Questions mélangées de vos leçons réussies${dueCount(who.id) ? ` · <b>${dueCount(who.id)} à revoir</b>` : ''}</div></div><span aria-hidden="true">›</span></a>` : ''}
   ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
   <div class="next-card" style="margin-bottom:16px">${hero}</div>

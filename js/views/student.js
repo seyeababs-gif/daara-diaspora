@@ -89,6 +89,7 @@ export default async function student(el, ctx) {
       ${practicable(lessons).length ? `<a class="btn acc block drill-btn" href="#/entrainement" style="margin-top:8px">🎯 S'entraîner · 5 min${due2 ? ` <span class="drill-due">${due2} à revoir</span>` : ''}</a>` : ''}
       <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
         <a class="btn soft sm" href="#/ecoute/${current}">🎧 Écouter ${esc(surah(current).name)}</a>
+        <a class="btn soft sm" href="#/reciter/${current}">🎙️ Réciter de mémoire</a>
         <a class="btn ghost sm" href="#/parcours">Tout mon parcours</a>
         ${due.length ? `<button class="btn ghost sm" id="rev">Réviser (${due.length})</button>` : ''}
       </div>

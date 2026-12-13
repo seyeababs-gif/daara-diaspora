@@ -18,7 +18,7 @@ jobs:
           npx esbuild entry.mjs --bundle --format=esm --minify --target=es2020 --outfile=../../vendor/tilawa/tilawa.js --log-level=warning
           node words.mjs ../../vendor/tilawa/w
           cp node_modules/@tilawa/core/LICENSE ../../vendor/tilawa/LICENSE-tilawa.txt 2>/dev/null || true
-          node -e "console.log('ort', require('onnxruntime-web/package.json').version)"
+          grep '"version"' node_modules/onnxruntime-web/package.json
           ls -la ../../vendor/tilawa | head; du -sh ../../vendor/tilawa
       - name: Ajouter au dépôt
         run: |

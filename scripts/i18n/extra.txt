@@ -368,3 +368,6 @@ La vidéo n'est pas disponible dans les cours publics : seule la voix est diffus
 Salle ({})|Room ({})
 Professeur|Teacher
 Vous|You
+Cercle de récitation en direct|Live recitation circle
+Le professeur récite, la salle écoute ; il donne la parole à tour de rôle à ceux qui lèvent la main.|The teacher recites, the room listens; he gives the floor in turn to those who raise their hand.
+Entrer|Enter

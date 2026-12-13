@@ -166,7 +166,7 @@ function alignDemoClasses() {
     if (b.demo_group && b.status === 'booked') { b.starts_at = nextWeekly(b.demo_group); b.room = groupRoom(b.offer_id, b.starts_at); }
   }
 }
-const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); addSubjects(); addOffers(); addReviews(); alignDemoClasses(); persist(); };
+const load = () => { try { D = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { D = null; } if (!D) { D = seed(); persist(); } if (!D.lessons) { D.lessons = seedLessons(); persist(); } addVolunteer(); addSubjects(); addOffers(); addLiveDemo(); addReviews(); alignDemoClasses(); persist(); };
 // Matières des enseignants d'exemple (Coran pour tous, Al-Akhdari pour certains)
 function addSubjects() {
   const AKH = ['u-t1', 'u-t3', 'u-t4'];
@@ -207,6 +207,17 @@ function addReviews() {
     R('u-t6', 'Binta S.', 5, 'Merci Sokhna pour votre patience, et c\'est gratuit !', 16),
     R('u-t6', 'Karim O.', 4, 'Bon cours pour débutants.', 29)
   ];
+  persist();
+}
+// Cours public en direct d'exemple, donné par le professeur de démonstration (Oustaz Ibrahima) :
+// il existe à l'identique sur tous les appareils (même salle), pour essayer le direct avec plusieurs téléphones.
+function addLiveDemo() {
+  if (!D.offers || D.offers.some(o => o.id === 'o-t1-live')) return;
+  D.offers.push(normalize({ id: 'o-t1-live', teacher_id: 'u-t1', title: 'Cercle de récitation en direct', level: 'revision', audience: 'tous', languages: ['Français', 'Wolof', 'Arabe'],
+    free: true, visibility: 'public', capacity: 100, duration_min: 60, slots: [{ weekday: 0, start_minute_utc: 18 * 60 }],
+    description: 'Le professeur récite, la salle écoute ; il donne la parole à tour de rôle à ceux qui lèvent la main.', created_at: Date.now() }));
+  D.bookings.push({ id: uid(), teacher_id: 'u-t1', child_id: 'c-khadija', parent_id: 'u-student', offer_id: 'o-t1-live', starts_at: 0, duration_min: 60, status: 'booked', subject: 'coran',
+    is_free: true, is_group: true, price_eur: 0, fee_eur: 0, net_eur: 0, payment_status: 'none', room: '', demo_group: [0, 18] });
   persist();
 }
 function addOffers() {
@@ -283,7 +294,7 @@ const demo = {
   async signOut() { session = null; try { localStorage.removeItem(SKEY); } catch (e) { /* */ } },
   async resetPassword() { /* rien à envoyer en démonstration */ },
   async setPassword() { /* */ },
-  async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); addSubjects(); addOffers(); addReviews(); alignDemoClasses(); persist(); },
+  async resetDemo() { D = seed(); D.lessons = seedLessons(); addVolunteer(); addSubjects(); addOffers(); addLiveDemo(); addReviews(); alignDemoClasses(); persist(); },
   async updateProfile(patch) { Object.assign(prof(session), patch); persist(); },
 
   async children() { const me = prof(session); return D.children.filter(c => me.role === 'admin' || c.parent_id === session); },

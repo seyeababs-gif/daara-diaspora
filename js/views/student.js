@@ -86,7 +86,7 @@ export default async function student(el, ctx) {
         <a class="btn block" href="#/enseignants" style="margin-top:12px">Choisir un enseignant</a>`}
       ${nCours ? `<details class="home-more"><summary>Mes cours${upcoming.length ? ` (${upcoming.length})` : ''}${report ? ' · dernier retour' : ''}</summary>
         ${upcoming.length ? `<div class="list" style="margin-top:8px">${upcoming.map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}</b><div class="small mut">${esc(b.teacher_name)}${b.subject === 'akhdari' ? ' · Al-Akhdari' : ''}${b.is_group ? ' · en groupe' : ''}${b.is_free ? ' · gratuit' : b.price_eur ? ' · ' + eur(b.price_eur) : ''}</div></div>
-          <button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></div>`).join('')}</div>` : ''}
+          <span class="row" style="gap:6px;flex-wrap:nowrap"><a class="btn sm" href="#/classe/${b.id}">Entrer</a><button class="btn ghost sm" data-cancel="${b.id}" ${b.starts_at - now < DAY ? 'disabled title="Annulation possible jusqu\'à 24 h avant"' : ''}>Annuler</button></span></div>`).join('')}</div>` : ''}
         ${report ? `<div class="report" style="margin-top:12px">${avatar(report.teacher_name, '#0e4d3c', 30)}<div><b class="small">Retour de ${esc(report.teacher_name)}</b><p class="small" style="margin:2px 0 0">${esc(report.body)}</p>${report.homework ? `<div class="hw small"><b>À préparer :</b> ${esc(report.homework)}</div>` : ''}</div></div>` : ''}
         <a class="small" href="#/enseignants" style="display:inline-block;margin-top:10px">Réserver un autre cours →</a>
       </details>` : ''}

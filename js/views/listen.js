@@ -9,6 +9,7 @@ import { surah, SURAHS } from '../data/surahs.js';
 import { arabicDigits, loadToure, toureFullUrl, toureTiming, saveToureTiming, checkTourePin, BASMALA } from '../data/quran.js';
 import { modal } from '../lib/dom.js';
 import { CONFIG } from '../config.js';
+import { keepAwake } from '../lib/awake.js';
 
 const QC = 'https://api.quran.com/api/v4';
 const QDC = 'https://api.qurancdn.com/api/qdc/audio/reciters';
@@ -164,6 +165,8 @@ export default async function listen(el, ctx, params) {
   let text = [], tim = null, pitch = null, cur = 0, wordIx = -1, playing = false, raf = 0, alive = true, lastLine = -1, clipEnd = null;
   let breath = 0, lastSpark = -1, intro = false, ambRaf = 0;
   let liveRep = 0, liveGap = 0, gapOn = false, chan = null, unlocked = false;
+  // écran allumé pendant la récitation, l'extrait et le live
+  let playWake = null, modeWake = liveCode ? keepAwake() : null;
   // La basmala est récitée avant le verset 1 (sauf Al-Fatiha, où elle est le verset 1, et At-Tawba).
   const hasBasmala = () => from === 1 && n !== 1 && n !== 9 && (T(1)?.from ?? 0) > 1500;
   // Sinon on la fait réciter par le même récitateur, à partir de son enregistrement d'Al-Fatiha (verset 1 = basmala).
@@ -352,6 +355,7 @@ export default async function listen(el, ctx, params) {
   const tStart = () => (hasBasmala() ? 0 : (T(from)?.from ?? 0)) / 1000;
   const tEnd = () => (T(to)?.to ?? audio.duration * 1000) / 1000;
   function stop(silent = false) {
+    playWake?.(); playWake = null;
     clipEnd = null; playing = false; liveRep = 0; gapOn = false; clearTimeout(liveGap); audio.pause(); endPre(); cancelAnimationFrame(raf);
     const b = $('#lx-play', el); if (b) { b.textContent = '▶'; b.classList.remove('on'); }
     if (!silent) paint();
@@ -362,7 +366,7 @@ export default async function listen(el, ctx, params) {
     lx.classList.remove('lx-end');
     if (!cur) cur = from;
     if (!(t >= tStart() && t < tEnd() - 0.05)) audio.currentTime = cur === from ? tStart() : T(cur)?.from / 1000 || tStart();
-    playing = true; $('#lx-play', el).textContent = '⏸'; $('#lx-play', el).classList.add('on');
+    playing = true; playWake ||= keepAwake(); $('#lx-play', el).textContent = '⏸'; $('#lx-play', el).classList.add('on');
     const usePre = !skipPre && needPre() && clipEnd == null && cur === from && Math.abs(audio.currentTime - tStart()) < 0.06;
     skipPre = false;
     if (usePre) {
@@ -517,7 +521,7 @@ export default async function listen(el, ctx, params) {
   const cover = $('#lx-cover', el);
   const showCover = (html, cls = '') => { cover.className = 'lx-cover ' + cls; cover.innerHTML = html; cover.hidden = false; };
   function clipOn(a, b, opt) {
-    clip = true;
+    clip = true; modeWake ||= keepAwake();
     $('#lx-from', el).value = a; $('#lx-to', el).value = b; setRange();
     const t = $('#lx-trc', el); if (t.checked !== opt.tr) { t.checked = opt.tr; t.onchange({ target: t }); }
     document.body.classList.add('lx-clip'); lx.classList.toggle('lx-nofr', !opt.fr);
@@ -528,7 +532,7 @@ export default async function listen(el, ctx, params) {
       <span class="lx-cover-tap">Touchez pour démarrer</span><button class="lx-pill" data-quit>Annuler</button></div>`, 'ready');
   }
   function clipOff() {
-    clip = false; clearTimeout(coverT); cover.hidden = true; stop(true);
+    clip = false; if (!liveCode) { modeWake?.(); modeWake = null; } clearTimeout(coverT); cover.hidden = true; stop(true);
     document.body.classList.remove('lx-clip'); lx.classList.remove('lx-nofr', 'lx-end');
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* */ }
     cur = 0; showVerse(from, true); progress(T(from)?.from ?? 0); setTimeout(onResize, 300);
@@ -720,6 +724,6 @@ export default async function listen(el, ctx, params) {
   window.addEventListener('keydown', onKey);
 
   await load();
-  return () => { alive = false; cancelAnimationFrame(ambRaf); stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); if (clip) clipOff();
+  return () => { alive = false; playWake?.(); modeWake?.(); cancelAnimationFrame(ambRaf); stop(true); document.removeEventListener('fullscreenchange', onFs); if (document.body.classList.contains('lx-zen')) zen(false); if (clip) clipOff();
     if (liveCode) { chan?.close(); document.body.classList.remove('lx-clip', 'lx-live'); } audio.removeAttribute('src'); audio.load(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); };
 }

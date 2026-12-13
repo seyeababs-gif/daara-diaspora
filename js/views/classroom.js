@@ -4,6 +4,7 @@ import { $, esc, toast, modal, avatar, empty, confetti, confirmBox } from '../li
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
+import { keepAwake } from '../lib/awake.js';
 import { COURSES, verseAudio, nextLesson, gridHTML, isPassed } from '../data/lessons.js';
 import { wordPlayer, cellPop, cellSound } from '../lib/drill.js';
 import { ESSENTIALS } from './student.js';
@@ -16,6 +17,8 @@ import { AKH_CHAPTERS, akhChapter, akhSegments, hasText as akhHasText } from '..
 const GRADE = { ok: 'Maîtrisé', review: 'À revoir', tajwid: 'Erreur de tajwid' };
 
 export default async function classroom(el, ctx, params) {
+  // pendant le cours, l'écran ne se met pas en veille (sinon le téléphone se verrouille et coupe le son)
+  const awake = keepAwake();
   const api = ctx.api, me = ctx.me, tz = ctx.tz;
   let bookings = await api.bookings();
   let b = params[0] ? bookings.find(x => x.id === params[0] || x.room === params[0]) : null;
@@ -737,5 +740,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { document.body.classList.remove('in-class'); window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { awake(); document.body.classList.remove('in-class'); window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

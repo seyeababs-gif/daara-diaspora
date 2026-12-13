@@ -5,6 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
       - name: Appeler la fonction turn (n'affiche jamais les identifiants)
         run: |
           KEY=$(grep -o "SUPABASE_ANON_KEY: '[^']*'" js/config.js | cut -d"'" -f2)

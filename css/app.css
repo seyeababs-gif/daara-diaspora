@@ -1022,7 +1022,7 @@ body.in-class .toast.on { transform: translate(-50%, 0) }
 
 /* ===== Cohérence générale ===== */
 /* Un élément masqué l'est toujours, même si sa classe lui donne un affichage (boutons, barre d'appel…). */
-[hidden] { display: none !important }
+[hidden]:not(.tn-arrow) { display: none !important }
 td.num, th.num { font-size: inherit; color: inherit }
 .eyebrow { display: block; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--acc) 70%, #000) }
 .head-acts { gap: 8px; flex-wrap: wrap }

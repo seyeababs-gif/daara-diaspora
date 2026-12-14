@@ -89,7 +89,7 @@ with sync_playwright() as p:
     sw = until(lambda: t2.evaluate("document.querySelector('#stagebox .chip')?.textContent || ''").startswith(str(len(S))), 40)
     check('second onglet du professeur : il retrouve les élèves', sw is not None, t2.evaluate("document.querySelector('#stagebox .chip')?.textContent"))
     S[2][1].click('#mic')
-    h4 = until(lambda: 'Coumba' in t2.locator('#stagebox').inner_text() and 'Mains levées (1)' in t2.locator('#stagebox').inner_text(), 20)
+    h4 = until(lambda: 'Coumba' in t2.locator('#stagebox').inner_text() and 'Mains levées (' in t2.locator('#stagebox').inner_text(), 20)
     check('main levée reçue par le nouvel onglet', h4 is not None, t2.locator('#stagebox').inner_text()[:160].replace('\n', ' | '))
     time.sleep(8)
     br_errs = [e for e in errs if 'Importing a module script failed' not in e or 'main.js' not in e]

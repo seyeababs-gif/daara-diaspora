@@ -201,7 +201,7 @@ export default async function classroom(el, ctx, params) {
       knownHands = new Set(info.hands.map(h => h.id));
       if (fresh.length === 1) toast(`✋ ${fresh[0].name} lève la main`);
       else if (fresh.length > 1) toast(`✋ ${fresh.length} nouvelles mains levées`);
-      if (fresh.length) try { navigator.vibrate?.(60); } catch (e) { /* */ }
+      if (fresh.length) try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(60); } catch (e) { /* */ }
     }
     callUI.update({ peers: lastPeers, muted: call?.muted ?? true, mic: true, micError: callUI._micError || null, stage: true });
   }

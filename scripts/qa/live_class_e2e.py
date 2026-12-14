@@ -90,6 +90,8 @@ with sync_playwright() as p:
         h_t = until(lambda: 'Awa' in t.evaluate(hear), 30)
         h_d = until(lambda: 'Awa' in S[3][1].evaluate(hear), 30)
         check(f'tour {tour} : parole redonnée, le professeur et Dior (Safari) entendent Awa', hand is not None and sp is not None and h_t is not None and h_d is not None, f'main={hand} parole={sp} prof={t.evaluate(hear)} dior={S[3][1].evaluate(hear)}')
+    for nm, s2 in [('PROF', t), ('Awa', S[0][1])]:
+        print('--- journal fin', nm); print('\n'.join(s2.evaluate("window.__stageLog || []")[-40:])); print(json.dumps(s2.evaluate("window.__stageStats?.()")))
     # Le professeur rouvre le cours dans un second onglet : les élèves suivent le nouvel onglet, l'ancien se retire.
     t2 = tctx.new_page(); watch(t2, 'PROF-2'); t2.goto(B); t2.wait_for_timeout(1500); open_live(t2)
     sw = until(lambda: t2.evaluate("document.querySelector('#stagebox .chip')?.textContent || ''").startswith(str(len(S))), 40)

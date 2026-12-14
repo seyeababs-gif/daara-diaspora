@@ -113,6 +113,7 @@ export function stage(chan, me, ui, opts) {
     pubName = 'a-' + id + '-' + Date.now().toString(36);
     const j = await sfu('tracks', { sessionId: sid, sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: [{ location: 'local', mid: pubTr.mid, trackName: pubName }] });
     await pc.setRemoteDescription(j.sessionDescription);
+    log('publie', pubName, 'mid', pubTr.mid, (j.tracks || []).map(t => t.errorCode || 'ok').join());
     return { s: sid, tr: pubName };
   }
   async function unpublishNow() {
@@ -147,6 +148,7 @@ export function stage(chan, me, ui, opts) {
   async function pullNow(list) {
     await ensurePc();
     const j = await sfu('tracks', { sessionId: sid, tracks: list.map(x => ({ location: 'remote', sessionId: x.s, trackName: x.tr })) });
+    log('tire', list.map(x => x.name + ':' + x.tr).join(), '→', (j.tracks || []).map(t => (t.mid ?? '?') + (t.errorCode ? ' ' + t.errorCode : '')).join(), j.requiresImmediateRenegotiation ? 'reneg' : '');
     for (const t of j.tracks || []) {
       const x = list.find(y => y.s === t.sessionId && y.tr === t.trackName);
       if (x && !t.errorCode) pulled.set(key(x), { ...x, mid: t.mid });
@@ -169,6 +171,7 @@ export function stage(chan, me, ui, opts) {
       if (p.mid != null) mids.push(p.mid);
       pulled.delete(k);
     }
+    log('lâche', mids.join());
     if (!mids.length || !pc) return;
     const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
     const j = await sfu('close', { sessionId: sid, sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: mids.map(mid => ({ mid })) });

@@ -185,8 +185,35 @@ export default async function classroom(el, ctx, params) {
         : info.hand ? `<p class="small">${info.handSeen ? `✋ Le professeur voit votre main${info.handPos > 0 ? ` (n° ${info.handPos} dans l'ordre)` : ''} : il peut vous donner la parole.` : '✋ Main levée… envoi au professeur.'} <button class="linkish" type="button" data-unhand>Baisser la main</button></p>`
         : `<p class="small mut" style="margin:6px 0">${info.connected ? `Vous écoutez le professeur${others.length ? ', avec ' + others.join(', ') : ''}. Levez la main pour demander la parole.` : 'Connexion au direct…'}</p>`}</div>`;
   }
+  // Barre flottante au-dessus de la barre d'appel : donner / retirer la parole sans faire défiler la page.
+  function floatHTML(info) {
+    if (info.isTeacher) {
+      const sp = info.speakers, hd = info.hands, full = sp.length >= info.max;
+      if (!sp.length && !hd.length) return '';
+      const head = `<div class="sf-head"><b class="stg-live">● Direct</b><span class="mut small">${info.n} dans la salle</span>${hd.length ? `<span class="sf-badge">✋ ${hd.length}</span>` : ''}<button class="sf-x" type="button" data-sfmin aria-label="${S.sfMin ? 'Agrandir' : 'Réduire'}">${S.sfMin ? '▴' : '▾'}</button></div>`;
+      if (S.sfMin) return head;
+      const chips = sp.length ? `<div class="sf-sp">${sp.map(x => `<span class="sf-chip ${x.ready ? '' : 'wait'}">🎙 ${esc(x.name)}${x.ready ? '' : ' …'}<button type="button" data-take="${x.id}" aria-label="Retirer la parole à ${esc(x.name)}" title="Retirer la parole">✕</button></span>`).join('')}</div>` : '';
+      const rows = hd.slice(0, 3).map((x, k) => `<div class="sf-row ${Date.now() - x.at < 8000 ? 'new' : ''}"><span class="sf-who"><b class="stg-n">${k + 1}</b> ${who2(x)}</span><button class="btn sm" type="button" data-give="${x.id}" ${full ? 'disabled' : ''}>Donner la parole</button><button class="btn ghost sm sf-lo" type="button" data-lower="${x.id}" aria-label="Baisser sa main" title="Baisser sa main">✕</button></div>`).join('');
+      const more = hd.length > 3 ? `+ ${hd.length - 3} autre${hd.length - 3 > 1 ? 's' : ''} · ` : '';
+      return `${head}${chips}${rows}${full && hd.length ? `<p class="small mut sf-note">${info.max} personnes ont déjà la parole : retirez-la à quelqu'un pour la donner.</p>` : ''}<button class="sf-more" type="button" data-sheet>${more}Voir toute la salle</button>`;
+    }
+    if (info.invited) return '<div class="sf-row sf-inv"><span class="sf-who"><b>🎙 Le professeur vous donne la parole.</b></span><button class="btn pulse" type="button" data-accept>Prendre la parole</button><button class="btn ghost sm" type="button" data-decline>Plus tard</button></div>';
+    if (info.speaking) return '<div class="sf-row"><span class="sf-who"><b>🎙 Vous avez la parole</b> <span class="mut small">· toute la salle vous entend</span></span><button class="btn ghost sm" type="button" data-leave>Rendre la parole</button></div>';
+    if (info.waiting) return '<div class="sf-row"><span class="sf-who">🎙 Ouverture de votre micro…</span></div>';
+    if (info.hand) return `<div class="sf-row"><span class="sf-who">✋ ${info.handSeen ? `Main levée${info.handPos > 0 ? ` · n° ${info.handPos}` : ''}` : 'Main levée… envoi'}</span><button class="btn ghost sm" type="button" data-unhand>Baisser la main</button></div>`;
+    return '';
+  }
+  function drawFloat(info) {
+    let f = $('#stgfloat', el);
+    if (!f) { f = document.createElement('div'); f.id = 'stgfloat'; f.className = 'stg-float'; f.setAttribute('role', 'region'); f.setAttribute('aria-label', 'Prise de parole'); el.appendChild(f); }
+    const h = floatHTML(info);
+    f.hidden = !h; f.classList.toggle('min', !!(info.isTeacher && S.sfMin));
+    if (f._h !== h) { f._h = h; f.innerHTML = h; }
+    document.body.classList.toggle('stg-pad', !!h);
+  }
   function drawStage(info) {
     stageInfo = info;
+    drawFloat(info);
     const box = $('#stagebox', el); if (!box) return;
     box.hidden = false; box.innerHTML = stageHTML(info);
     if (sheet) sheet.innerHTML = stageHTML(info);
@@ -199,6 +226,7 @@ export default async function classroom(el, ctx, params) {
       // Nouvelle main levée : le professeur est prévenu (message + petite vibration).
       const fresh = info.hands.filter(h => !knownHands.has(h.id));
       knownHands = new Set(info.hands.map(h => h.id));
+      if (fresh.length) { S.sfMin = false; drawFloat(info); }
       if (fresh.length === 1) toast(`✋ ${fresh[0].name} lève la main`);
       else if (fresh.length > 1) toast(`✋ ${fresh.length} nouvelles mains levées`);
       if (fresh.length) try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(60); } catch (e) { /* */ }
@@ -206,6 +234,8 @@ export default async function classroom(el, ctx, params) {
     callUI.update({ peers: lastPeers, muted: call?.muted ?? true, mic: true, micError: callUI._micError || null, stage: true });
   }
   const stageClick = e => {
+    if (e.target.closest('[data-sfmin]')) { S.sfMin = !S.sfMin; if (stageInfo) drawFloat(stageInfo); return true; }
+    if (e.target.closest('[data-sheet]')) { openSheet(); return true; }
     const g = e.target.closest('[data-give]'); if (g && call?.give) { call.give(g.dataset.give); return true; }
     const t = e.target.closest('[data-take]'); if (t && call?.take) { call.take(t.dataset.take); return true; }
     const lo = e.target.closest('[data-lower]'); if (lo && call?.lower) { call.lower(lo.dataset.lower); return true; }
@@ -216,13 +246,14 @@ export default async function classroom(el, ctx, params) {
   };
   el.addEventListener('click', stageClick);
   // Sur téléphone : le bouton 👥 de la barre d'appel ouvre la salle par-dessus le Coran.
-  $('#dkstage', el)?.addEventListener('click', async () => {
-    if (!stageInfo) return;
+  async function openSheet() {
+    if (!stageInfo || sheet) return;
     await modal({ title: 'La salle', body: `<div id="stgsheet">${stageHTML(stageInfo)}</div>`,
       onMount: ov => { sheet = ov.querySelector('#stgsheet'); ov.addEventListener('click', stageClick); },
       actions: [{ label: 'Fermer', value: null }] });
     sheet = null;
-  });
+  }
+  $('#dkstage', el)?.addEventListener('click', openSheet);
   let lastPeers = [];
   const callPeers = () => lastPeers;
   const _upd = callUI.update; callUI.update = st => { lastPeers = st.peers; _upd(st); };
@@ -903,5 +934,5 @@ export default async function classroom(el, ctx, params) {
 
   await loadSurah();
   share();
-  return () => { closedPage = true; awake(); document.body.classList.remove('in-class'); window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  return () => { closedPage = true; awake(); document.body.classList.remove('in-class', 'stg-pad'); window.removeEventListener('beforeunload', onUnload); lesAudio.pause(); call?.close(); chan.close(); stop(); clearInterval(tick); clearInterval(beat); clearTimeout(waitT); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
 }

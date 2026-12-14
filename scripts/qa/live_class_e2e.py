@@ -56,6 +56,7 @@ with sync_playwright() as p:
     t.evaluate("[...document.querySelectorAll('#stagebox .stg-row')].find(r=>r.textContent.includes('Binta'))?.querySelector('[data-give]')?.click()")
     # La machine de test n'a pas de micro pour Safari : on vérifie que l'échec est expliqué des deux côtés.
     inv = until(lambda: S[1][1].locator('[data-accept]').count() > 0, 20)
+    S[1][1].screenshot(path='float_binta_invite.png')
     check('Binta voit « Prendre la parole »', inv is not None)
     S[1][1].evaluate("document.querySelector('[data-accept]')?.click()")
     g = until(lambda: 'pas pu ouvrir son micro' in t.evaluate("[...document.querySelectorAll('.toast,#toast')].map(x=>x.textContent).join(' ')"), 30)
@@ -72,8 +73,11 @@ with sync_playwright() as p:
     check('Coumba entend Awa', h2 is not None, S[2][1].evaluate(hear))
     rd = until(lambda: 'connexion…' not in (t.evaluate("[...document.querySelectorAll('#stagebox .stg-row')].find(r=>r.textContent.includes('Awa'))?.textContent") or 'connexion…'), 20)
     check('Awa marquée prête chez le professeur', rd is not None)
+    t.screenshot(path='float_prof.png'); S[0][1].screenshot(path='float_awa.png'); S[3][1].screenshot(path='float_dior.png')
+    # La barre flottante permet d'agir sans défiler : retirer la parole depuis la barre.
+    check('barre flottante visible chez le professeur', t.evaluate("(()=>{const f=document.querySelector('#stgfloat');if(!f||f.hidden)return false;const r=f.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&!!f.querySelector('[data-take]')})()"))
     # Le professeur retire la parole puis la redonne : ça doit remarcher.
-    t.evaluate("[...document.querySelectorAll('#stagebox [data-take]')].forEach(b=>b.click())")
+    t.evaluate("document.querySelector('#stgfloat [data-take]').click()")
     off = until(lambda: 'Vous avez la parole' not in S[0][1].locator('#stagebox').inner_text(), 20)
     check('parole retirée à Awa', off is not None)
     time.sleep(2)

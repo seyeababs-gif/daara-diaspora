@@ -992,3 +992,27 @@ body.in-class #app { padding-bottom: 72px }
 .stg-inv p { margin: 0 0 8px }
 .pulse { animation: stgPulse 1.2s ease-in-out infinite }
 @keyframes stgPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(14, 77, 60, .45) } 50% { box-shadow: 0 0 0 8px rgba(14, 77, 60, 0) } }
+/* Direct : barre flottante pour donner / retirer la parole sans défiler */
+.stg-float { position: fixed; z-index: 36; right: 10px; bottom: 76px; width: min(420px, calc(100vw - 20px)); max-height: 46vh; overflow: auto;
+  background: var(--card, #fff); border: 1px solid var(--line, #0002); border-radius: 16px; box-shadow: 0 10px 30px #0003; padding: 8px 10px; }
+@media (max-width: 899px) { body.in-class .stg-float { bottom: calc(136px + env(safe-area-inset-bottom)); } }
+.stg-float.min { width: auto; padding: 6px 8px; }
+body.in-class.stg-pad #app { padding-bottom: 320px }
+.sf-head { display: flex; align-items: center; gap: 8px; }
+.sf-head .sf-x { margin-left: auto; border: 0; background: transparent; font-size: 18px; padding: 2px 6px; cursor: pointer; color: inherit; }
+.sf-badge { background: var(--acc, #0e4d3c); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 13px; font-weight: 700; }
+.sf-sp { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.sf-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--acc-soft, #e8f5ee); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 14px; font-weight: 600; }
+.sf-chip.wait { opacity: .7; }
+.sf-chip button { border: 0; background: #0001; border-radius: 999px; width: 26px; height: 26px; cursor: pointer; font-size: 13px; color: inherit; }
+.sf-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line, #0001); }
+.sf-head + .sf-row { border-top: 0; }
+.sf-row.new { animation: sfNew 1.4s ease-out; }
+@keyframes sfNew { from { background: #ffe9a8 } to { background: transparent } }
+.sf-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-row .btn { white-space: nowrap; flex: none; }
+.sf-lo { padding-left: 10px; padding-right: 10px; }
+.sf-inv { flex-wrap: wrap; border-top: 0; }
+.sf-inv .sf-who { flex-basis: 100%; white-space: normal; }
+.sf-note { margin: 4px 0; }
+.sf-more { display: block; width: 100%; margin-top: 4px; border: 0; background: transparent; color: var(--acc, #0e4d3c); font-weight: 600; padding: 6px; cursor: pointer; }

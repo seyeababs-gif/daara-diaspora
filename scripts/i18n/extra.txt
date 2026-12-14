@@ -395,3 +395,20 @@ Plus tard|Later
 {} n'a pas pris la parole : sa place est libérée.|{} didn't take the floor: their spot is free again.
 Vous écoutez à nouveau.|You're listening again.
 Ce direct est maintenant animé depuis votre autre appareil ou onglet. Rechargez cette page pour le reprendre ici.|This live class is now being run from your other device or tab. Reload this page to take it back here.
+● Direct|● Live
+{} dans la salle|{} in the room
+Voir toute la salle|See the whole room
++ {} autre · |+ {} other · 
++ {} autres · |+ {} others · 
+Agrandir|Expand
+Réduire|Collapse
+Retirer la parole à {}|Take the floor back from {}
+Prise de parole|Speaking
+Prendre la parole|Take the floor
+🎙 Vous avez la parole|🎙 You have the floor
+· toute la salle vous entend|· the whole room can hear you
+Rendre la parole|Give back the floor
+🎙 Ouverture de votre micro…|🎙 Opening your microphone…
+Main levée… envoi|Hand raised… sending
+Main levée · n° {}|Hand raised · no. {}
+Main levée|Hand raised

@@ -85,7 +85,7 @@ with sync_playwright() as p:
     for nm, s2 in [('PROF', t), ('Binta', S[1][1]), ('Awa', S[0][1])]:
         print('--- journal', nm); print('\n'.join(s2.evaluate("window.__stageLog || []")[-25:]))
     # Le professeur rouvre le cours dans un second onglet : les élèves suivent le nouvel onglet, l'ancien se retire.
-    t2 = tctx.new_page(); watch(t2, 'PROF-2'); open_live(t2)
+    t2 = tctx.new_page(); watch(t2, 'PROF-2'); t2.goto(B); t2.wait_for_timeout(1500); open_live(t2)
     sw = until(lambda: t2.evaluate("document.querySelector('#stagebox .chip')?.textContent || ''").startswith(str(len(S))), 40)
     check('second onglet du professeur : il retrouve les élèves', sw is not None, t2.evaluate("document.querySelector('#stagebox .chip')?.textContent"))
     S[2][1].click('#mic')

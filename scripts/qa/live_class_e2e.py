@@ -76,18 +76,20 @@ with sync_playwright() as p:
     t.screenshot(path='float_prof.png'); S[0][1].screenshot(path='float_awa.png'); S[3][1].screenshot(path='float_dior.png')
     # La barre flottante permet d'agir sans défiler : retirer la parole depuis la barre.
     check('barre flottante visible chez le professeur', t.evaluate("(()=>{const f=document.querySelector('#stgfloat');if(!f||f.hidden)return false;const r=f.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&!!f.querySelector('[data-take]')})()"))
-    # Le professeur retire la parole puis la redonne : ça doit remarcher.
-    t.evaluate("document.querySelector('#stgfloat [data-take]').click()")
-    off = until(lambda: 'Vous avez la parole' not in S[0][1].locator('#stagebox').inner_text(), 20)
-    check('parole retirée à Awa', off is not None)
-    time.sleep(2)
-    t.evaluate("[...document.querySelectorAll('#stagebox .stg-row')].find(r=>r.textContent.includes('Awa'))?.querySelector('[data-give]')?.click()")
-    S[0][1].evaluate("document.querySelector('[data-accept]')?.click()")
-    g3 = until(lambda: (S[0][1].evaluate("document.querySelector('[data-accept]')?.click()") or True) and 'Vous avez la parole' in S[0][1].locator('#stagebox').inner_text(), 30)
-    h3 = until(lambda: 'Awa' in t.evaluate(hear), 30)
-    check('parole redonnée à Awa et entendue', g3 is not None and h3 is not None, t.evaluate(hear))
-    for nm, s2 in [('PROF', t), ('Binta', S[1][1]), ('Awa', S[0][1])]:
-        print('--- journal', nm); print('\n'.join(s2.evaluate("window.__stageLog || []")[-25:]))
+    # Le cas signalé : l'élève rend la parole, redemande la parole, la reçoit à nouveau → il doit être entendu. 3 tours.
+    for tour in (2, 3, 4):
+        if tour == 3: t.evaluate("document.querySelector('#stgfloat [data-take]')?.click()")     # retirée par le professeur
+        else: S[0][1].evaluate("document.querySelector('#stgfloat [data-leave]')?.click()")      # rendue par l'élève
+        off = until(lambda: 'Vous avez la parole' not in S[0][1].locator('#stagebox').inner_text() and 'Awa' not in t.evaluate(hear), 20)
+        check(f'tour {tour} : Awa n\'a plus la parole', off is not None, t.evaluate(hear))
+        time.sleep(2)
+        S[0][1].click('#mic')                                                                       # elle lève la main
+        hand = until(lambda: t.locator('#stgfloat [data-give]').count() > 0 and 'Awa' in t.locator('#stgfloat').inner_text(), 20)
+        t.evaluate("[...document.querySelectorAll('#stgfloat .sf-row')].find(r=>r.textContent.includes('Awa'))?.querySelector('[data-give]')?.click()")
+        sp = until(lambda: (S[0][1].evaluate("document.querySelector('[data-accept]')?.click()") or True) and 'Vous avez la parole' in S[0][1].locator('#stagebox').inner_text(), 30)
+        h_t = until(lambda: 'Awa' in t.evaluate(hear), 30)
+        h_d = until(lambda: 'Awa' in S[3][1].evaluate(hear), 30)
+        check(f'tour {tour} : parole redonnée, le professeur et Dior (Safari) entendent Awa', hand is not None and sp is not None and h_t is not None and h_d is not None, f'main={hand} parole={sp} prof={t.evaluate(hear)} dior={S[3][1].evaluate(hear)}')
     # Le professeur rouvre le cours dans un second onglet : les élèves suivent le nouvel onglet, l'ancien se retire.
     t2 = tctx.new_page(); watch(t2, 'PROF-2'); t2.goto(B); t2.wait_for_timeout(1500); open_live(t2)
     sw = until(lambda: t2.evaluate("document.querySelector('#stagebox .chip')?.textContent || ''").startswith(str(len(S))), 40)

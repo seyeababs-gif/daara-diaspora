@@ -67,13 +67,7 @@ export function stage(chan, me, ui, opts) {
     const mine = pc;
     pc.ontrack = e => {
       const mid = e.transceiver?.mid, p = [...pulled.values()].find(x => x.mid === mid);
-      if (!p) return;
-      const a = p.audio || (p.audio = Object.assign(new Audio(), { autoplay: true }));
-      a.setAttribute('playsinline', '');
-      a.srcObject = new MediaStream([e.track]);
-      a.play().catch(() => ui.needTap?.(() => resumeAll()));
-      meter(a.srcObject, p.pid === 'teacher' ? 'teacher' : p.pid);
-      emit();
+      if (p) attach(p, e.track);
     };
     pc.onconnectionstatechange = () => {
       if (mine !== pc) return;
@@ -132,6 +126,24 @@ export function stage(chan, me, ui, opts) {
     pubTr = null; pubName = null;
     if (!isT) { stream?.getTracks().forEach(t => t.stop()); stream = null; ui.level?.('me', 0); }
   }
+  // Branche la voix reçue sur un lecteur audio. Appelée par « ontrack » ET après chaque renégociation :
+  // quand le navigateur réutilise une ligne déjà servie (même voix redonnée une 2e fois), « ontrack » ne se redéclenche pas.
+  function attach(p, track) {
+    if (!track) return;
+    if (p.audio?.srcObject?.getAudioTracks()[0] === track) return;
+    const a = p.audio || (p.audio = Object.assign(new Audio(), { autoplay: true }));
+    a.setAttribute('playsinline', '');
+    a.srcObject = new MediaStream([track]);
+    a.play().catch(() => ui.needTap?.(() => resumeAll()));
+    meter(a.srcObject, p.pid === 'teacher' ? 'teacher' : p.pid);
+    emit();
+  }
+  function attachAll() {
+    for (const p of pulled.values()) {
+      const tr = pc?.getTransceivers().find(t => t.mid === p.mid);
+      if (tr && tr.receiver?.track && tr.direction !== 'inactive') attach(p, tr.receiver.track);
+    }
+  }
   async function pullNow(list) {
     await ensurePc();
     const j = await sfu('tracks', { sessionId: sid, tracks: list.map(x => ({ location: 'remote', sessionId: x.s, trackName: x.tr })) });
@@ -144,6 +156,7 @@ export function stage(chan, me, ui, opts) {
       const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
       await sfu('renegotiate', { sessionId: sid, sessionDescription: { type: 'answer', sdp: ans.sdp } });
     }
+    attachAll();
   }
   async function unpullNow(keys) {
     const mids = [];
@@ -151,7 +164,7 @@ export function stage(chan, me, ui, opts) {
       const p = pulled.get(k); if (!p) continue;
       const tr = pc?.getTransceivers().find(t => t.mid === p.mid);
       if (tr) tr.direction = 'inactive';
-      if (p.audio) { p.audio.srcObject = null; }
+      if (p.audio) { p.audio.pause(); p.audio.srcObject = null; }
       ui.level?.(p.pid === 'teacher' ? 'teacher' : p.pid, 0);
       if (p.mid != null) mids.push(p.mid);
       pulled.delete(k);
@@ -357,7 +370,7 @@ export function stage(chan, me, ui, opts) {
   const beat = setInterval(() => {
     if (closed) return;
     const now = Date.now();
-    resumeAll();
+    resumeAll(); attachAll();
     if (isT) {
       // Intervenant disparu (page fermée, réseau perdu) : sa place est libérée.
       const gone = live.speakers.filter(s => { const a = audience.get(s.id); return !a || now - a.seen > 30000; });
@@ -379,7 +392,7 @@ export function stage(chan, me, ui, opts) {
   const unlock = () => resumeAll();
   document.addEventListener('pointerdown', unlock, { passive: true });
 
-  try { window.__stageStats = () => ({ state, speaking, invited, publishing: !!pubTr, pulled: [...pulled.values()].map(p => ({ pid: p.pid, name: p.name, playing: !!p.audio?.srcObject && !p.audio.paused })) }); } catch (e) { /* */ }
+  try { window.__stageStats = () => ({ state, speaking, invited, publishing: !!pubTr, pulled: [...pulled.values()].map(p => ({ pid: p.pid, name: p.name, playing: !!p.audio?.srcObject && !p.audio.paused && p.audio.srcObject.getAudioTracks().some(t => t.readyState === 'live' && !t.muted) })) }); } catch (e) { /* */ }
   return {
     stage: true,
     handle,

@@ -35,7 +35,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
       <select id="f-price" aria-label="Prix"><option value="">Prix : tous</option><option value="free">Cours gratuits</option><option value="paid">Cours payants</option></select>
       <select id="f-format" aria-label="Format"><option value="">Format : tous</option><option value="solo">Tête-à-tête</option><option value="group">En groupe</option></select>
       <select id="f-lang" aria-label="Langue du cours"><option value="">Langue : toutes</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
-      <select id="f-gender" aria-label="Enseignant"><option value="">Enseignant·e : tous</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
+      <select id="f-gender" aria-label="Enseignant"><option value="">Genre : tous</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
       <select id="f-aud" aria-label="Public" ${KIDS ? '' : 'hidden'}><option value="">Enfants et adultes</option><option value="enfants" ${f.aud === 'enfants' ? 'selected' : ''}>Cours pour enfants</option><option value="adultes" ${f.aud === 'adultes' ? 'selected' : ''}>Cours pour adultes</option></select>
     </div>
     <div class="grid g2" id="list"></div>

@@ -2234,6 +2234,7 @@ export default {"Alkabirou : apprendre, réciter et mémoriser le Coran, seul av
 "Enseignant·e : tous":"Teacher: all",
 "Gratuit ou payant, langues, durée, format et horaires : vous décidez.":"Free or paid, languages, length, format and times: you decide.",
 "Comment ça marche ?":"How does it work?",
+"Genre : tous":"Gender: all",
 "Langue · Language":"Language",
 "aḥadoun":"aḥadun",
 "djâ'a":"jā'a",

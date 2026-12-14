@@ -440,3 +440,4 @@ Enseignant·e : tous|Teacher: all
 Gratuit ou payant, langues, durée, format et horaires : vous décidez.|Free or paid, languages, length, format and times: you decide.
 Comment ça marche ?|How does it work?
 Couleur de mon profil|My profile colour
+Genre : tous|Gender: all

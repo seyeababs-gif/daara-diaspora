@@ -1,5 +1,6 @@
 name: Test du direct dans la classe (Chrome + Safari/WebKit)
 on: workflow_dispatch
+permissions: { contents: write }
 jobs:
   e2e:
     runs-on: ubuntu-22.04
@@ -13,3 +14,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: captures, path: '*.png' }
+      - name: Captures sur la branche qa-captures
+        if: always()
+        run: |
+          mkdir -p /tmp/c && cp *.png /tmp/c/ 2>/dev/null || true
+          cd /tmp/c && git init -q && git checkout -q -b qa-captures && git add -A && git -c user.name=qa -c user.email=qa@example.com commit -qm captures && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} qa-captures

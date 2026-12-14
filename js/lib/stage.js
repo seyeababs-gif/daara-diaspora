@@ -265,7 +265,6 @@ export function stage(chan, me, ui, opts) {
     myHand = false;
     if (micOk) { goSpeak(); return; }
     invited = true; try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.([80, 60, 80]); } catch (e) { /* */ }
-    ui.toast?.('🎙 Le professeur vous donne la parole : touchez « Prendre la parole ».', 'good');
     emit(); emitStage();
   }
   function goSpeak(gotMic) {

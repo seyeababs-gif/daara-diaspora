@@ -1016,3 +1016,6 @@ body.in-class.stg-pad #app { padding-bottom: 320px }
 .sf-inv .sf-who { flex-basis: 100%; white-space: normal; }
 .sf-note { margin: 4px 0; }
 .sf-more { display: block; width: 100%; margin-top: 4px; border: 0; background: transparent; color: var(--acc, #0e4d3c); font-weight: 600; padding: 6px; cursor: pointer; }
+/* En classe, les messages s'affichent en haut : ils ne cachent ni la barre d'appel ni les boutons de parole. */
+body.in-class .toast { bottom: auto; top: calc(10px + env(safe-area-inset-top)); transform: translate(-50%, -20px) }
+body.in-class .toast.on { transform: translate(-50%, 0) }

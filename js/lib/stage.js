@@ -155,6 +155,10 @@ export function stage(chan, me, ui, opts) {
     }
     if (j.requiresImmediateRenegotiation && j.sessionDescription) {
       await pc.setRemoteDescription(j.sessionDescription);
+      // Le serveur peut réutiliser une ligne qu'on avait coupée (« inactive ») quand cette voix s'était tue :
+      // sans la rouvrir en réception, notre réponse resterait « inactive » et on n'entendrait plus rien.
+      const mids = new Set((j.tracks || []).filter(t => !t.errorCode).map(t => t.mid));
+      for (const tr of pc.getTransceivers()) if (mids.has(tr.mid) && tr.direction !== 'recvonly') { log('rouvre', tr.mid, tr.direction); tr.direction = 'recvonly'; }
       const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
       await sfu('renegotiate', { sessionId: sid, sessionDescription: { type: 'answer', sdp: ans.sdp } });
     }

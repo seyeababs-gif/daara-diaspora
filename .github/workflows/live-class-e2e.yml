@@ -9,7 +9,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install playwright==1.47.0 && python -m playwright install --with-deps webkit
+      - name: Installer Playwright + WebKit (avec nouvel essai si les dépôts Ubuntu bloquent)
+        run: |
+          pip install playwright==1.47.0
+          for i in 1 2 3; do timeout 240 python -m playwright install --with-deps webkit && break; echo "nouvel essai $i"; sudo killall -9 apt-get dpkg 2>/dev/null; sudo dpkg --configure -a || true; sleep 5; done
       - run: (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1 && python3 scripts/qa/live_class_e2e.py
       - uses: actions/upload-artifact@v4
         if: always()

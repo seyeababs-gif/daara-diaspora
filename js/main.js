@@ -96,7 +96,7 @@ function renderChrome(active = '') {
   $('#logout')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go(''); toast('À bientôt !'); });
   $('#demo-bar').innerHTML = api.mode === 'demo'
     ? (CONFIG.DESIGN_MODE
-      ? `<div class="demo-bar">Version de conception : accès libre sans mot de passe, données d'exemple gardées dans ce navigateur. ${me ? '<button id="switch-role">Changer d\'espace</button>' : ''}<button id="reset-demo">Réinitialiser</button></div>`
+      ? `<div class="demo-bar"><span class="db-long">Version de conception : accès libre sans mot de passe, données d'exemple gardées dans ce navigateur.</span><span class="db-short">Version de conception · données d'exemple</span> ${me ? '<button id="switch-role">Changer d\'espace</button>' : ''}<button id="reset-demo">Réinitialiser</button></div>`
       : `<div class="demo-bar">Mode démonstration : les données restent dans ce navigateur. <button id="reset-demo">Réinitialiser</button>${hasBackend() ? '<button id="quit-demo">Quitter la démonstration</button>' : ''}</div>`) : '';
   $('#switch-role')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go('connexion'); });
   $('#quit-demo')?.addEventListener('click', async () => { await api.signOut(); setDemo(false); });

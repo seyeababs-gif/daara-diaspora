@@ -568,8 +568,8 @@ export default async function listen(el, ctx, params) {
         <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">Versets <select id="cf" style="width:auto">${opts.map(i => `<option ${i === a0 ? 'selected' : ''}>${i}</option>`).join('')}</select>
           à <select id="ct" style="width:auto">${opts.map(i => `<option ${i === b0 ? 'selected' : ''}>${i}</option>`).join('')}</select></div>
         <p class="small mut" style="margin:6px 0">Récitateur : ${esc(rec.label)}${rec.toure ? ' (minutage à vérifier ; demandez l\'accord de la famille avant de publier)' : ''}</p>
-        <label class="row" style="gap:8px"><input type="checkbox" id="cfr" checked style="width:auto;min-height:0"> Afficher la traduction</label>
-        <label class="row" style="gap:8px"><input type="checkbox" id="ctr" ${showTr ? 'checked' : ''} style="width:auto;min-height:0"> Afficher la translittération</label>`,
+        <label class="row" style="gap:8px"><input type="checkbox" id="cfr" checked> Afficher la traduction</label>
+        <label class="row" style="gap:8px"><input type="checkbox" id="ctr" ${showTr ? 'checked' : ''}> Afficher la translittération</label>`,
       actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Préparer l\'extrait', value: ov => ({ a: +ov.querySelector('#cf').value, b: +ov.querySelector('#ct').value, fr: ov.querySelector('#cfr').checked, tr: ov.querySelector('#ctr').checked }) }]
     });
     if (!res) return;

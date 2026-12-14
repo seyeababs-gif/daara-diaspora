@@ -70,8 +70,8 @@ function remote(el, ctx, code) {
       <div class="card rc-sec">
         <select id="rs" aria-label="Sourate">${SURAHS.map(x => `<option value="${x.num}" ${x.num === st.n ? 'selected' : ''}>${x.num}. ${esc(x.name)} · ${x.ar}</option>`).join('')}</select>
         <select id="rr" aria-label="Récitateur">${LREC.map(r => `<option value="${r.id}" ${r.id === st.rec ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
-        <div class="row" style="gap:14px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" id="rfr" ${st.fr ? 'checked' : ''} style="width:auto;min-height:0"> Traduction</label>
-          <label class="row" style="gap:6px"><input type="checkbox" id="rtr" ${st.tr ? 'checked' : ''} style="width:auto;min-height:0"> Translittération</label></div>
+        <div class="row" style="gap:14px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" id="rfr" ${st.fr ? 'checked' : ''}> Traduction</label>
+          <label class="row" style="gap:6px"><input type="checkbox" id="rtr" ${st.tr ? 'checked' : ''}> Translittération</label></div>
       </div>
       <div class="card rc-sec">
         <div class="rc-verse"><button class="rc-arrow" data-v="${st.cur + 1}" ${st.cur >= st.ayahs ? 'disabled' : ''} aria-label="Verset suivant">‹</button>

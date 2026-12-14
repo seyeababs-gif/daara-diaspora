@@ -332,13 +332,13 @@ export default async function classroom(el, ctx, params) {
         </div>
         <p class="small mut" id="sum" style="margin:10px 0 0"></p>
         <div class="lead-box">
-          <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="lead" checked style="width:auto;min-height:0;margin-top:3px"> <span><b>Je guide l'écran de l'élève</b> : il voit tout ce que je montre et ne peut pas changer de sourate.</span></label>
+          <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="lead" checked> <span><b>Je guide l'écran de l'élève</b> : il voit tout ce que je montre et ne peut pas changer de sourate.</span></label>
           <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="small mut">Écouter ensemble (vous et l'élève) :</span>
             <button class="btn soft sm" data-cmd="verse">Ce verset</button><button class="btn soft sm" data-cmd="verse3">Ce verset × 3</button>
             <button class="btn soft sm" data-cmd="from">À partir d'ici</button><button class="btn ghost sm" data-cmd="stop">Arrêter le son</button></div>
         </div></div>`
       : `<div class="card ${isAkh ? 'hidden' : ''}"><div class="row between"><h3 style="margin:0">Écouter et répéter</h3>
-          <label class="row small" id="followw"><input type="checkbox" id="follow" checked style="width:auto;min-height:0"> Suivre l'enseignant</label></div>
+          <label class="row small" id="followw"><input type="checkbox" id="follow" checked> Suivre l'enseignant</label></div>
         <div class="player" style="margin-top:10px">
           <button class="btn" id="play">Écouter à partir du verset <span id="ayn"></span></button>
           <select id="rec" style="width:auto" aria-label="Récitateur">${RECITERS.map(r => `<option value="${r.id}" ${r.id === S.reciter ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>

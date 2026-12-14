@@ -1082,3 +1082,35 @@ td.num, th.num { font-size: inherit; color: inherit }
   body.in-class .toast { top: calc(10px + env(safe-area-inset-top)) }
 }
 .list > .row.between > .row { flex-wrap: nowrap; align-items: center }
+
+/* ===== Catalogue ===== */
+/* Mon créneau réservé : bien visible (pas barré), les créneaux pleins restent grisés. */
+.slot.mine { opacity: 1; text-decoration: none; background: var(--gl); border-color: var(--g); color: var(--ink); cursor: default }
+.slot.mine small { color: var(--g); font-weight: 600 }
+/* La rangée de créneaux défile : un fondu à droite l'indique. */
+.slots { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 24px }
+.filters select, select[id^="f-"] { font-size: 15px; text-overflow: ellipsis }
+/* Prix sous forme de texte (« Prix de l'enseignant ») : taille raisonnable */
+.price-txt { font-size: clamp(24px, 6vw, 30px) !important; line-height: 1.15 }
+
+/* ===== Petites commandes : assez grandes pour le doigt ===== */
+input[type=checkbox], input[type=radio] { width: 22px; height: 22px; min-height: 0; accent-color: var(--g); flex: none; cursor: pointer }
+.demo-bar button { padding: 6px 6px; min-height: 32px }
+.linkish { padding: 6px 0; min-height: 36px }
+.term { width: 28px; height: 28px; font-size: 14px }
+.rate-line { min-height: 36px }
+.swatches { gap: 10px }
+.swatch { position: relative; display: inline-grid; place-items: center }
+.swatch input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0 }
+.swatch .avatar { --s: 40px !important; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--line) }
+.swatch input:checked + .avatar { border-color: var(--card); box-shadow: 0 0 0 3px var(--g) }
+.swatch input:focus-visible + .avatar { outline: 3px solid var(--acc); outline-offset: 2px }
+.inline-more { display: inline }
+.inline-more summary { display: inline; cursor: pointer; color: var(--g); text-decoration: underline }
+.inline-more[open] { display: block; margin-top: 6px }
+/* Accessibilité : focus clavier toujours visible */
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important } }
+.db-short { display: none }
+@media (max-width: 640px) { .demo-bar { font-size: 13px; padding: 4px 10px } .db-long { display: none } .db-short { display: inline } .demo-bar button { font-size: 13px } }
+a.small, .home-more a { display: inline-block; padding: 8px 0 }

@@ -31,11 +31,11 @@ export default async function teachers(el, ctx, params = [], name = '') {
     <div class="grid g2" id="list"></div>` : `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en petit groupe. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
     ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
     <div class="filters">
-      <select id="f-level" aria-label="Ce que vous voulez apprendre"><option value="">Tout ce qui s'enseigne</option>${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
-      <select id="f-price" aria-label="Prix"><option value="">Gratuits et payants</option><option value="free">Cours gratuits</option><option value="paid">Cours payants</option></select>
-      <select id="f-format" aria-label="Format"><option value="">Tête-à-tête ou groupe</option><option value="solo">Tête-à-tête</option><option value="group">En groupe</option></select>
-      <select id="f-lang" aria-label="Langue du cours"><option value="">Toutes les langues</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
-      <select id="f-gender" aria-label="Enseignant"><option value="">Homme ou femme</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
+      <select id="f-level" aria-label="Ce que vous voulez apprendre"><option value="">Matière : toutes</option>${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
+      <select id="f-price" aria-label="Prix"><option value="">Prix : tous</option><option value="free">Cours gratuits</option><option value="paid">Cours payants</option></select>
+      <select id="f-format" aria-label="Format"><option value="">Format : tous</option><option value="solo">Tête-à-tête</option><option value="group">En groupe</option></select>
+      <select id="f-lang" aria-label="Langue du cours"><option value="">Langue : toutes</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
+      <select id="f-gender" aria-label="Enseignant"><option value="">Enseignant·e : tous</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
       <select id="f-aud" aria-label="Public" ${KIDS ? '' : 'hidden'}><option value="">Enfants et adultes</option><option value="enfants" ${f.aud === 'enfants' ? 'selected' : ''}>Cours pour enfants</option><option value="adultes" ${f.aud === 'adultes' ? 'selected' : ''}>Cours pour adultes</option></select>
     </div>
     <div class="grid g2" id="list"></div>
@@ -107,7 +107,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
           <div class="small mut">Vous payez ${eur(pr.price)} ; l'enseignant reçoit ${eur(pr.net)} et ${Math.round(COMMISSION * 100)} % (${eur(pr.fee)}) font vivre la plateforme.</div>
           <div class="small mut">Annulation gratuite et remboursée jusqu'à ${CANCEL_HOURS} h avant le cours.</div>
           ${api.mode === 'demo' ? '<div class="small mut"><b>Démonstration :</b> aucun paiement réel n\'est demandé.</div>' : ''}</div>`}
-        ${o.gender !== 'mixte' ? `<label class="row small" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="bk-g" style="width:auto;min-height:0;margin-top:3px"> <span>Ce cours est réservé aux ${o.gender === 'femmes' ? 'femmes et aux filles' : 'hommes et aux garçons'} : je confirme en faire partie.</span></label>` : ''}
+        ${o.gender !== 'mixte' ? `<label class="row small" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="bk-g"> <span>Ce cours est réservé aux ${o.gender === 'femmes' ? 'femmes et aux filles' : 'hommes et aux garçons'} : je confirme en faire partie.</span></label>` : ''}
         <label class="f ${adult ? 'hidden' : ''}" for="bk-c">Pour</label><select id="bk-c" class="${adult ? 'hidden' : ''}">${kids.map(k => `<option value="${k.id}" ${k.id === ctx.state.childId ? 'selected' : ''}>${esc(k.first_name)}</option>`).join('')}</select>
         ${!group && o.subject === 'coran' ? `<label class="f" for="bk-s">Sourate à travailler (facultatif)</label><select id="bk-s"><option value="">Laisser l'enseignant choisir</option>${KIDS_PATH.map(n => SURAHS[n - 1]).map(x => `<option value="${x.num}">${x.num}. ${esc(x.name)}</option>`).join('')}</select>` : ''}`,
       actions: [{ label: 'Annuler', value: null, ghost: true }, {

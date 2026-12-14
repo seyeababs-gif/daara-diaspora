@@ -431,3 +431,12 @@ cours à venir · {} donnés|upcoming classes · {} given
 commission · {} payants|commission · {} paid
 Un souci de son ou de connexion ?|Sound or connection problem?
 Visio de secours (Jitsi)|Backup video call (Jitsi)
+Version de conception · données d'exemple|Design version · sample data
+Matière : toutes|Subject: all
+Prix : tous|Price: all
+Format : tous|Format: all
+Langue : toutes|Language: all
+Enseignant·e : tous|Teacher: all
+Gratuit ou payant, langues, durée, format et horaires : vous décidez.|Free or paid, languages, length, format and times: you decide.
+Comment ça marche ?|How does it work?
+Couleur de mon profil|My profile colour

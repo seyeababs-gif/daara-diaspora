@@ -41,7 +41,7 @@ export default async function teacherProfile(el, ctx) {
     <div class="stack">
       <div class="card">
         <div class="row between"><h3 style="margin:0">Mes cours</h3><button class="btn sm" type="button" id="new">+ Créer un cours</button></div>
-        <p class="small mut">Pour chaque cours, vous choisissez : gratuit ou payant (et votre prix à l'heure), la ou les langues parlées, la durée, le format et vos horaires. Un cours payant se donne toujours en tête-à-tête. La plateforme garde ${Math.round(COMMISSION * 100)} % du prix des cours payants ; les cours gratuits ne coûtent rien à personne.</p>
+        <div class="small mut">Gratuit ou payant, langues, durée, format et horaires : vous décidez. <details class="inline-more"><summary>Comment ça marche ?</summary>Un cours payant se donne toujours en tête-à-tête, à votre prix à l'heure. La plateforme garde ${Math.round(COMMISSION * 100)} % du prix des cours payants ; les cours gratuits ne coûtent rien à personne.</details></div>
         <div class="stack" id="offers" style="gap:10px"></div>
       </div>
     </div>
@@ -54,8 +54,8 @@ export default async function teacherProfile(el, ctx) {
           <div><label class="f" for="yrs">Années d'expérience</label><input id="yrs" type="number" min="0" max="60" value="${t.years_experience || 0}"></div>
           <div><label class="f" for="gd">Je suis</label><select id="gd"><option value="m" ${t.gender === 'm' ? 'selected' : ''}>Un enseignant</option><option value="f" ${t.gender === 'f' ? 'selected' : ''}>Une enseignante</option></select></div>
         </div>
-        <label class="row" style="margin-top:12px"><input type="checkbox" id="ij" ${t.ijaza ? 'checked' : ''} style="width:auto;min-height:0"> J'ai une ijaza (sera vérifiée)</label>
-        <label class="f">Couleur de mon profil</label><div class="row">${COLORS.map(c => `<label style="cursor:pointer"><input type="radio" name="col" value="${c}" ${t.color === c ? 'checked' : ''} style="width:auto;min-height:0"><span class="avatar" style="--c:${c};--s:32px;vertical-align:middle"></span></label>`).join('')}</div>
+        <label class="row" style="margin-top:12px"><input type="checkbox" id="ij" ${t.ijaza ? 'checked' : ''} > J'ai une ijaza (sera vérifiée)</label>
+        <label class="f">Couleur de mon profil</label><div class="row swatches" role="radiogroup" aria-label="Couleur de mon profil">${COLORS.map(c => `<label class="swatch" style="cursor:pointer"><input type="radio" name="col" value="${c}" ${t.color === c ? 'checked' : ''} aria-label="Couleur ${c}"><span class="avatar" style="--c:${c};--s:32px;vertical-align:middle"></span></label>`).join('')}</div>
       </div>
       <div class="card">
         <h3>Versements</h3>
@@ -91,7 +91,7 @@ export default async function teacherProfile(el, ctx) {
             <p class="small mut">Un cours public se passe en direct : toute la salle vous entend, et vous donnez la parole à 5 élèves au plus à la fois (ils lèvent la main, vous choisissez, vous pouvez changer à tout moment). Les autres écoutent et suivent le texte.</p></div>
         </div>
         <label class="f">Langues parlées pendant le cours</label>
-        <div class="chips" id="oe-lg">${LANGS.map(l => `<label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" value="${esc(l)}" ${draft.languages.includes(l) ? 'checked' : ''} style="width:auto;min-height:0"> ${esc(l)}</label>`).join('')}</div>
+        <div class="chips" id="oe-lg">${LANGS.map(l => `<label class="chip line" style="min-height:40px;cursor:pointer"><input type="checkbox" value="${esc(l)}" ${draft.languages.includes(l) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
         <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
           <div><label class="f" for="oe-d">Durée d'une séance</label><select id="oe-d">${DURATIONS.map(d => `<option value="${d}" ${draft.duration_min === d ? 'selected' : ''}>${d} min</option>`).join('')}</select></div>
           <div><label class="f" for="oe-a">Pour qui</label><select id="oe-a">${Object.entries(AUDIENCES).map(([k, l]) => `<option value="${k}" ${draft.audience === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>

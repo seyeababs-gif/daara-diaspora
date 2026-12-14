@@ -176,7 +176,7 @@ export default async function home(el, ctx) {
     <div class="grid g3" style="margin-top:18px">
       <div class="price"><b>Apprendre seul</b><span class="amt">0 €</span><span class="mut">Leçons, écoute animée, mémorisation guidée, récitation corrigée, révisions.</span><a class="btn ghost" href="#/parcours" style="margin-top:10px">Commencer</a></div>
       <div class="price on"><b>Cours gratuits</b><span class="amt">0 €</span><span class="mut">Donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert.</span><a class="btn" href="#/enseignants" style="margin-top:10px">Voir les cours</a></div>
-      <div class="price"><b>Cours particuliers</b><span class="amt">Prix de l'enseignant</span><span class="mut">En tête-à-tête, au prix à l'heure fixé par l'enseignant. Annulation gratuite jusqu'à 24 h avant.</span><a class="btn ghost" href="#/enseignants" style="margin-top:10px">Choisir</a></div>
+      <div class="price"><b>Cours particuliers</b><span class="amt price-txt">Prix de l'enseignant</span><span class="mut">En tête-à-tête, au prix à l'heure fixé par l'enseignant. Annulation gratuite jusqu'à 24 h avant.</span><a class="btn ghost" href="#/enseignants" style="margin-top:10px">Choisir</a></div>
     </div>
   </div></section>
 

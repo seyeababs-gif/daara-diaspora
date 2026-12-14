@@ -412,3 +412,22 @@ Rendre la parole|Give back the floor
 Main levée… envoi|Hand raised… sending
 Main levée · n° {}|Hand raised · no. {}
 Main levée|Hand raised
+Écoute|Listening
+Prochain cours|Next class
+● C'est l'heure|● It's time
+séances à venir|upcoming sessions
+élèves suivis|students
+note · {} avis|rating · {} reviews
+note (pas d'avis)|rating (no reviews)
+FCFA à verser|FCFA to be paid
+séances offertes|sessions given free
+Voir tous les avis ({})|See all reviews ({})
+À traiter|To do
+✅ Rien en attente.|✅ Nothing pending.
+élèves|students
+élèves · {} familles|students · {} families
+enseignants · {} cours|teachers · {} classes
+cours à venir · {} donnés|upcoming classes · {} given
+commission · {} payants|commission · {} paid
+Un souci de son ou de connexion ?|Sound or connection problem?
+Visio de secours (Jitsi)|Backup video call (Jitsi)

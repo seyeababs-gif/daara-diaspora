@@ -36,7 +36,7 @@ const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['pa
 const NAV = {
   parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
   student: [['eleve', 'Accueil'], ['enseignants', 'Avec un enseignant'], ['ecoute', 'Écouter'], ['parcours', 'Apprendre seul'], ['compte', 'Compte']],
-  teacher: [['enseignant', 'Mes séances'], ['progression', 'Suivi des élèves'], ['live', 'Live TikTok'], ['ecoute', 'Écoute animée'], ['profil-enseignant', 'Mon profil'], ['compte', 'Compte']],
+  teacher: [['enseignant', 'Séances'], ['progression', 'Élèves'], ['profil-enseignant', 'Mes cours'], ['live', 'Live TikTok'], ['ecoute', 'Écoute'], ['compte', 'Compte']],
   admin: [['admin', 'Administration'], ['enseignants', 'Enseignants'], ['compte', 'Compte']]
 };
 // Barre d'onglets en bas de l'écran sur téléphone : 4 ou 5 destinations, avec icônes.

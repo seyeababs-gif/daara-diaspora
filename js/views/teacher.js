@@ -47,15 +47,28 @@ export default async function teacher(el, ctx) {
         ${payouts.length ? `<table style="margin-top:14px" class="stack-t"><thead><tr><th>Date</th><th>Mode</th><th class="num">Montant</th><th>Statut</th></tr></thead><tbody>${payouts.slice(0, 5).map(p => `<tr><td data-l="Date">${esc(fDay(p.created_at, DAKAR))}</td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${fcfa(p.amount_fcfa)}</td><td data-l="Statut"><span class="chip ${p.status === 'paid' ? 'ok' : 'warn'}">${p.status === 'paid' ? 'Versé' : 'Demandé'}</span></td></tr>`).join('')}</tbody></table>` : ''}
       </div>
       ${offered ? `<p class="small mut" style="margin-top:8px">Et ${offered} séance${offered > 1 ? 's' : ''} offerte${offered > 1 ? 's' : ''} bénévolement.</p>` : ''}`;
+  // Le prochain cours en premier : c'est l'action du jour.
+  const rs = summarize(reviews);
+  const shortF = n => n >= 1e6 ? (n / 1e6).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + ' M' : n >= 1e4 ? Math.round(n / 1e3).toLocaleString(LOCALE) + ' k' : Math.round(n).toLocaleString(LOCALE);
+  const nextHTML = () => {
+    const b = sessions[0]; if (!b) return '';
+    const live = b.starts_at - now < 15 * 6e4;
+    const who = b.is_group ? `${esc(b.offer ? offerTitle(b.offer) : 'Cours de groupe')} <span class="chip line">${b.people.length} inscrit${b.people.length > 1 ? 's' : ''}</span>` : `${esc(b.child_name)}${b.price_eur && !b.is_free ? ` <span class="chip warn">${eur(b.price_eur)}</span>` : ''}`;
+    return `<div class="card nx-card ${live ? 'now' : ''}">
+      <div class="nc-when"><span class="nc-day">${fDay(b.starts_at, DAKAR) === todayKey ? 'Aujourd\'hui' : esc(fDay(b.starts_at, DAKAR))}</span><b>${esc(fTime(b.starts_at, DAKAR))}</b></div>
+      <div class="nc-what"><span class="eyebrow">${live ? '● C\'est l\'heure' : 'Prochain cours'} · ${esc(relative(b.starts_at))}</span><div class="nc-who">${b.is_group ? '<span class="grp-av">👥</span>' : avatar(b.child_name, b.child_color, 40)}<div><b>${who}</b><div class="small mut">${b.subject === 'akhdari' ? 'Al-Akhdari' : b.focus_surah ? esc(surah(b.focus_surah).name) : ''}${b.duration_min ? ' · ' + b.duration_min + ' min' : ''}</div></div></div></div>
+      <a class="btn ${live ? 'acc' : ''} nc-go" href="#/classe/${b.id}">Entrer en classe</a></div>`;
+  };
   el.innerHTML = `
-  <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div><a class="btn acc sm" href="#/live">🎥 Live TikTok</a>
-    <a class="btn ghost" href="#/profil-enseignant">Mes cours</a></div>
+  <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div>
+    <div class="row head-acts"><a class="btn ghost sm" href="#/profil-enseignant">Mes cours</a><a class="btn acc sm" href="#/live">🎥 Live TikTok</a></div></div>
   ${t && !t.verified ? '<div class="notice" style="margin-bottom:16px"><b>Profil en cours de vérification.</b> Notre équipe va vous contacter pour l\'entretien. Vous serez visible des familles dès la validation. Complétez votre profil en attendant.</div>' : ''}
-  <div class="grid g4" style="margin-bottom:16px">
-    <div class="card stat"><b>${sessions.length}</b><span>séances à venir</span></div>
-    <div class="card stat"><b>${students.length}</b><span>élèves suivis</span></div>
-    <div class="card stat"><b>${toReview.length}</b><span>récitations à écouter</span></div>
-    <div class="card stat"><b>${month.length}</b><span>séances ce mois-ci</span></div>
+  ${nextHTML()}
+  <div class="kpis">
+    <div class="kpi"><b>${sessions.length}</b><span>séances à venir</span></div>
+    <div class="kpi"><b>${students.length}</b><span>élèves suivis</span></div>
+    <div class="kpi"><b>${rs.n ? `${avg1(rs.avg)}<small>★</small>` : '—'}</b><span>${rs.n ? `note · ${rs.n} avis` : 'note (pas d\'avis)'}</span></div>
+    <div class="kpi"><b>${unpaid.length || !offered ? shortF(owed) : offered}</b><span>${unpaid.length || !offered ? 'FCFA à verser' : 'séances offertes'}</span></div>
   </div>
   <div class="grid g2">
     <div class="card">
@@ -67,8 +80,8 @@ export default async function teacher(el, ctx) {
     </div>
     <div class="stack">
       ${!unpaid.length && !payouts.length && offered ? volunteerCard(offered) : paidCard()}
-      <div class="card">
-        <h3>Récitations à écouter</h3>
+      <div class="card ${toReview.length ? 'hl' : ''}">
+        <h3>Récitations à écouter${toReview.length ? ` <span class="chip warn">${toReview.length}</span>` : ''}</h3>
         <div class="list">${toReview.length ? toReview.map(r => `<div><div class="row between"><b>${esc(r.child_name)}</b><span class="small mut">${r.surah ? esc(surah(r.surah).name) + ' · ' : ''}${esc(fDay(r.created_at, DAKAR))}</span></div>
           <div class="row" style="margin-top:6px"><button class="btn soft sm" data-listen="${r.id}">Écouter</button><button class="btn sm" data-fb="${r.id}">Répondre</button></div><div data-audio="${r.id}"></div></div>`).join('') : '<p class="mut">Aucune récitation en attente.</p>'}</div>
       </div>
@@ -82,15 +95,18 @@ export default async function teacher(el, ctx) {
   </div>`;
 
   // Mes avis : visibles par moi même sous 3 avis ; je peux répondre une fois publiquement à chacun.
+  let allRev = false;
   const drawRev = () => {
     const sm = summarize(reviews);
     $('#myrev', el).innerHTML = `<div class="row between"><h3 style="margin:0">Mes avis</h3>${sm.n ? `<span>${starsHTML(sm.avg, 16)} <b>${avg1(sm.avg)}</b> <span class="small mut">· ${sm.n} avis</span></span>` : ''}</div>
       ${sm.n < MIN_SHOWN ? `<p class="small mut">Votre note sera visible par les élèves à partir de ${MIN_SHOWN} avis.</p>` : '<p class="small mut">Visible sur votre profil. Seuls vos élèves ayant suivi un cours peuvent donner un avis.</p>'}
-      <div class="stack" style="gap:10px">${reviews.length ? reviews.slice(0, 6).map(r => (r.hidden ? '<p class="small mut">Un avis a été masqué par l\'équipe.</p>' : reviewItem(r, { canReply: true }))).join('') : '<p class="small mut">Pas encore d\'avis. Ils arrivent après vos premiers cours.</p>'}</div>`;
+      <div class="stack" style="gap:10px">${reviews.length ? reviews.slice(0, allRev ? 50 : 3).map(r => (r.hidden ? '<p class="small mut">Un avis a été masqué par l\'équipe.</p>' : reviewItem(r, { canReply: true }))).join('') : '<p class="small mut">Pas encore d\'avis. Ils arrivent après vos premiers cours.</p>'}</div>
+      ${reviews.length > 3 && !allRev ? `<button class="btn ghost sm" type="button" data-allrev style="margin-top:10px">Voir tous les avis (${reviews.length})</button>` : ''}`;
   };
   drawRev();
   maybeTour('teacher');
   el.addEventListener('click', async e => {
+    if (e.target.closest('[data-allrev]')) { allRev = true; drawRev(); return; }
     const rp = e.target.closest('[data-reply]');
     if (rp) {
       const r = reviews.find(x => x.id === rp.dataset.reply);

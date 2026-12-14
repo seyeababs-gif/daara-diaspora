@@ -13,24 +13,29 @@ export default async function admin(el, ctx) {
   const pending = teachers.filter(t => !t.verified);
   const toPay = payouts.filter(p => p.status === 'requested');
   const openSafety = safety.filter(s => !s.resolved);
-  const upcoming = bookings.filter(b => b.status === 'booked' && b.starts_at > Date.now()).slice(0, 8);
+  const upcoming = bookings.filter(b => b.status === 'booked' && b.starts_at > Date.now()).slice(0, 5);
+  const todo = pending.length + toPay.length + openSafety.length + flagged.length;
 
   el.innerHTML = `
   <div class="page-head"><div><h2>Administration</h2><p class="mut">Vue d'ensemble de la plateforme.</p></div></div>
-  <div class="grid g4" style="margin-bottom:16px">
-    <div class="card stat"><b>${stats.families}</b><span>familles</span></div>
-    <div class="card stat"><b>${stats.children}</b><span>enfants · ${stats.adults || 0} adultes</span></div>
-    <div class="card stat"><b>${stats.teachers}</b><span>enseignants vérifiés · ${stats.offers || 0} cours proposés</span></div>
-    <div class="card stat"><b>${eur(stats.commission || 0)}</b><span>commission (5 %) · ${stats.paid || 0} cours payants · ${stats.free || 0} gratuits</span></div>
-    <div class="card stat"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
+  ${todo ? `<div class="card todo-card"><span class="eyebrow">À traiter</span><div class="todo-row">
+    ${pending.length ? `<button type="button" class="td-pill" data-goto="cand">🧑‍🏫 <b>${pending.length}</b> candidature${pending.length > 1 ? 's' : ''}</button>` : ''}
+    ${toPay.length ? `<button type="button" class="td-pill" data-goto="pay">💸 <b>${toPay.length}</b> versement${toPay.length > 1 ? 's' : ''}</button>` : ''}
+    ${openSafety.length ? `<button type="button" class="td-pill bad" data-goto="safe">⚠️ <b>${openSafety.length}</b> signalement${openSafety.length > 1 ? 's' : ''}</button>` : ''}
+    ${flagged.length ? `<button type="button" class="td-pill" data-goto="flag">⭐ <b>${flagged.length}</b> avis signalé${flagged.length > 1 ? 's' : ''}</button>` : ''}</div></div>` : '<div class="card todo-card ok"><span class="eyebrow">À traiter</span><p class="small" style="margin:6px 0 0">✅ Rien en attente.</p></div>'}
+  <div class="kpis">
+    <div class="kpi"><b>${(ctx.CONFIG.KIDS ? stats.children : 0) + (stats.adults || 0)}</b><span>élèves${ctx.CONFIG.KIDS ? ` · ${stats.families} familles` : ''}</span></div>
+    <div class="kpi"><b>${stats.teachers}</b><span>enseignants · ${stats.offers || 0} cours</span></div>
+    <div class="kpi"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
+    <div class="kpi"><b>${eur(stats.commission || 0)}</b><span>commission · ${stats.paid || 0} payants</span></div>
   </div>
-  ${flagged.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--gold, #e0a526)"><h3>Avis signalés (${flagged.length})</h3><div class="list">${flagged.map(r => `<div class="stack" style="gap:6px">
+  ${flagged.length ? `<div class="card" id="flag" style="margin-bottom:16px;border-color:var(--acc)"><h3>Avis signalés (${flagged.length})</h3><div class="list">${flagged.map(r => `<div class="stack" style="gap:6px">
       <div class="small"><b>${esc(r.author_name)}</b> sur <b>${esc(r.teacher_name)}</b> · ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
       ${r.comment ? `<p style="margin:0">${esc(r.comment)}</p>` : ''}<div class="small mut">Motif : ${r.reasons.map(esc).join(', ')}</div>
       <div class="row" style="gap:8px"><button class="btn sm" data-rvhide="${r.id}">Masquer l'avis</button><button class="btn ghost sm" data-rvkeep="${r.id}">Garder</button></div></div>`).join('')}</div></div>` : ''}
-  ${openSafety.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--red)"><h3 style="color:var(--red)">Signalements à traiter (${openSafety.length})</h3><div class="list">${openSafety.map(s => `<div><div class="row between"><b>${esc(s.reporter_name)}</b><span class="small mut">${esc(fDay(s.created_at, DAKAR))}</span></div><p style="margin:4px 0">${esc(s.body)}</p><button class="btn sm ghost" data-safe="${s.id}">Marquer comme traité</button></div>`).join('')}</div></div>` : ''}
+  ${openSafety.length ? `<div class="card" id="safe" style="margin-bottom:16px;border-color:var(--red)"><h3 style="color:var(--red)">Signalements à traiter (${openSafety.length})</h3><div class="list">${openSafety.map(s => `<div><div class="row between"><b>${esc(s.reporter_name)}</b><span class="small mut">${esc(fDay(s.created_at, DAKAR))}</span></div><p style="margin:4px 0">${esc(s.body)}</p><button class="btn sm ghost" data-safe="${s.id}">Marquer comme traité</button></div>`).join('')}</div></div>` : ''}
   <div class="grid g2">
-    <div class="card">
+    <div class="card" id="cand">
       <h3>Candidatures d'enseignants ${pending.length ? `<span class="chip warn">${pending.length}</span>` : ''}</h3>
       <p class="small mut">Avant de valider : entretien vidéo, pièce d'identité, références, test de récitation et de pédagogie avec un enfant.</p>
       <div class="list">${pending.length ? pending.map(t => `<div><div class="row">${avatar(t.full_name, t.color, 44)}<div style="flex:1"><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city || '—')} · ${t.years_experience || 0} ans${t.ijaza ? ' · ijaza déclarée' : ''}</div></div></div>
@@ -40,7 +45,7 @@ export default async function admin(el, ctx) {
       <div class="list">${teachers.filter(t => t.verified).map(t => `<div class="row between"><div class="row">${avatar(t.full_name, t.color, 34)}<span>${esc(t.full_name)} <span class="small mut">· ${esc(t.city)}</span></span></div><button class="btn ghost sm" data-ko="${t.id}">Suspendre</button></div>`).join('')}</div>
     </div>
     <div class="stack">
-      <div class="card">
+      <div class="card" id="pay">
         <h3>Versements à effectuer</h3>
         ${toPay.length ? `<table class="stack-t"><thead><tr><th>Enseignant</th><th>Mode</th><th class="num">Montant</th><th></th></tr></thead><tbody>${toPay.map(p => `<tr><td data-l="Enseignant">${esc(p.teacher_name)}<div class="small mut">${p.sessions} séances</div></td><td data-l="Mode">${esc(METHODS[p.method] || p.method)}</td><td class="num" data-l="Montant">${p.amount_fcfa.toLocaleString(LOCALE)} FCFA</td><td data-l=""><button class="btn sm" data-pay="${p.id}">Marquer versé</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">Aucune demande en attente.</p>'}
       </div>
@@ -52,6 +57,7 @@ export default async function admin(el, ctx) {
   </div>`;
 
   el.addEventListener('click', async e => {
+    const go = e.target.closest('[data-goto]'); if (go) { el.querySelector('#' + go.dataset.goto)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const rh = e.target.closest('[data-rvhide]'); if (rh) { await api.moderateReview(rh.dataset.rvhide, true); toast('Avis masqué.'); return ctx.go('admin'); }
     const rk = e.target.closest('[data-rvkeep]'); if (rk) { await api.moderateReview(rk.dataset.rvkeep, false); toast('Avis gardé.'); return ctx.go('admin'); }
     const ok = e.target.closest('[data-ok]'); if (ok) { await api.verifyTeacher(ok.dataset.ok, true); toast('Enseignant validé : il est maintenant visible des familles.', 'good'); return ctx.go('admin'); }

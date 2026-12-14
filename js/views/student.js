@@ -74,8 +74,6 @@ export default async function student(el, ctx) {
   el.innerHTML = `
   <div class="home-head"><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2>
     <button class="path-chip" id="goal" type="button" style="--gc:${goal.color}" aria-label="Changer de parcours"><span class="small mut">Mon parcours</span><b>${esc(goal.short || goal.name)}</b><span class="path-chg">Changer</span></button></div>
-  ${ask ? `<section class="card rv-ask"><div class="row">${avatar(ask.teacher_name, ask.teacher_color, 40)}<div><b>Comment s'est passé votre cours avec ${esc(ask.teacher_name)} ?</b><div class="small mut">Votre avis aide les autres élèves à choisir.</div></div></div>
-    <div class="star-pick" style="--s:34px">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-ask="${i}" aria-label="${i} sur 5">★</button>`).join('')}</div></section>` : ''}
   <div class="choose">
     <section class="card choice main">
       <span class="choice-k">Avec un enseignant · recommandé</span>
@@ -104,6 +102,8 @@ export default async function student(el, ctx) {
       </div>
     </section>
   </div>
+  ${ask ? `<section class="card rv-ask" style="margin-top:14px"><div class="row">${avatar(ask.teacher_name, ask.teacher_color, 40)}<div><b>Comment s'est passé votre cours avec ${esc(ask.teacher_name)} ?</b><div class="small mut">Votre avis aide les autres élèves à choisir.</div></div></div>
+    <div class="star-pick" style="--s:34px">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-ask="${i}" aria-label="${i} sur 5">★</button>`).join('')}</div></section>` : ''}
   <div id="revbox"></div>`;
 
   const showRev = () => {

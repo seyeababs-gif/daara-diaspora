@@ -371,18 +371,20 @@ export default async function classroom(el, ctx, params) {
           <button class="btn" id="mic">🎙 Micro activé</button>
           <button class="btn ghost" id="cam">📷 Activer ma caméra</button>
           <button class="btn ghost" id="tapsound" hidden>🔈 Toucher pour entendre</button>
-          <button class="btn ghost sm" id="nohear" title="Relance le son et la connexion des deux côtés">🔈 Je n'entends pas</button>
           ${isTeacher ? '<button class="btn sm ghost" id="pmic" data-on="0">🔇 Couper le micro de l\'élève</button>' : ''}
         </div>
         <p class="small listen-note" id="listennote" hidden>🎧 Écoute en cours : les micros sont en pause pour éviter l'écho, ils reviennent à la fin.</p>
         <div id="stagebox" hidden></div>
         <p class="small mut" id="callnote" style="margin:8px 0 0">Le micro s'active tout seul : parlez normalement, le texte reste synchronisé ci-contre.</p>
-        <div id="video"><button class="btn ghost sm" id="join" style="margin-top:10px">Visio de secours (Jitsi, si l'appel ne passe pas)</button></div></div>
+        <details class="call-more"><summary>Un souci de son ou de connexion ?</summary>
+          <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" id="nohear" title="Relance le son et la connexion des deux côtés">🔈 Je n'entends pas</button></div>
+          <div id="video"><button class="btn ghost sm" id="join" style="margin-top:8px">Visio de secours (Jitsi)</button></div>
+        </details></div>
         <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
       </div>
       <div class="card row between">
         <div><div class="small mut">Durée</div><div class="timer" id="timer">00:00</div></div>
-        <button class="btn ghost" id="tbtn">Démarrer</button>
+        <button class="btn ghost" id="tbtn" ${isTeacher ? '' : 'hidden'}>Démarrer</button>
       </div>
       ${isTeacher ? `<div class="card">
         <h3>${isGrp ? 'Retour aux élèves' : b.child_is_adult ? 'Retour à l\'élève' : 'Compte-rendu aux parents'}</h3>${isGrp ? `<p class="small mut">Envoyé à chacun des ${people.length} inscrits.</p>` : ''}

@@ -37,9 +37,9 @@ export default async function admin(el, ctx) {
   <div class="grid g2">
     <div class="card" id="cand">
       <h3>Candidatures d'enseignants ${pending.length ? `<span class="chip warn">${pending.length}</span>` : ''}</h3>
-      <p class="small mut">Avant de valider : entretien vidéo, pièce d'identité, références, test de récitation et de pédagogie avec un enfant.</p>
-      <div class="list">${pending.length ? pending.map(t => `<div><div class="row">${avatar(t.full_name, t.color, 44)}<div style="flex:1"><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city || '—')} · ${t.years_experience || 0} ans${t.ijaza ? ' · ijaza déclarée' : ''}</div></div></div>
-        <p class="small" style="margin:6px 0">${esc(t.bio || 'Pas de présentation.')}</p><div class="chips">${t.specialties.map(s => `<span class="chip">${esc(SPEC[s] || s)}</span>`).join('')}${t.languages.map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div>
+      <p class="small mut">Avant de valider : entretien vidéo, pièce d'identité, références, test de récitation et de pédagogie.</p>
+      <div class="list">${pending.length ? pending.map(t => `<div><div class="row">${avatar(t.full_name, t.color, 44)}<div style="flex:1"><b>${esc(t.full_name)}</b><div class="small mut">${[t.city ? esc(t.city) : 'Ville non renseignée', t.years_experience ? `${t.years_experience} ans d'expérience` : '', t.ijaza ? 'ijaza déclarée' : '', t.email ? esc(t.email) : ''].filter(Boolean).join(' · ')}</div></div></div>
+        <p class="small" style="margin:6px 0">${t.bio ? esc(t.bio) : '<span class="mut">Présentation pas encore écrite.</span>'}</p><div class="chips">${t.specialties.map(s => `<span class="chip">${esc(SPEC[s] || s)}</span>`).join('')}${t.languages.map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div>
         <div class="row" style="margin-top:8px"><button class="btn sm" data-ok="${t.id}">Valider le profil</button></div></div>`).join('') : '<p class="mut">Aucune candidature en attente.</p>'}</div>
       <h3 style="margin-top:20px">Enseignants actifs</h3>
       <div class="list">${teachers.filter(t => t.verified).map(t => `<div class="row between"><div class="row">${avatar(t.full_name, t.color, 34)}<span>${esc(t.full_name)} <span class="small mut">· ${esc(t.city)}</span></span></div><button class="btn ghost sm" data-ko="${t.id}">Suspendre</button></div>`).join('')}</div>

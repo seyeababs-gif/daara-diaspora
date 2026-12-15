@@ -12,7 +12,7 @@ const fcfa = n => Math.round(n).toLocaleString(LOCALE) + ' FCFA';
 
 export default async function teacher(el, ctx) {
   const api = ctx.api, now = Date.now();
-  const [t, bookings, recs, payouts] = await Promise.all([api.myTeacher(), api.bookings(), api.recitations(), api.payouts()]);
+  const [t, bookings, recs, payouts, offers] = await Promise.all([api.myTeacher(), api.bookings(), api.recitations(), api.payouts(), api.myOffers().catch(() => [])]);
   let reviews = t ? await api.teacherReviews(t.id).catch(() => []) : [];
   const mine = bookings.filter(b => b.teacher_id === ctx.me.id);
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
@@ -59,10 +59,29 @@ export default async function teacher(el, ctx) {
       <div class="nc-what"><span class="eyebrow">${live ? '● C\'est l\'heure' : 'Prochain cours'} · ${esc(relative(b.starts_at))}</span><div class="nc-who">${b.is_group ? '<span class="grp-av">👥</span>' : avatar(b.child_name, b.child_color, 40)}<div><b>${who}</b><div class="small mut">${b.subject === 'akhdari' ? 'Al-Akhdari' : b.focus_surah ? esc(surah(b.focus_surah).name) : ''}${b.duration_min ? ' · ' + b.duration_min + ' min' : ''}</div></div></div></div>
       <a class="btn ${live ? 'acc' : ''} nc-go" href="#/classe/${b.id}">Entrer en classe</a></div>`;
   };
+  const fresh = !mine.length && !reviews.length && !recs.length;
+  if (fresh) {
+    const steps = [
+      [!!(t?.bio && t?.city), 'Présentez-vous', 'Ville, parcours, ijaza : c\'est ce que les élèves lisent avant de réserver.', '#/profil-enseignant', 'Compléter'],
+      [offers.length > 0, 'Créez votre premier cours', 'Gratuit ou payant, en tête-à-tête ou en direct, avec vos horaires.', '#/profil-enseignant', 'Créer un cours'],
+      [!!t?.verified, 'Validation par l\'équipe', t?.verified ? 'Votre profil est visible des élèves.' : 'Un court entretien vidéo et la vérification de votre identité. Nous vous contactons.', '', '']
+    ];
+    const n = steps.filter(x => x[0]).length;
+    el.innerHTML = `
+    <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">Bienvenue sur Alkabirou.</p></div></div>
+    <div class="card setup">
+      <span class="eyebrow">Pour recevoir vos premiers élèves · ${n}/3</span>
+      <div class="bar g" style="margin:8px 0 14px"><i style="width:${Math.max(4, n / 3 * 100)}%"></i></div>
+      <ol class="setup-steps">${steps.map(([ok, h, d, href, cta], i) => `<li class="${ok ? 'done' : ''}"><span class="ss-n">${ok ? '✓' : i + 1}</span><div><b>${h}</b><p class="small mut">${d}</p></div>${!ok && href ? `<a class="btn sm" href="${href}">${cta}</a>` : ''}</li>`).join('')}</ol>
+      ${t?.verified && offers.length ? `<p class="small" style="margin:12px 0 0">Vos cours sont en ligne. Partagez-les : <a href="#/cours/${offers[0].id}">lien de votre cours</a>.</p>` : ''}
+    </div>`;
+    maybeTour('teacher');
+    return;
+  }
   el.innerHTML = `
   <div class="page-head"><div><h2>Salam, ${esc(ctx.me.full_name.split(' ').slice(-2).join(' '))}</h2><p class="mut">${esc(fLong(now, DAKAR))} · heure de Dakar ${esc(fTime(now, DAKAR))}</p></div>
-    <div class="row head-acts"><a class="btn ghost sm" href="#/profil-enseignant">Mes cours</a><a class="btn acc sm" href="#/live">🎥 Live TikTok</a></div></div>
-  ${t && !t.verified ? '<div class="notice" style="margin-bottom:16px"><b>Profil en cours de vérification.</b> Notre équipe va vous contacter pour l\'entretien. Vous serez visible des familles dès la validation. Complétez votre profil en attendant.</div>' : ''}
+    <div class="row head-acts"><a class="btn ghost sm" href="#/profil-enseignant">Mes cours</a><a class="btn ghost sm" href="#/live">🎥 Live TikTok</a></div></div>
+  ${t && !t.verified ? '<div class="notice" style="margin-bottom:16px"><b>Profil en cours de vérification.</b> Notre équipe va vous contacter pour l\'entretien. Vous serez visible des élèves dès la validation. Complétez votre profil en attendant.</div>' : ''}
   ${nextHTML()}
   <div class="kpis">
     <div class="kpi"><b>${sessions.length}</b><span>séances à venir</span></div>
@@ -76,7 +95,7 @@ export default async function teacher(el, ctx) {
       ${upcoming.length ? Object.entries(groups).map(([d, list]) => `<div class="small mut" style="margin:12px 0 4px;font-weight:600">${d === todayKey ? 'Aujourd\'hui' : esc(d)}</div>
         <div class="sched list">${list.map(b => `<div><span class="h">${esc(fTime(b.starts_at, DAKAR))}</span>
           <div class="row">${b.is_group ? `<span class="grp-av">👥</span><div><b>${esc(b.offer ? offerTitle(b.offer) : 'Cours de groupe')}</b> <span class="chip k-live">● ${b.people.length} inscrit${b.people.length > 1 ? 's' : ''}</span><div class="small mut">${b.people.map(p => esc(p.child_name)).join(', ')} · ${esc(relative(b.starts_at))}</div></div></div>` : `${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b>${b.is_free ? ' <span class="chip ok">Gratuit</span>' : b.price_eur ? ` <span class="chip k-paid">${eur(b.price_eur)}</span>` : ''}${b.child_is_adult ? ' <span class="chip line">Adulte</span>' : b.child_birth_year ? `<span class="small mut">, ${new Date().getFullYear() - b.child_birth_year} ans</span>` : ''}<div class="small mut">${b.subject === 'akhdari' ? 'Al-Akhdari · ' : b.focus_surah ? esc(surah(b.focus_surah).name) + ' · ' : ''}${esc(relative(b.starts_at))}</div></div></div>`}
-          <a class="btn sm" href="#/classe/${b.id}">Ouvrir</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Créez un cours (gratuit ou payant) pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes cours</a>')}
+          <a class="btn sm" href="#/classe/${b.id}">Entrer</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Créez un cours (gratuit ou payant) pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes cours</a>')}
     </div>
     <div class="stack">
       ${!unpaid.length && !payouts.length && offered ? volunteerCard(offered) : paidCard()}
@@ -89,7 +108,7 @@ export default async function teacher(el, ctx) {
       <div class="card">
         <h3>Mes élèves</h3>
         <div class="list">${students.length ? students.map(b => `<div class="row between"><div class="row">${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b><div class="small mut">${b.child_is_adult ? 'Élève adulte' : 'Famille ' + esc((b.parent_name || '').split(' ').slice(-1)[0])}${b.parent_tz ? ' · ' + esc(b.parent_tz.split('/')[1]?.replace('_', ' ')) : ''}</div></div></div><button class="btn ghost sm" data-prog="${b.child_id}">Progression</button></div>`).join('') : '<p class="mut">Pas encore d\'élève.</p>'}</div>
-        <p class="small mut" style="margin-top:10px">Pour la sécurité des enfants, les échanges passent par les comptes-rendus aux parents. Il n'y a pas de messagerie directe avec les enfants ; les élèves adultes reçoivent vos retours de la même façon.</p>
+        ${ctx.CONFIG.KIDS ? `<p class="small mut" style="margin-top:10px">Pour la sécurité des enfants, les échanges passent par les comptes-rendus aux parents. Il n'y a pas de messagerie directe avec les enfants ; les élèves adultes reçoivent vos retours de la même façon.</p>` : ''}
       </div>
     </div>
   </div>`;

@@ -468,3 +468,76 @@ Mes cours réservé|My booked class
 Paiement en ligne bientôt disponible :|Online payment coming soon:
  votre place est réservée dès maintenant, et l'équipe vous indique comment régler avant le cours.| your place is booked now, and the team will tell you how to pay before the class.
 S'inscrire|Sign up
+Commencer|Getting started
+Accueil → « Seul, à mon rythme » → « ▶ Continuer ». Une étape à la fois ; une dizaine de minutes par jour suffit.|Home → “On my own” → “▶ Continue”. One step at a time; about ten minutes a day is enough.
+Changer de parcours|Change path
+Accueil → « Mon parcours » → « Changer » : lire le Coran, tajwid, mémorisation ou Al-Akhdari.|Home → “My path” → “Change”: reading the Quran, tajwid, memorisation or Al-Akhdari.
+Réserver un cours|Book a class
+« Enseignants » → touchez un horaire → « Confirmer la réservation ». Couleurs : vert = gratuit, doré = payant, rouge = en direct (public), bleu = privé.|“Teachers” → tap a time → “Confirm booking”. Colours: green = free, gold = paid, red = live (public), blue = private.
+Entrer en classe|Enter the class
+Accueil → « Entrer en classe ». Le bouton s'allume 15 minutes avant. Autorisez le micro : l'appel se fait directement dans Alkabirou.|Home → “Enter the class”. The button lights up 15 minutes before. Allow the microphone: the call happens right inside Alkabirou.
+Cours en direct|Live class
+Vous entendez le professeur. Pour parler : « ✋ Lever la main », puis « Prendre la parole » quand il vous la donne.|You hear the teacher. To speak: “✋ Raise hand”, then “Take the floor” when they give it to you.
+Pendant le cours|During the class
+Ce que montre l'enseignant est souligné en bleu. Touchez le verset que vous récitez : il apparaît en doré chez vous et chez lui.|What the teacher shows is underlined in blue. Tap the verse you are reciting: it appears in gold for you and for them.
+Réviser|Review
+Quand une sourate revient dans « Réviser », récitez-la de mémoire puis dites comment ça s'est passé : la prochaine date est choisie pour vous.|When a surah comes back in “Review”, recite it from memory then say how it went: the next date is chosen for you.
+Donner votre avis|Leave a review
+Après un cours, l'accueil vous propose de noter l'enseignant. Votre avis aide les autres élèves à choisir.|After a class, your home page invites you to rate the teacher. Your review helps other students choose.
+Faire valider votre profil|Get your profile approved
+Après l'inscription, l'équipe vérifie votre identité. Votre profil et vos cours deviennent visibles des élèves ensuite.|After you sign up, the team checks your identity. Your profile and classes then become visible to students.
+Proposer un cours|Offer a class
+« Mes cours » → « + Créer un cours » : gratuit ou payant (prix à l'heure), langues, durée, tête-à-tête ou en direct, horaires (heure de Dakar).|“My classes” → “+ Create a class”: free or paid (hourly price), languages, length, one-to-one or live, times (Dakar time).
+Donner le cours|Teach the class
+« Séances » → « Entrer en classe ». Un toucher souligne en bleu ; un double toucher passe du verset au mot, puis à la lettre.|“Sessions” → “Enter the class”. One tap underlines in blue; a double tap goes from verse to word, then to letter.
+La barre « Prise de parole » montre les mains levées dans l'ordre : « Donner la parole » (5 personnes au plus), ✕ pour la reprendre.|The “Speaking” bar shows raised hands in order: “Give the floor” (5 people at most), ✕ to take it back.
+Noter|Grade
+Notez le verset souligné : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.|Grade the underlined verse: 1 = mastered, 2 = to review, 3 = tajwid mistake.
+Terminer le cours|End the class
+Écrivez quelques mots et les devoirs, choisissez l'état de la sourate, puis « Envoyer et terminer ».|Write a few words and the homework, choose the surah's status, then “Send and finish”.
+Être payé|Getting paid
+Vous recevez 90 % du prix de vos cours payants. « Séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).|You receive 90% of the price of your paid classes. “Sessions” → “Request payout” (Wave, Orange Money, Free Money or bank transfer).
+Je n'entends pas / l'appel ne marche pas|I can't hear / the call doesn't work
+Autorisez le micro quand le navigateur le demande (Chrome ou Safari à jour). En classe : « ⋯ Un souci de son ou de connexion ? » → « Je n'entends pas ». En dernier recours : « Visio de secours ».|Allow the microphone when the browser asks (up-to-date Chrome or Safari). In class: “⋯ Sound or connection problem?” → “I can't hear”. As a last resort: “Backup video call”.
+Mettre Alkabirou sur mon téléphone|Put Alkabirou on my phone
+Sur iPhone : bouton Partager → « Sur l'écran d'accueil ». Sur Android : menu ⋮ → « Installer l'application ».|On iPhone: Share button → “Add to Home Screen”. On Android: ⋮ menu → “Install app”.
+« Compte » → « Texte plus grand ». En classe, les boutons A− et A+ changent la taille du Coran.|“Account” → “Larger text”. In class, the A− and A+ buttons change the Quran's size.
+Le voyant de l'appel doit être vert des deux côtés. Sinon, rechargez la page sur les deux appareils.|The call light must be green on both sides. Otherwise, reload the page on both devices.
+Mot de passe oublié|Forgot password
+« Se connecter » → « Mot de passe oublié ? » : un lien vous est envoyé par e-mail.|“Sign in” → “Forgot password?”: a link is sent to you by email.
+Bienvenue sur Alkabirou.|Welcome to Alkabirou.
+Pour recevoir vos premiers élèves · {}/3|To welcome your first students · {}/3
+Présentez-vous|Introduce yourself
+Ville, parcours, ijaza : c'est ce que les élèves lisent avant de réserver.|City, background, ijaza: this is what students read before booking.
+Compléter|Complete
+Créez votre premier cours|Create your first class
+Gratuit ou payant, en tête-à-tête ou en direct, avec vos horaires.|Free or paid, one-to-one or live, with your times.
+Créer un cours|Create a class
+Validation par l'équipe|Approval by the team
+Votre profil est visible des élèves.|Your profile is visible to students.
+Un court entretien vidéo et la vérification de votre identité. Nous vous contactons.|A short video interview and an identity check. We will contact you.
+Vos cours sont en ligne. Partagez-les :|Your classes are online. Share them:
+lien de votre cours|link to your class
+Vous serez visible des élèves dès la validation.|You will be visible to students once approved.
+Entrer|Enter
+Ville non renseignée|City not given
+{} ans d'expérience|{} years of experience
+ijaza déclarée|ijaza declared
+Présentation pas encore écrite.|Introduction not written yet.
+Avant de valider : entretien vidéo, pièce d'identité, références, test de récitation et de pédagogie.|Before approving: video interview, ID, references, recitation and teaching test.
+Vous apprenez le Coran à votre rythme : seul avec les leçons, et avec un enseignant vérifié quand vous le souhaitez.|You learn the Quran at your own pace: on your own with the lessons, and with a verified teacher whenever you like.
+Seul, à mon rythme|On my own
+Sur l'accueil, « ▶ Continuer » ouvre toujours la prochaine étape. Une dizaine de minutes par jour suffit.|On the home page, “▶ Continue” always opens the next step. About ten minutes a day is enough.
+« Mon parcours » → « Changer » : apprendre à lire, le tajwid, la mémorisation ou Al-Akhdari. Vous pouvez en changer à tout moment.|“My path” → “Change”: learning to read, tajwid, memorisation or Al-Akhdari. You can change it at any time.
+Touchez « Entrer en classe » : l'appel et le Coran s'ouvrent sur la même page, et votre enseignant vous montre le verset à réciter.|Tap “Enter the class”: the call and the Quran open on the same page, and your teacher shows you the verse to recite.
+Vous donnez vos cours dans Alkabirou, où que vous soyez, à des élèves du monde entier. Vos horaires sont à l'heure de Dakar (GMT).|You teach your classes in Alkabirou, wherever you are, to students all over the world. Your times are in Dakar time (GMT).
+« Mes cours » → « + Créer un cours » : gratuit ou payant (votre prix à l'heure), langues, durée, tête-à-tête ou en direct, horaires. Les élèves réservent ensuite eux-mêmes.|“My classes” → “+ Create a class”: free or paid (your hourly price), languages, length, one-to-one or live, times. Students then book by themselves.
+Touchez un verset pour le souligner en bleu chez l'élève ; double-touchez pour passer au mot puis à la lettre. Notez : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.|Tap a verse to underline it in blue for the student; double-tap to go to the word, then the letter. Grade: 1 = mastered, 2 = to review, 3 = tajwid mistake.
+Pour un cours payant, vous recevez 90 % du prix (la plateforme garde 10 %). Demandez votre versement par Wave ou Orange Money depuis « Séances ».|For a paid class, you receive 90% of the price (the platform keeps 10%). Request your payout via Wave or Orange Money from “Sessions”.
+Rejoindre Alkabirou|Join Alkabirou
+Bon retour|Welcome back
+Gratuit, en une minute.|Free, in one minute.
+Connectez-vous pour continuer : vos leçons et vos progrès sont gardés dans votre compte.|Sign in to continue: your lessons and progress are kept in your account.
+Retrouvez vos cours et vos progrès.|Find your classes and progress.
+Votre profil sera visible des élèves après un court entretien et la vérification de votre identité par notre équipe.|Your profile will be visible to students after a short interview and an identity check by our team.
+Connexion|Sign in

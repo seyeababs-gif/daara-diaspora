@@ -12,35 +12,38 @@ const HOWTO = {
     ['Suivre ses progrès', 'Après chaque cours, le compte-rendu de l\'enseignant apparaît sur l\'accueil. La carte de toutes les sourates est dans « Progression ».']
   ],
   student: [
-    ['Commencer', 'L\'accueil affiche « Aujourd\'hui » : faites les lignes dans l\'ordre, une dizaine de minutes suffit.'],
-    ['Changer d\'objectif', '« Mon parcours » → « Changer de parcours ».'],
-    ['Réserver un cours', '« Enseignants » → touchez un horaire → « Confirmer ». Filtrez par enseignant ou enseignante si vous le souhaitez.'],
-    ['Rejoindre le cours', 'Le jour venu, touchez « Rejoindre », puis « Ouvrir la visio ». Sur téléphone, l\'application Jitsi (gratuite) est conseillée. Autorisez la caméra et le micro.'],
-    ['Pendant le cours', 'L\'enseignant souligne en bleu (verset, mot ou lettre). Touchez le verset que vous récitez : il apparaît en doré chez vous et chez l\'enseignant.'],
-    ['Seul, entre les cours', 'Dans les leçons et les exercices, touchez un mot pour l\'agrandir et voir ses lettres une par une.'],
-    ['Réviser', 'Quand une sourate revient dans « Réviser », récitez-la de mémoire puis dites honnêtement comment ça s\'est passé : la plateforme choisit la prochaine date.']
+    ['Commencer', 'Accueil → « Seul, à mon rythme » → « ▶ Continuer ». Une étape à la fois ; une dizaine de minutes par jour suffit.'],
+    ['Changer de parcours', 'Accueil → « Mon parcours » → « Changer » : lire le Coran, tajwid, mémorisation ou Al-Akhdari.'],
+    ['Réserver un cours', '« Enseignants » → touchez un horaire → « Confirmer la réservation ». Couleurs : vert = gratuit, doré = payant, rouge = en direct (public), bleu = privé.'],
+    ['Entrer en classe', 'Accueil → « Entrer en classe ». Le bouton s\'allume 15 minutes avant. Autorisez le micro : l\'appel se fait directement dans Alkabirou.'],
+    ['Cours en direct', 'Vous entendez le professeur. Pour parler : « ✋ Lever la main », puis « Prendre la parole » quand il vous la donne.'],
+    ['Pendant le cours', 'Ce que montre l\'enseignant est souligné en bleu. Touchez le verset que vous récitez : il apparaît en doré chez vous et chez lui.'],
+    ['Réviser', 'Quand une sourate revient dans « Réviser », récitez-la de mémoire puis dites comment ça s\'est passé : la prochaine date est choisie pour vous.'],
+    ['Donner votre avis', 'Après un cours, l\'accueil vous propose de noter l\'enseignant. Votre avis aide les autres élèves à choisir.']
   ],
   teacher: [
-    ['Proposer un cours', '« Profil » → « + Créer un cours » : gratuit ou payant (prix à l\'heure), langues, durée, tête-à-tête ou groupe ouvert, horaires (heure de Dakar) → « Publier le cours ».'],
-    ['Donner le cours', '« Mes séances » → « Ouvrir ». Un toucher souligne en bleu ; un double toucher passe du verset au mot, puis à la lettre (dans la loupe), puis revient au verset. Les boutons Verset · Mot · Lettre font la même chose. L\'élève voit tout en direct ; son propre verset apparaît en doré.'],
-    ['Noter', 'Notez le verset souligné : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid. Sur ordinateur, les flèches avancent d\'un verset, d\'un mot ou d\'une lettre.'],
+    ['Faire valider votre profil', 'Après l\'inscription, l\'équipe vérifie votre identité. Votre profil et vos cours deviennent visibles des élèves ensuite.'],
+    ['Proposer un cours', '« Mes cours » → « + Créer un cours » : gratuit ou payant (prix à l\'heure), langues, durée, tête-à-tête ou en direct, horaires (heure de Dakar).'],
+    ['Donner le cours', '« Séances » → « Entrer en classe ». Un toucher souligne en bleu ; un double toucher passe du verset au mot, puis à la lettre.'],
+    ['Cours en direct', 'La barre « Prise de parole » montre les mains levées dans l\'ordre : « Donner la parole » (5 personnes au plus), ✕ pour la reprendre.'],
+    ['Noter', 'Notez le verset souligné : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],
     ['Terminer le cours', 'Écrivez quelques mots et les devoirs, choisissez l\'état de la sourate, puis « Envoyer et terminer ».'],
-    ['Être payé', 'Vous recevez 90 % du prix de vos cours payants. « Mes séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).']
+    ['Être payé', 'Vous recevez 90 % du prix de vos cours payants. « Séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).']
   ]
 };
 
 const FAQ = [
-  ['La vidéo ne marche pas', 'Utilisez Chrome ou Safari à jour, autorisez la caméra et le micro quand le navigateur le demande. Si besoin, touchez « Ouvrir dans un nouvel onglet ».'],
+  ['Je n\'entends pas / l\'appel ne marche pas', 'Autorisez le micro quand le navigateur le demande (Chrome ou Safari à jour). En classe : « ⋯ Un souci de son ou de connexion ? » → « Je n\'entends pas ». En dernier recours : « Visio de secours ».'],
   ['Je n\'entends pas le récitateur', 'Vérifiez le volume et la connexion internet. Sur iPhone, désactivez le mode silencieux.'],
   ['Le texte du Coran ne s\'affiche pas', 'Il faut une connexion internet la première fois. Ensuite, les sourates déjà ouvertes restent disponibles.'],
-  ['Mettre l\'application sur mon téléphone', 'Sur iPhone : bouton Partager → « Sur l\'écran d\'accueil ». Sur Android : menu ⋮ → « Installer l\'application ».'],
-  ['Le texte est trop petit', '« Compte » → « Texte plus grand ». Dans la classe, les boutons A− et A+ changent la taille du Coran.'],
-  ['L\'élève ne voit pas ce que je montre', 'Vérifiez le voyant en haut du Coran : il doit être vert « En direct » des deux côtés. Sinon, rechargez la page sur les deux appareils.'],
-  ['Jitsi demande de se connecter', 'Sur le service gratuit, la première personne de la salle (l\'enseignant) se connecte avec un compte Google. Les autres attendent qu\'il arrive.']
+  ['Mettre Alkabirou sur mon téléphone', 'Sur iPhone : bouton Partager → « Sur l\'écran d\'accueil ». Sur Android : menu ⋮ → « Installer l\'application ».'],
+  ['Le texte est trop petit', '« Compte » → « Texte plus grand ». En classe, les boutons A− et A+ changent la taille du Coran.'],
+  ['L\'élève ne voit pas ce que je montre', 'Le voyant de l\'appel doit être vert des deux côtés. Sinon, rechargez la page sur les deux appareils.'],
+  ['Mot de passe oublié', '« Se connecter » → « Mot de passe oublié ? » : un lien vous est envoyé par e-mail.']
 ];
 
 export default async function help(el, ctx) {
-  const role = ctx.me?.role === 'teacher' ? 'teacher' : ctx.me?.role === 'student' ? 'student' : 'parent';
+  const role = ctx.me?.role === 'teacher' ? 'teacher' : ctx.me?.role === 'parent' && ctx.CONFIG.KIDS ? 'parent' : 'student';
   el.innerHTML = `
   <div class="page-head"><div><h2>Aide</h2><p class="mut">Tout ce qu'il faut savoir, en quelques lignes.</p></div>
     ${ctx.me && ctx.me.role !== 'admin' ? '<button class="btn ghost" id="tour">Revoir le guide de bienvenue</button>' : ''}</div>

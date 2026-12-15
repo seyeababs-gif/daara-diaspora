@@ -28,7 +28,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
   el.innerHTML = only ? `<div class="page-head"><div><a class="small" href="#/enseignants">← Voir tous les cours</a><h2 style="margin-top:6px">${onlyO ? esc(offerTitle(onlyO)) : 'Cours introuvable'}</h2>
       <p class="mut">${onlyO ? (onlyO.active ? 'Touchez une date pour réserver. Les horaires sont à votre heure.' : 'Ce cours est en pause pour le moment.') : 'Ce lien ne correspond plus à un cours proposé. Il a peut-être été supprimé.'}</p></div>
       ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
-    ${legendHTML()}<div class="grid g2" id="list"></div>` : `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en petit groupe. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
+    ${legendHTML()}<div class="grid g2" id="list"></div>` : `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en direct. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
     ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
     <div class="filters">
       <select id="f-level" aria-label="Ce que vous voulez apprendre"><option value="">Matière : toutes</option>${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
@@ -63,7 +63,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
     const rows = only ? [{ t: onlyT, os: [onlyO] }] : list.map(t => ({ t, os: offersOf(t).filter(fits) })).filter(({ t, os }) => os.length && (!f.gender || t.gender === f.gender));
     $('#list', el).innerHTML = rows.length ? rows.map(({ t, os }) => `<article class="card tcard">
         <div class="head">${avatar(t.full_name, t.color, 60)}<div><h3 style="margin:0">${esc(t.full_name)}</h3>
-          <div class="small mut">${t.city ? esc(t.city) + ' · ' : ''}${t.years_experience || 0} ans d'expérience</div>
+          <div class="small mut">${[t.city ? esc(t.city) : '', t.years_experience ? `${t.years_experience} ans d'expérience` : ''].filter(Boolean).join(' · ')}</div>
           ${ratingLine(t.rating, t.id)}
           <div class="chips" style="margin-top:6px"><span class="chip ok">✓ Identité vérifiée</span>${t.ijaza ? '<span class="chip warn">Ijaza</span>' : ''}</div></div></div>
         ${targets.filter(x => x.teacher_id === t.id).map(x => `<button class="btn soft sm" type="button" data-review="${t.id}" data-child="${x.child_id}" style="align-self:flex-start">★ ${x.review ? 'Modifier mon avis' : 'Donner mon avis'}${targets.filter(y => y.teacher_id === t.id).length > 1 ? ' · ' + esc(x.child_name) : ''}</button>`).join('')}

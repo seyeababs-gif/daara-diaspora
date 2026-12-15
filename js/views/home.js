@@ -13,19 +13,11 @@ const ic = {
   wallet: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h2"/><path d="M3 9h18"/></svg>'
 };
 
-// Entre deux cours : ce que l'apprenant fait seul, guidé par le site.
-const BETWEEN = [
-  ['list', 'Le plan du jour', 'Chaque jour, deux ou trois choses simples à faire : une leçon, quelques versets, une révision.'],
-  ['book', 'Des leçons intégrées', 'Apprendre à lire (qaïda nourania) et les règles du tajwid pas à pas, en écoutant chaque lettre. Et les chapitres de l\'Akhdari avec leur explication.'],
-  ['clock', 'Des révisions au bon moment', 'Chaque sourate apprise revient juste avant d\'être oubliée : la muraja\'a est organisée pour vous.'],
-  ['game', 'L\'écoute animée', 'Le texte suit la voix du récitateur mot à mot, avec la traduction et la mélodie de la voix.']
-];
-
 // Confiance : ce qui protège l'élève et respecte l'enseignant.
 const TRUST = [
   ['shield', 'Enseignants vérifiés', 'Identité, références, test de récitation et de pédagogie. Les enseignants qui ont une ijaza sont signalés.'],
   ['video', 'Un cours en direct, simplement', 'L\'appel audio et le texte synchronisé sont sur la même page : rien à installer.'],
-  ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, seul ou en petit groupe, pour que personne ne reste sans apprendre.'],
+  ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, en tête-à-tête ou en direct, pour que personne ne reste sans apprendre.'],
   ['wallet', 'Juste pour les enseignants', 'Chaque enseignant fixe son prix et garde 90 % de ce qu\'il gagne, versé par Wave, Orange Money ou virement.']
 ];
 
@@ -35,7 +27,7 @@ const FAQ = [
   ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié depuis des siècles dans les daaras d\'Afrique de l\'Ouest : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
   ['Quelle langue parlent les enseignants ?', 'Chaque cours indique les langues parlées : français, wolof, arabe, anglais, pulaar… Vous choisissez un cours dans votre langue.'],
   ['Et le décalage horaire ?', 'Où que soit l\'enseignant, les horaires s\'affichent toujours à votre heure : aucun calcul à faire.'],
-  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Ils sont donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert à tous.'],
+  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Ils sont donnés par des enseignants bénévoles, en tête-à-tête ou en direct, ouverts à tous.'],
   ['Combien coûte un cours payant ?', 'Chaque enseignant fixe son prix à l\'heure ; il s\'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 10 % du prix ; le reste va à l\'enseignant.'],
   ['Faut-il un abonnement ?', 'Non. Apprendre seul est gratuit, les cours gratuits aussi. Vous ne payez que les cours particuliers que vous réservez, un par un, sans engagement.']
 ];
@@ -147,25 +139,9 @@ export default async function home(el, ctx) {
   </div></section>
 
   <section class="band sand"><div class="wrap">
-    <h2>Apprendre seul, guidé chaque jour</h2>
-    <p class="mut" style="max-width:40em">Le site prend le relais de l'enseignant : chaque apprenant sait quoi faire aujourd'hui, en quelques minutes.</p>
-    <div class="grid duo" style="margin-top:22px">${BETWEEN.map(card).join('')}</div>
-  </div></section>
-
-  <section class="band"><div class="wrap">
-    <h2>Comment ça marche</h2>
-    <div class="steps" style="margin-top:18px">
-      <div><b class="n">1</b><h3>Créez votre compte</h3><p class="mut">Et choisissez ce que vous voulez apprendre.</p></div>
-      <div><b class="n">2</b><h3>Choisissez un enseignant</h3><p class="mut">Gratuit ou payant, seul ou en groupe, dans votre langue. Les horaires s'affichent à votre heure.</p></div>
-      <div><b class="n">3</b><h3>Suivez le cours en direct</h3><p class="mut">Le texte souligné sur la page, la visio en un bouton.</p></div>
-      <div><b class="n">4</b><h3>Avancez chaque jour</h3><p class="mut">Le plan du jour, les leçons, les révisions et les progrès, au même endroit.</p></div>
-    </div>
-  </div></section>
-
-  <section class="band sand"><div class="wrap">
     <div class="row between"><h2 style="margin:0">Quelques enseignants</h2><a href="#/enseignants">Voir tous les enseignants →</a></div>
     <div class="grid g4" style="margin-top:18px">
-      ${teachers.map(t => `<div class="card"><div class="row"><span class="avatar" style="--c:${esc(t.color)};--s:48px">${esc(t.full_name.split(' ').slice(-2).map(w => w[0]).join(''))}</span><div><b>${esc(t.full_name)}</b><div class="small mut">${esc(t.city)} · ${t.years_experience} ans</div></div></div><div class="chips" style="margin-top:10px">${t.volunteer ? '<span class="chip ok">Cours gratuits</span>' : ''}${t.ijaza ? '<span class="chip ok">Ijaza</span>' : ''}${(t.subjects || []).includes('akhdari') ? '<span class="chip warn">Akhdari</span>' : ''}${(t.languages || []).slice(0, 2).map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div></div>`).join('')}
+      ${teachers.map(t => `<div class="card"><div class="row"><span class="avatar" style="--c:${esc(t.color)};--s:48px">${esc(t.full_name.split(' ').slice(-2).map(w => w[0]).join(''))}</span><div><b>${esc(t.full_name)}</b><div class="small mut">${[t.city ? esc(t.city) : '', t.years_experience ? `${t.years_experience} ans d'expérience` : ''].filter(Boolean).join(' · ')}</div></div></div><div class="chips" style="margin-top:10px">${t.volunteer ? '<span class="chip ok">Cours gratuits</span>' : ''}${t.ijaza ? '<span class="chip ok">Ijaza</span>' : ''}${(t.subjects || []).includes('akhdari') ? '<span class="chip warn">Akhdari</span>' : ''}${(t.languages || []).slice(0, 2).map(l => `<span class="chip line">${esc(l)}</span>`).join('')}</div></div>`).join('')}
     </div>
     ${ctx.api.mode === 'demo' ? '<p class="small mut" style="margin-top:8px">Profils d\'exemple pendant la conception.</p>' : teachers.length ? '' : '<p class="mut" style="margin-top:8px">Nos premiers enseignants arrivent très bientôt.</p>'}
   </div></section>
@@ -175,7 +151,7 @@ export default async function home(el, ctx) {
     <p class="mut">Alkabirou ne vous facture rien : leçons, écoute animée, mémorisation guidée et révisions sont gratuites. Chaque enseignant fixe lui-même ses cours.</p>
     <div class="grid g3" style="margin-top:18px">
       <div class="price"><b>Apprendre seul</b><span class="amt">0 €</span><span class="mut">Leçons, écoute animée, mémorisation guidée, récitation corrigée, révisions.</span><a class="btn ghost" href="#/parcours" style="margin-top:10px">Commencer</a></div>
-      <div class="price on"><b>Cours gratuits</b><span class="amt">0 €</span><span class="mut">Donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert.</span><a class="btn" href="#/enseignants" style="margin-top:10px">Voir les cours</a></div>
+      <div class="price on"><b>Cours gratuits</b><span class="amt">0 €</span><span class="mut">Donnés par des enseignants bénévoles, en tête-à-tête ou en direct.</span><a class="btn" href="#/enseignants" style="margin-top:10px">Voir les cours</a></div>
       <div class="price"><b>Cours particuliers</b><span class="amt price-txt">Prix de l'enseignant</span><span class="mut">En tête-à-tête, au prix à l'heure fixé par l'enseignant. Annulation gratuite jusqu'à 24 h avant.</span><a class="btn ghost" href="#/enseignants" style="margin-top:10px">Choisir</a></div>
     </div>
   </div></section>

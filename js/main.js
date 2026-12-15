@@ -57,7 +57,7 @@ const TABS = {
   student: [['eleve', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['ecoute', 'Écouter', 'listen'], ['parcours', 'Apprendre', 'book'], ['compte', 'Compte', 'user']],
   teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['ecoute', 'Écouter', 'listen'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
   admin: [['admin', 'Admin', 'shield'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
-  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['ecoute', 'Écouter', 'listen'], ['parcours', 'Apprendre', 'book'], ['connexion', 'Entrer', 'key']]
+  guest: [['', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['ecoute', 'Écouter', 'listen'], ['parcours', 'Apprendre', 'book'], ['connexion', 'Connexion', 'key']]
 };
 
 export const HOME = { parent: 'parent', student: 'eleve', teacher: 'enseignant', admin: 'admin' };
@@ -88,7 +88,7 @@ function renderChrome(active = '') {
     `<a href="#/" class="${active === '' ? 'on' : ''}">Accueil</a><a href="#/ecoute" class="${active === 'ecoute' ? 'on' : ''}">Écoute animée</a><a href="#/enseignants" class="${active === 'enseignants' ? 'on' : ''}">Nos enseignants</a>`;
   $('#user').innerHTML = me
     ? `<button class="lang-btn" id="lang-btn" type="button" data-noi18n aria-label="${LANG === 'en' ? 'Passer en français' : 'Switch to English'}" title="${LANG === 'en' ? 'Français' : 'English'}">${LANG === 'en' ? 'FR' : 'EN'}</button><a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${avatar(me.full_name, '#e0a526', 34)}<span class="name small">${esc(me.full_name.split(' ')[0])}</span><button class="btn ghost sm" id="logout">Déconnexion</button>`
-    : `<button class="lang-btn" id="lang-btn" type="button" data-noi18n aria-label="${LANG === 'en' ? 'Passer en français' : 'Switch to English'}" title="${LANG === 'en' ? 'Français' : 'English'}">${LANG === 'en' ? 'FR' : 'EN'}</button><a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${CONFIG.DESIGN_MODE ? '<a class="btn acc sm" href="#/connexion">Entrer</a>' : '<a class="btn ghost sm" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">S\'inscrire</a>'}`;
+    : `<button class="lang-btn" id="lang-btn" type="button" data-noi18n aria-label="${LANG === 'en' ? 'Passer en français' : 'Switch to English'}" title="${LANG === 'en' ? 'Français' : 'English'}">${LANG === 'en' ? 'FR' : 'EN'}</button><a class="help-btn" id="help-btn" href="#/aide" aria-label="Aide" title="Aide">?</a>${CONFIG.DESIGN_MODE ? '<a class="btn acc sm" href="#/connexion">Entrer</a>' : '<a class="btn ghost sm g-login" href="#/connexion" style="color:#fff;border-color:#ffffff40">Connexion</a><a class="btn acc sm" href="#/inscription">S\'inscrire</a>'}`;
   let tb = $('#tabbar'); if (!tb) { tb = document.createElement('nav'); tb.id = 'tabbar'; tb.className = 'tabbar'; tb.setAttribute('aria-label', 'Navigation'); document.body.appendChild(tb); }
   tb.innerHTML = TABS[me ? me.role : 'guest'].map(([p, l, i]) => `<a href="#/${p}" class="${active === p ? 'on' : ''} ${p === 'ecoute' ? 'tab-main' : ''}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[i]}</svg><span>${esc(l)}</span></a>`).join('');
   $('#help-btn')?.classList.toggle('on', active === 'aide');
@@ -109,6 +109,7 @@ function renderChrome(active = '') {
 // (retour ou avance) au lieu d'empiler des doublons dans l'historique.
 let lastHash = location.hash, guarding = false, ignoreNext = false, idx = history.state?.i ?? 0;
 async function route() {
+  document.querySelectorAll('.overlay').forEach(o => o.remove());   // une fenêtre ouverte ne suit pas sur la page suivante
   if (ignoreNext) { ignoreNext = false; if (location.hash === lastHash) return; }
   const st = history.state;
   if (ctx.leaveGuard && !guarding && location.hash !== lastHash) {

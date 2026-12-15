@@ -81,16 +81,16 @@ const TOURS = {
     ['Le jour du cours', 'Touchez « Rejoindre » : la vidéo et le Coran s\'ouvrent sur la même page. Vous pouvez rester à côté. Après le cours, l\'enseignant vous écrit un compte-rendu.']
   ],
   student: [
-    ['Bienvenue sur Alkabirou', 'Vous apprenez à votre rythme, avec un enseignant vérifié en visio et des leçons à faire seul entre les cours.'],
-    ['Chaque jour, 3 choses simples', 'Sur l\'accueil, la liste « Aujourd\'hui » indique la leçon du jour, les révisions et votre prochain cours. Touchez une ligne pour commencer.'],
-    ['Votre parcours', 'Dans « Mon parcours », la plateforme vous guide pas à pas selon votre objectif : apprendre à lire, le tajwid ou la mémorisation. Vous pouvez en changer à tout moment.'],
-    ['Le jour du cours', 'Touchez « Rejoindre » : la vidéo et le Coran s\'ouvrent sur la même page, et votre enseignant vous montre le verset à réciter.']
+    ['Bienvenue sur Alkabirou', 'Vous apprenez le Coran à votre rythme : seul avec les leçons, et avec un enseignant vérifié quand vous le souhaitez.'],
+    ['Seul, à mon rythme', 'Sur l\'accueil, « ▶ Continuer » ouvre toujours la prochaine étape. Une dizaine de minutes par jour suffit.'],
+    ['Votre parcours', '« Mon parcours » → « Changer » : apprendre à lire, le tajwid, la mémorisation ou Al-Akhdari. Vous pouvez en changer à tout moment.'],
+    ['Le jour du cours', 'Touchez « Entrer en classe » : l\'appel et le Coran s\'ouvrent sur la même page, et votre enseignant vous montre le verset à réciter.']
   ],
   teacher: [
-    ['Bienvenue, et merci d\'enseigner', 'Vous donnez des cours en visio, où que vous soyez, à des élèves du monde entier. Vos horaires sont affichés à l\'heure de Dakar (GMT).'],
-    ['Vos cours', 'Dans « Mon espace », créez vos cours : gratuit ou payant (votre prix à l\'heure), langues, durée, tête-à-tête ou groupe, et vos horaires. Les élèves réservent ensuite eux-mêmes.'],
-    ['Pendant le cours', 'Touchez un verset pour le souligner en bleu chez l\'élève. Double-touchez pour passer au mot, puis à la lettre, puis revenir au verset. Le verset de l\'élève apparaît en doré. Notez : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],
-    ['Vos paiements', 'Pour un cours payant, vous recevez 90 % du prix (la plateforme garde 10 %). Demandez votre versement par Wave ou Orange Money depuis « Mes séances ».']
+    ['Bienvenue, et merci d\'enseigner', 'Vous donnez vos cours dans Alkabirou, où que vous soyez, à des élèves du monde entier. Vos horaires sont à l\'heure de Dakar (GMT).'],
+    ['Vos cours', '« Mes cours » → « + Créer un cours » : gratuit ou payant (votre prix à l\'heure), langues, durée, tête-à-tête ou en direct, horaires. Les élèves réservent ensuite eux-mêmes.'],
+    ['Pendant le cours', 'Touchez un verset pour le souligner en bleu chez l\'élève ; double-touchez pour passer au mot puis à la lettre. Notez : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],
+    ['Vos paiements', 'Pour un cours payant, vous recevez 90 % du prix (la plateforme garde 10 %). Demandez votre versement par Wave ou Orange Money depuis « Séances ».']
   ]
 };
 

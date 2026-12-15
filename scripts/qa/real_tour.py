@@ -44,7 +44,15 @@ try:
             c.close()
         br.close()
 finally:
-    for u in users.values():
+    # Les réservations bloquent la suppression d'un compte : on les efface d'abord, puis on vérifie qu'il ne reste rien.
+    ids = ','.join(u['id'] for u in users.values())
+    if ids:
+        for q in (f'/rest/v1/bookings?or=(parent_id.in.({ids}),teacher_id.in.({ids}))', f'/rest/v1/reviews?or=(parent_id.in.({ids}),teacher_id.in.({ids}))'):
+            try: req('DELETE', q)
+            except Exception as e: print('nettoyage', q, e)
+    for k, u in users.items():
         try: req('DELETE', f"/auth/v1/admin/users/{u['id']}")
-        except Exception as e: print('nettoyage', e)
+        except Exception as e: print('NETTOYAGE IMPOSSIBLE', k, e)
+    left = req('GET', '/rest/v1/profiles?select=id&id=in.(' + ids + ')') if ids else []
+    print('comptes de test restants :', len(left or []))
 print(json.dumps(out, ensure_ascii=False, indent=1))

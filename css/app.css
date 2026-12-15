@@ -1148,3 +1148,19 @@ a.small, .home-more a { display: inline-block; padding: 8px 0 }
 [data-theme=dark] .quick-t svg { color: color-mix(in srgb, var(--g) 40%, #fff) }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .quick-t svg { color: color-mix(in srgb, var(--g) 40%, #fff) } }
 .home-more + .home-more { margin-top: 0; border-top: 0 }
+
+/* Nouvel enseignant : étapes pour commencer */
+.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px }
+.setup-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center }
+.setup-steps li p { margin: 2px 0 0 }
+.ss-n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--gl); color: var(--g) }
+.setup-steps li.done .ss-n { background: var(--g); color: #fff }
+.setup-steps li.done b { color: var(--mut); text-decoration: line-through; text-decoration-thickness: 1px }
+@media (max-width: 520px) { .setup-steps li { grid-template-columns: 32px minmax(0, 1fr) } .setup-steps li .btn { grid-column: 2 } }
+/* Connexion / inscription */
+.auth-head { text-align: center; margin: 4px 0 14px }
+.auth-head img { display: block; margin: 0 auto 6px; width: 56px; height: 56px; object-fit: contain }
+.auth-head h2 { margin: 0 }
+.auth-head p { margin: 4px 0 0 }
+/* Téléphone, visiteur : la barre du bas a déjà « Connexion » ; l'en-tête tient sur une ligne. */
+@media (max-width: 480px) { .g-login { display: none !important } }

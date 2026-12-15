@@ -34,8 +34,11 @@ export default async function auth(el, ctx, params, name) {
     return;
   }
 
+  const why = sessionStorage.getItem('daara.after');
   const draw = () => {
     el.innerHTML = `<div class="auth" style="margin-top:12px">
+      <div class="auth-head"><img src="assets/alkabirou-mark.png" alt="" width="56" height="56"><h2>${mode === 'up' ? 'Rejoindre Alkabirou' : 'Bon retour'}</h2>
+        <p class="mut small">${mode === 'up' ? 'Gratuit, en une minute.' : why ? 'Connectez-vous pour continuer : vos leçons et vos progrès sont gardés dans votre compte.' : 'Retrouvez vos cours et vos progrès.'}</p></div>
       ${demo ? `<div class="card" style="margin-bottom:16px">
         <h3>Essayer sans compte</h3><p class="mut small">Découvrez chaque espace avec des données d'exemple.</p>
         <div class="demo-roles">
@@ -59,7 +62,7 @@ export default async function auth(el, ctx, params, name) {
             <select id="tz">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === (role === 'teacher' ? 'Africa/Dakar' : guessTz()) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
           <label class="f" for="em">E-mail</label><input id="em" type="email" autocomplete="email" required ${demo && mode === 'in' ? 'placeholder="parent@demo.sn"' : ''}>
           <label class="f" for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="8" required>
-          ${mode === 'up' && role === 'teacher' ? '<p class="notice" style="margin-top:12px">Votre profil sera visible des familles après un entretien et la vérification de votre identité par notre équipe.</p>' : ''}
+          ${mode === 'up' && role === 'teacher' ? '<p class="notice" style="margin-top:12px">Votre profil sera visible des élèves après un court entretien et la vérification de votre identité par notre équipe.</p>' : ''}
           <p class="small" id="err" style="color:var(--red);min-height:20px;margin:10px 0 0"></p>
           <button class="btn block" type="submit">${mode === 'in' ? 'Se connecter' : 'Créer mon compte'}</button>
         </form>

@@ -1,0 +1,15 @@
+name: Vérification de la syntaxe
+on: [push]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      # Chaque fichier est lu comme un module (comme dans le navigateur) : une apostrophe mal placée bloque le site entier.
+      - run: |
+          bad=0
+          for f in $(git ls-files 'js/*.js' 'js/**/*.js'); do node --input-type=module --check < "$f" || { echo "::error file=$f::erreur de syntaxe"; bad=1; }; done
+          node --check sw.js || bad=1
+          exit $bad

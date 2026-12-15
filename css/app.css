@@ -1133,3 +1133,18 @@ a.small, .home-more a { display: inline-block; padding: 8px 0 }
 .k-dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block }
 .k-dot.k-free { background: var(--k-free) } .k-dot.k-paid { background: var(--k-paid) }
 .k-dot.k-live { background: var(--k-live); border-radius: 50% } .k-dot.k-solo { background: var(--k-solo); border-radius: 50% }
+
+/* ===== Accueil élève ===== */
+@media (max-width: 640px) {
+  .home-head { flex-direction: column; align-items: flex-start; gap: 6px }
+  .home-head .path-chip { padding: 4px 10px; border-radius: 999px; grid-template-columns: auto auto auto; column-gap: 8px }
+  .home-head .path-chip .small { grid-column: auto }
+  .home-head .path-chip b { font-size: 14px }
+}
+.next-row .nc-when { flex: none }
+.step-next { display: grid; gap: 1px; margin: 14px 0 8px }
+.step-next b { font-size: 16px; line-height: 1.3 }
+.quick-t svg { width: 26px; height: 26px; color: var(--g) }
+[data-theme=dark] .quick-t svg { color: color-mix(in srgb, var(--g) 40%, #fff) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .quick-t svg { color: color-mix(in srgb, var(--g) 40%, #fff) } }
+.home-more + .home-more { margin-top: 0; border-top: 0 }

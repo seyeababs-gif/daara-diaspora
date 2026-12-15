@@ -25,12 +25,15 @@ try:
         br = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
         for who, routes in PAGES.items():
             c = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone']); pg = c.new_page()
-            errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+            errs = []; pg.on('requestfailed', lambda r: errs.append('ÉCHEC RÉSEAU ' + r.url[:120] + ' ' + str(r.failure))); pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
             if who != 'guest':
-                pg.goto(B + '#/connexion'); pg.wait_for_selector('#em'); pg.fill('#em', users[who]['email']); pg.fill('#pw', PW); pg.click('#f [type=submit]')
+                pg.goto(B + '#/connexion'); pg.wait_for_selector('#em', timeout=60000); pg.fill('#em', users[who]['email']); pg.fill('#pw', PW); pg.click('#f [type=submit]')
                 pg.wait_for_function("!location.hash.includes('connexion')", timeout=20000); pg.wait_for_timeout(1500)
             for r in routes:
-                errs.clear(); pg.goto(B + '#/' + r); pg.wait_for_timeout(2200)
+                errs.clear(); t0 = __import__('time').time(); pg.goto(B + '#/' + r)
+                try: pg.wait_for_function("!document.querySelector('#app > .spinner')", timeout=25000)
+                except Exception: errs.append('TOUJOURS EN CHARGEMENT après 25 s')
+                pg.wait_for_timeout(1200); errs.append(f'chargé en {__import__("time").time() - t0:.1f} s')
                 key = f"{who}-{r.replace('/', '_') or 'accueil'}"
                 pg.screenshot(path=f'tour-{key}.png', full_page=True)
                 out[key] = {**pg.evaluate(CHECK), 'errs': list(errs)}

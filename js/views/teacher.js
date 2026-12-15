@@ -18,7 +18,7 @@ export default async function teacher(el, ctx) {
   const upcoming = mine.filter(b => b.status === 'booked' && b.starts_at + b.duration_min * 6e4 > now);
   const done = mine.filter(b => b.status === 'done');
   const lastPayout = payouts.filter(p => p.status !== 'rejected').map(p => p.created_at).sort((a, b) => b - a)[0] || 0;
-  // Revenus : 95 % du prix de chaque cours payant donné (la plateforme garde 5 %), versés en FCFA.
+  // Revenus : 90 % du prix de chaque cours payant donné (la plateforme garde 10 %), versés en FCFA.
   const unpaid = done.filter(b => b.starts_at > lastPayout && !b.is_free && b.payment_status === 'paid');
   const owedEur = unpaid.reduce((a, b) => a + (b.net_eur || 0), 0), owed = toFcfa(owedEur);
   const offered = new Set(done.filter(b => b.is_free).map(b => b.room)).size;

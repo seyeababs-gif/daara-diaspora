@@ -1,10 +1,10 @@
 // Cours proposés par les enseignants : chaque enseignant crée ses cours (gratuits ou payants),
 // avec leur matière, leur niveau, leurs langues, leur durée, leur format et leurs horaires de la semaine.
-// La plateforme est gratuite pour apprendre ; sur un cours payant, elle garde une commission de 5 %.
+// La plateforme est gratuite pour apprendre ; sur un cours payant, elle garde une commission de 10 %.
 import { LOCALE } from './i18n.js';
 import { CONFIG } from '../config.js';
 
-export const COMMISSION = 0.05;
+export const COMMISSION = 0.10;
 // Cours public « en direct » : le professeur choisit la taille de la salle (jusqu'à 300 personnes) ;
 // le professeur et 5 élèves au plus parlent, les autres écoutent (serveur de diffusion).
 export const MAX_GROUP = 300;

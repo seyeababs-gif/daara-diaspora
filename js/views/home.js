@@ -26,7 +26,7 @@ const TRUST = [
   ['shield', 'Enseignants vérifiés', 'Identité, références, test de récitation et de pédagogie. Les enseignants qui ont une ijaza sont signalés.'],
   ['video', 'Un cours en direct, simplement', 'L\'appel audio et le texte synchronisé sont sur la même page : rien à installer.'],
   ['heart', 'Des cours gratuits', 'Des enseignants bénévoles donnent des cours à 0 €, seul ou en petit groupe, pour que personne ne reste sans apprendre.'],
-  ['wallet', 'Juste pour les enseignants', 'Chaque enseignant fixe son prix et garde 95 % de ce qu\'il gagne, versé par Wave, Orange Money ou virement.']
+  ['wallet', 'Juste pour les enseignants', 'Chaque enseignant fixe son prix et garde 90 % de ce qu\'il gagne, versé par Wave, Orange Money ou virement.']
 ];
 
 const FAQ = [
@@ -36,7 +36,7 @@ const FAQ = [
   ['Quelle langue parlent les enseignants ?', 'Chaque cours indique les langues parlées : français, wolof, arabe, anglais, pulaar… Vous choisissez un cours dans votre langue.'],
   ['Et le décalage horaire ?', 'Où que soit l\'enseignant, les horaires s\'affichent toujours à votre heure : aucun calcul à faire.'],
   ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Ils sont donnés par des enseignants bénévoles, en tête-à-tête ou en petit groupe ouvert à tous.'],
-  ['Combien coûte un cours payant ?', 'Chaque enseignant fixe son prix à l\'heure ; il s\'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 5 % du prix ; le reste va à l\'enseignant.'],
+  ['Combien coûte un cours payant ?', 'Chaque enseignant fixe son prix à l\'heure ; il s\'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 10 % du prix ; le reste va à l\'enseignant.'],
   ['Faut-il un abonnement ?', 'Non. Apprendre seul est gratuit, les cours gratuits aussi. Vous ne payez que les cours particuliers que vous réservez, un par un, sans engagement.']
 ];
 

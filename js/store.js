@@ -183,7 +183,7 @@ function addVolunteer() {
   persist();
 }
 // Cours proposés par les enseignants d'exemple (ajoutés aussi aux démonstrations déjà ouvertes).
-// Gratuits ou payants, en tête-à-tête ou en groupe ; une séance payante rapporte 95 % à l'enseignant.
+// Gratuits ou payants, en tête-à-tête ou en groupe ; une séance payante rapporte 90 % à l'enseignant.
 // Avis d'exemple, laissés par des élèves fictifs qui ont suivi des cours.
 function addReviews() {
   if (D.reviews) return;

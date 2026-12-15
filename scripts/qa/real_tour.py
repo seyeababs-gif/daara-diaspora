@@ -1,0 +1,43 @@
+# Tour de l'application réelle avec des comptes neufs : captures de chaque page (téléphone),
+# erreurs de page, débordements. Comptes supprimés à la fin.
+import os, json, random, urllib.request
+from playwright.sync_api import sync_playwright
+URL = os.environ['SUPABASE_URL']; SR = os.environ['SUPABASE_SERVICE_ROLE_KEY']; B = 'http://localhost:8765/'
+H = {'apikey': SR, 'Authorization': 'Bearer ' + SR, 'Content-Type': 'application/json'}
+def req(m, p, b=None):
+    r = urllib.request.Request(URL + p, method=m, data=json.dumps(b).encode() if b is not None else None, headers=H)
+    with urllib.request.urlopen(r, timeout=30) as x: t = x.read().decode(); return json.loads(t) if t else None
+tag = str(random.randint(10**5, 10**6)); PW = 'Tour-' + tag + '-aB9!'; users = {}
+PAGES = {
+  'guest': ['', 'enseignants', 'ecoute', 'parcours', 'connexion', 'inscription', 'inscription/enseignant', 'aide'],
+  'S': ['eleve', 'enseignants', 'ecoute', 'parcours', 'entrainement', 'reciter', 'progression', 'compte', 'aide'],
+  'T': ['enseignant', 'progression', 'profil-enseignant', 'compte', 'aide'],
+  'A': ['admin', 'enseignants', 'compte'],
+}
+CHECK = "(()=>({over: document.documentElement.scrollWidth > innerWidth + 1, h: document.documentElement.scrollHeight}))()"
+out = {}
+try:
+    for k, role, name in [('S', 'student', 'Mariama Diallo'), ('T', 'teacher', 'Oustaz Moussa Ndiaye'), ('A', 'student', 'Équipe Test')]:
+        u = req('POST', '/auth/v1/admin/users', {'email': f'tour-{k.lower()}-{tag}@alkabirou.test', 'password': PW, 'email_confirm': True, 'user_metadata': {'full_name': name, 'role': role, 'timezone': 'Europe/Paris', 'goal': 'lecture'}})
+        users[k] = {'id': u['id'], 'email': f'tour-{k.lower()}-{tag}@alkabirou.test'}
+    req('PATCH', f"/rest/v1/profiles?id=eq.{users['A']['id']}", {'role': 'admin'})
+    with sync_playwright() as p:
+        br = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
+        for who, routes in PAGES.items():
+            c = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone']); pg = c.new_page()
+            errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+            if who != 'guest':
+                pg.goto(B + '#/connexion'); pg.wait_for_selector('#em'); pg.fill('#em', users[who]['email']); pg.fill('#pw', PW); pg.click('#f [type=submit]')
+                pg.wait_for_function("!location.hash.includes('connexion')", timeout=20000); pg.wait_for_timeout(1500)
+            for r in routes:
+                errs.clear(); pg.goto(B + '#/' + r); pg.wait_for_timeout(2200)
+                key = f"{who}-{r.replace('/', '_') or 'accueil'}"
+                pg.screenshot(path=f'tour-{key}.png', full_page=True)
+                out[key] = {**pg.evaluate(CHECK), 'errs': list(errs)}
+            c.close()
+        br.close()
+finally:
+    for u in users.values():
+        try: req('DELETE', f"/auth/v1/admin/users/{u['id']}")
+        except Exception as e: print('nettoyage', e)
+print(json.dumps(out, ensure_ascii=False, indent=1))

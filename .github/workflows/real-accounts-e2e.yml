@@ -1,5 +1,8 @@
 name: Vrais comptes (de bout en bout)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script: { default: 'real_accounts_e2e.py' }
 permissions: { contents: write }
 jobs:
   e2e:
@@ -21,7 +24,7 @@ jobs:
         env:
           SUPABASE_URL: https://kpsltmttwaljrzsdjsoq.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python scripts/qa/real_accounts_e2e.py
+        run: python scripts/qa/${{ inputs.script || 'real_accounts_e2e.py' }}
       - name: Captures sur la branche qa-captures
         if: always()
         run: |

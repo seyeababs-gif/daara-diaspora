@@ -86,7 +86,8 @@ try:
         S.goto(B + '#/eleve'); a = until(lambda: 'Oustaz Test' in S.locator('main, #app').first.inner_text(), 20)
         check('l\'élève voit son cours sur son accueil', a)
         T.goto(B + '#/enseignant'); b = until(lambda: 'Awa' in T.locator('main, #app').first.inner_text(), 20)
-        check('le professeur voit la réservation sur son appareil', b)
+        check('le professeur voit la réservation sur son appareil', b, T.locator('main, #app').first.inner_text()[:500].replace('\n', ' | '))
+        if not b: print('réservations vues par le prof :', T.evaluate("async () => { const { api } = await import('/js/store.js'); const r = await api.bookings(); return JSON.stringify(r.map(b => ({ n: b.child_name, s: b.status, at: b.starts_at, t: b.teacher_id }))) }"))
         # 6. Les deux entrent en classe : l'appel se connecte
         if bk:
             for pg in (T, S): pg.goto(B + '#/classe/' + bk[0]['id'])

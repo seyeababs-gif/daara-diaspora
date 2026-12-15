@@ -27,7 +27,11 @@ try:
             c = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone']); pg = c.new_page()
             errs = []; pg.on('requestfailed', lambda r: errs.append('ÉCHEC RÉSEAU ' + r.url[:120] + ' ' + str(r.failure))); pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
             if who != 'guest':
-                pg.goto(B + '#/connexion'); pg.wait_for_selector('#em', timeout=60000); pg.fill('#em', users[who]['email']); pg.fill('#pw', PW); pg.click('#f [type=submit]')
+                pg.goto(B + '#/connexion')
+                try: pg.wait_for_selector('#em', timeout=40000)
+                except Exception:
+                    pg.screenshot(path=f'tour-{who}-bloque.png'); print(who, 'BLOQUÉ sur la connexion', pg.url, errs, pg.evaluate("document.querySelector('#app').innerHTML.slice(0,300)"), flush=True); continue
+                pg.fill('#em', users[who]['email']); pg.fill('#pw', PW); pg.click('#f [type=submit]')
                 pg.wait_for_function("!location.hash.includes('connexion')", timeout=20000); pg.wait_for_timeout(1500)
             for r in routes:
                 errs.clear(); t0 = __import__('time').time(); pg.goto(B + '#/' + r)
@@ -36,7 +40,7 @@ try:
                 pg.wait_for_timeout(1200); errs.append(f'chargé en {__import__("time").time() - t0:.1f} s')
                 key = f"{who}-{r.replace('/', '_') or 'accueil'}"
                 pg.screenshot(path=f'tour-{key}.png', full_page=True)
-                out[key] = {**pg.evaluate(CHECK), 'errs': list(errs)}
+                out[key] = {**pg.evaluate(CHECK), 'errs': list(errs)}; print(key, json.dumps(out[key], ensure_ascii=False)[:400], flush=True)
             c.close()
         br.close()
 finally:

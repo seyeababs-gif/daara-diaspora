@@ -2258,6 +2258,7 @@ export default {"Alkabirou : apprendre, réciter et mémoriser le Coran, seul av
 " · en direct":" · live",
 "Paiement en ligne bientôt disponible :":"Online payment coming soon:",
 " votre place est réservée dès maintenant, et l'équipe vous indique comment régler avant le cours.":" your place is booked now, and the team will tell you how to pay before the class.",
+"S'inscrire":"Sign up",
 "Langue · Language":"Language",
 "aḥadoun":"aḥadun",
 "djâ'a":"jā'a",

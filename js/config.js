@@ -7,7 +7,7 @@ export const CONFIG = {
   // Phase de conception : pas d'authentification. Chacun choisit son espace (parent, élève, enseignant, admin)
   // sans mot de passe, avec des données d'exemple gardées dans son navigateur.
   // Passez à false pour activer les vrais comptes Supabase (déjà installés et testés).
-  DESIGN_MODE: true,
+  DESIGN_MODE: false,
   // Espace enfants / parents : masqué pour l'instant (l'application se concentre sur l'élève qui apprend et écoute).
   KIDS: false,
 

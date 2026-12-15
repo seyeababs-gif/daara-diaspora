@@ -65,7 +65,7 @@ export default async function auth(el, ctx, params, name) {
         </form>
         ${!demo && mode === 'in' ? '<p class="small" style="text-align:center;margin:12px 0 0"><button type="button" class="btn ghost sm" id="forgot">Mot de passe oublié ?</button></p>' : ''}
       </div>
-      ${demo ? '' : '<p class="small mut" style="text-align:center;margin-top:16px">Juste pour découvrir ? <button type="button" class="btn ghost sm" id="try-demo">Essayer la démonstration</button></p>'}
+
       </div>`;
   };
   draw();

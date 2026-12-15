@@ -107,12 +107,12 @@ export default async function teachers(el, ctx, params = [], name = '') {
         ${o.free ? '' : `<div class="bill"><div class="row between"><span>Prix de la séance (${eur(o.price_hour)} / h × ${o.duration_min} min)</span><b>${eur(pr.price)}</b></div>
           <div class="small mut">Vous payez ${eur(pr.price)} ; l'enseignant reçoit ${eur(pr.net)} et ${Math.round(COMMISSION * 100)} % (${eur(pr.fee)}) font vivre la plateforme.</div>
           <div class="small mut">Annulation gratuite et remboursée jusqu'à ${CANCEL_HOURS} h avant le cours.</div>
-          ${api.mode === 'demo' ? '<div class="small mut"><b>Démonstration :</b> aucun paiement réel n\'est demandé.</div>' : ''}</div>`}
+          ${api.mode === 'demo' ? '<div class="small mut"><b>Démonstration :</b> aucun paiement réel n\'est demandé.</div>' : '<div class="small mut"><b>Paiement en ligne bientôt disponible :</b> votre place est réservée dès maintenant, et l\'équipe vous indique comment régler avant le cours.</div>'}</div>`}
         ${o.gender !== 'mixte' ? `<label class="row small" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="bk-g"> <span>Ce cours est réservé aux ${o.gender === 'femmes' ? 'femmes et aux filles' : 'hommes et aux garçons'} : je confirme en faire partie.</span></label>` : ''}
         <label class="f ${adult ? 'hidden' : ''}" for="bk-c">Pour</label><select id="bk-c" class="${adult ? 'hidden' : ''}">${kids.map(k => `<option value="${k.id}" ${k.id === ctx.state.childId ? 'selected' : ''}>${esc(k.first_name)}</option>`).join('')}</select>
         ${!group && o.subject === 'coran' ? `<label class="f" for="bk-s">Sourate à travailler (facultatif)</label><select id="bk-s"><option value="">Laisser l'enseignant choisir</option>${KIDS_PATH.map(n => SURAHS[n - 1]).map(x => `<option value="${x.num}">${x.num}. ${esc(x.name)}</option>`).join('')}</select>` : ''}`,
       actions: [{ label: 'Annuler', value: null, ghost: true }, {
-        label: o.free ? 'Confirmer la réservation' : `Payer ${eur(pr.price)} et réserver`,
+        label: o.free || api.mode !== 'demo' ? 'Confirmer la réservation' : `Payer ${eur(pr.price)} et réserver`,
         validate: ov => { const g = ov.querySelector('#bk-g'); if (g && !g.checked) { toast('Cochez la case pour confirmer.', 'bad'); return false; } return true; },
         value: ov => ({ child_id: ov.querySelector('#bk-c').value, focus_surah: +ov.querySelector('#bk-s')?.value || null })
       }]

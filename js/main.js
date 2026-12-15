@@ -176,6 +176,18 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-term
   }
   catch (e) { console.error(e); toast('Connexion au serveur impossible, réessayez.', 'bad'); }
   addEventListener('hashchange', route);
+  // Tableaux de bord toujours à jour : une réservation faite sur un autre appareil apparaît quand on revient
+  // sur l'application, et toutes les 2 minutes si l'écran reste ouvert (sauf pendant une saisie ou une fenêtre ouverte).
+  if (!CONFIG.DESIGN_MODE) {
+    const LIVE = /^#\/(eleve|enseignant|admin|parent)?$/;
+    let hiddenAt = 0;
+    const calm = () => !document.querySelector('.overlay') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 30000 && LIVE.test(location.hash) && calm()) route();
+    });
+    setInterval(() => { if (!document.hidden && LIVE.test(location.hash) && calm()) route(); }, 120000);
+  }
   route();
   // Mise à jour automatique : dès qu'une nouvelle version du site est publiée, chaque appareil
   // l'installe et recharge la page une fois, pour ne jamais rester sur une ancienne version.

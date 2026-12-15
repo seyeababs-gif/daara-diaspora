@@ -5,7 +5,7 @@ import { fDay, fTime, fLong, DAKAR, TIMEZONES } from '../lib/time.js';
 import { SURAHS, KIDS_PATH } from '../data/surahs.js';
 import { addChildDialog } from './parent.js';
 import { ratingLine, reviewsDialog, reviewDialog } from '../lib/reviews.js';
-import { LEVELS, AUDIENCES, GENDERS, CANCEL_HOURS, COMMISSION, nextSessions, isGroup, seats, sessionPrice, split, eur, offerTitle, badges, shareOffer } from '../lib/offers.js';
+import { LEVELS, AUDIENCES, GENDERS, CANCEL_HOURS, COMMISSION, nextSessions, isGroup, seats, sessionPrice, split, eur, offerTitle, badges, shareOffer, kindClass, legendHTML } from '../lib/offers.js';
 
 export const SPEC = { qaida: 'Qaïda (débutants)', lecture: 'Lecture', tajwid: 'Tajwid', hifz: 'Mémorisation (hifz)' };
 
@@ -28,7 +28,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
   el.innerHTML = only ? `<div class="page-head"><div><a class="small" href="#/enseignants">← Voir tous les cours</a><h2 style="margin-top:6px">${onlyO ? esc(offerTitle(onlyO)) : 'Cours introuvable'}</h2>
       <p class="mut">${onlyO ? (onlyO.active ? 'Touchez une date pour réserver. Les horaires sont à votre heure.' : 'Ce cours est en pause pour le moment.') : 'Ce lien ne correspond plus à un cours proposé. Il a peut-être été supprimé.'}</p></div>
       ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
-    <div class="grid g2" id="list"></div>` : `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en petit groupe. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
+    ${legendHTML()}<div class="grid g2" id="list"></div>` : `<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en petit groupe. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
     ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
     <div class="filters">
       <select id="f-level" aria-label="Ce que vous voulez apprendre"><option value="">Matière : toutes</option>${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
@@ -38,6 +38,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
       <select id="f-gender" aria-label="Enseignant"><option value="">Genre : tous</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>
       <select id="f-aud" aria-label="Public" ${KIDS ? '' : 'hidden'}><option value="">Enfants et adultes</option><option value="enfants" ${f.aud === 'enfants' ? 'selected' : ''}>Cours pour enfants</option><option value="adultes" ${f.aud === 'adultes' ? 'selected' : ''}>Cours pour adultes</option></select>
     </div>
+    ${legendHTML()}
     <div class="grid g2" id="list"></div>
     ${api.mode === 'demo' ? '<p class="small mut" style="margin-top:10px">Profils d\'exemple en mode démonstration.</p>' : ''}`;
   if (only && !onlyO) return;
@@ -46,7 +47,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
     && (!f.lang || o.languages.includes(f.lang)) && (!f.aud || o.audience === 'tous' || o.audience === f.aud);
   const offerHTML = (t, o) => {
     const ses = nextSessions(o, 14).slice(0, 10), cap = seats(o);
-    return `<div class="offer">
+    return `<div class="offer ${kindClass(o)}">
       <div class="row between" style="align-items:flex-start;gap:8px"><b class="of-t">${esc(offerTitle(o))}</b><span class="row" style="gap:8px;flex-wrap:nowrap">${o.free ? '' : `<span class="of-p">${eur(sessionPrice(o))}<small>la séance</small></span>`}<button class="share-btn" type="button" data-share="${o.id}" data-tn="${esc(t.full_name)}" aria-label="Partager le lien du cours" title="Partager le lien du cours">🔗</button></span></div>
       <div class="chips">${badges(o)}</div>
       <div class="small mut">🗣 ${o.languages.map(l => esc(tt(l))).join(', ')} · ${esc(AUDIENCES[o.audience])}${o.gender !== 'mixte' ? ' · ' + esc(GENDERS[o.gender]) : ''}</div>

@@ -3,7 +3,7 @@ import { t as tt } from '../lib/i18n.js';
 import { $, $$, esc, toast, modal, confirmBox, empty } from '../lib/dom.js';
 import { SPEC } from './teachers.js';
 import { LEVELS, AUDIENCES, GENDERS, LANGS, DURATIONS, COMMISSION, MAX_GROUP, GROUP_SIZES, PRICE_MIN, PRICE_MAX, CANCEL_HOURS,
-  normalize, problems, overlaps, sessionPrice, split, eur, fcfa, toFcfa, isGroup, seats, offerTitle, badges, shareOffer } from '../lib/offers.js';
+  normalize, problems, overlaps, sessionPrice, split, eur, fcfa, toFcfa, isGroup, seats, offerTitle, badges, shareOffer, kindClass, legendHTML } from '../lib/offers.js';
 
 const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
 const COLORS = ['#0e4d3c', '#c8553d', '#6b4fa0', '#2c6e91', '#8a5a2b', '#b07a00'];
@@ -18,7 +18,7 @@ export default async function teacherProfile(el, ctx) {
   const now = Date.now();
   const upcomingOf = id => bookings.filter(b => b.offer_id === id && b.status === 'booked' && b.starts_at > now).length;
 
-  const offerCard = o => `<div class="offer ${o.active ? '' : 'paused'}">
+  const offerCard = o => `<div class="offer ${kindClass(o)} ${o.active ? '' : 'paused'}">
       <div class="row between" style="align-items:flex-start;gap:8px"><b class="of-t">${esc(offerTitle(o))}</b>${o.active ? '' : '<span class="chip warn">En pause</span>'}</div>
       <div class="chips">${badges(o)}</div>
       <div class="small mut">🗣 ${o.languages.map(l => esc(tt(l))).join(', ')} · ${esc(AUDIENCES[o.audience])}${o.gender !== 'mixte' ? ' · ' + esc(GENDERS[o.gender]) : ''}</div>
@@ -40,7 +40,7 @@ export default async function teacherProfile(el, ctx) {
   <div class="grid g2">
     <div class="stack">
       <div class="card">
-        <div class="row between"><h3 style="margin:0">Mes cours</h3><button class="btn sm" type="button" id="new">+ Créer un cours</button></div>
+        <div class="row between"><h3 style="margin:0">Mes cours</h3><button class="btn sm" type="button" id="new">+ Créer un cours</button></div>${legendHTML()}
         <div class="small mut">Gratuit ou payant, langues, durée, format et horaires : vous décidez. <details class="inline-more"><summary>Comment ça marche ?</summary>Un cours payant se donne toujours en tête-à-tête, à votre prix à l'heure. La plateforme garde ${Math.round(COMMISSION * 100)} % du prix des cours payants ; les cours gratuits ne coûtent rien à personne.</details></div>
         <div class="stack" id="offers" style="gap:10px"></div>
       </div>

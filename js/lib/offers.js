@@ -77,14 +77,20 @@ export function groupRoom(offerId, at) {
 }
 /** Titre lisible d'un cours. */
 export const offerTitle = o => o.title?.trim() || LEVELS[o.level] || SUBJECTS[o.subject] || 'Cours';
-/** Petites étiquettes d'un cours (format, prix). */
+/** Code couleur d'un cours, le même partout :
+ *  prix   → vert = gratuit, doré = payant ;
+ *  format → rouge = en direct, public ; bleu = privé, en tête-à-tête. */
+export const kindClass = o => `${o.free ? 'k-free' : 'k-paid'} ${isGroup(o) ? 'k-live' : 'k-solo'}`;
+/** Petites étiquettes d'un cours (prix, format, durée). */
 export function badges(o) {
   const b = [];
-  b.push(o.free ? '<span class="chip ok">Gratuit</span>' : `<span class="chip warn">${eur(o.price_hour)} / h</span>`);
-  b.push(isGroup(o) ? `<span class="chip line">🔴 En direct · ${seats(o)} places</span>` : '<span class="chip line">👤 Tête-à-tête</span>');
+  b.push(o.free ? '<span class="chip k-free">Gratuit</span>' : `<span class="chip k-paid">${eur(o.price_hour)} / h</span>`);
+  b.push(isGroup(o) ? `<span class="chip k-live">● En direct · public · ${seats(o)} places</span>` : '<span class="chip k-solo">🔒 Privé · tête-à-tête</span>');
   b.push(`<span class="chip line">${o.duration_min} min</span>`);
   return b.join('');
 }
+/** Légende du code couleur (catalogue, page des cours du professeur). */
+export const legendHTML = () => '<div class="k-legend small" aria-label="Code couleur des cours"><span><i class="k-dot k-free"></i>Gratuit</span><span><i class="k-dot k-paid"></i>Payant</span><span><i class="k-dot k-live"></i>En direct, public</span><span><i class="k-dot k-solo"></i>Privé, tête-à-tête</span></div>';
 
 /** Lien public d'un cours : on l'envoie à quelqu'un, il arrive directement sur ce cours et peut le réserver. */
 export const offerUrl = id => location.origin + location.pathname + '#/cours/' + id;

@@ -441,3 +441,11 @@ Gratuit ou payant, langues, durée, format et horaires : vous décidez.|Free or 
 Comment ça marche ?|How does it work?
 Couleur de mon profil|My profile colour
 Genre : tous|Gender: all
+● En direct · public · {} places|● Live · public · {} seats
+🔒 Privé · tête-à-tête|🔒 Private · one-to-one
+Gratuit|Free
+Payant|Paid
+En direct, public|Live, public
+Privé, tête-à-tête|Private, one-to-one
+● {} inscrit|● {} enrolled
+● {} inscrits|● {} enrolled

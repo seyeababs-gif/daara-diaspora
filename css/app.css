@@ -1114,3 +1114,22 @@ input[type=checkbox], input[type=radio] { width: 22px; height: 22px; min-height:
 .db-short { display: none }
 @media (max-width: 640px) { .demo-bar { font-size: 13px; padding: 4px 10px } .db-long { display: none } .db-short { display: inline } .demo-bar button { font-size: 13px } }
 a.small, .home-more a { display: inline-block; padding: 8px 0 }
+
+/* ===== Code couleur des cours : prix (vert / doré) et format (rouge direct public / bleu privé) ===== */
+:root { --k-free: #1f8a5b; --k-paid: #b8860b; --k-live: #d64545; --k-solo: #2f6fb0 }
+.chip.k-free { background: color-mix(in srgb, var(--k-free) 14%, var(--card)); color: color-mix(in srgb, var(--k-free) 80%, var(--ink)); border: 1px solid color-mix(in srgb, var(--k-free) 35%, transparent); font-weight: 700 }
+.chip.k-paid { background: color-mix(in srgb, var(--k-paid) 16%, var(--card)); color: color-mix(in srgb, var(--k-paid) 75%, var(--ink)); border: 1px solid color-mix(in srgb, var(--k-paid) 40%, transparent); font-weight: 700 }
+.chip.k-live { background: color-mix(in srgb, var(--k-live) 12%, var(--card)); color: color-mix(in srgb, var(--k-live) 80%, var(--ink)); border: 1px solid color-mix(in srgb, var(--k-live) 35%, transparent) }
+.chip.k-solo { background: color-mix(in srgb, var(--k-solo) 12%, var(--card)); color: color-mix(in srgb, var(--k-solo) 80%, var(--ink)); border: 1px solid color-mix(in srgb, var(--k-solo) 35%, transparent) }
+/* Carte de cours : bande à gauche = prix, liseré du haut = format */
+.offer.k-free { border-left: 5px solid var(--k-free) }
+.offer.k-paid { border-left: 5px solid var(--k-paid) }
+.offer.k-live { box-shadow: inset 0 3px 0 color-mix(in srgb, var(--k-live) 70%, transparent) }
+.offer.k-solo { box-shadow: inset 0 3px 0 color-mix(in srgb, var(--k-solo) 55%, transparent) }
+.offer.k-paid .of-p { color: color-mix(in srgb, var(--k-paid) 80%, var(--ink)) }
+.offer.k-free .of-p { color: var(--k-free) }
+.k-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 12px; color: var(--mut) }
+.k-legend span { display: inline-flex; align-items: center; gap: 6px }
+.k-dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block }
+.k-dot.k-free { background: var(--k-free) } .k-dot.k-paid { background: var(--k-paid) }
+.k-dot.k-live { background: var(--k-live); border-radius: 50% } .k-dot.k-solo { background: var(--k-solo); border-radius: 50% }

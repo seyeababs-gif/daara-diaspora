@@ -54,7 +54,7 @@ create policy "admins handle flags" on public.review_flags for update using ((se
 
 create or replace function public.guard_review() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare first text; last text; adult boolean; full text;
+declare v_first text; v_last text; v_adult boolean; v_full text;
 begin
   if is_admin() then return new; end if;
   if tg_op = 'UPDATE' and auth.uid() = old.teacher_id and auth.uid() <> old.parent_id then
@@ -72,11 +72,11 @@ begin
     where b.teacher_id = new.teacher_id and b.child_id = new.child_id and c.parent_id = auth.uid()
       and b.status = 'done' and b.starts_at > now() - interval '30 days')
   then raise exception 'review not allowed'; end if;
-  select c.first_name, c.is_adult, p.full_name into first, adult, full
+  select c.first_name, c.is_adult, p.full_name into v_first, v_adult, v_full
     from children c join profiles p on p.id = c.parent_id where c.id = new.child_id;
-  last := nullif(btrim(regexp_replace(coalesce(full, ''), '^\S+\s*', '')), '');
-  if adult then first := split_part(btrim(coalesce(full, '')), ' ', 1); end if;
-  new.author_name := coalesce(nullif(first, ''), 'Élève') || coalesce(' ' || upper(left(last, 1)) || '.', '');
+  v_last := nullif(btrim(regexp_replace(coalesce(v_full, ''), '^\S+\s*', '')), '');
+  if v_adult then v_first := split_part(btrim(coalesce(v_full, '')), ' ', 1); end if;
+  new.author_name := coalesce(nullif(v_first, ''), 'Élève') || coalesce(' ' || upper(left(v_last, 1)) || '.', '');
   new.criteria := coalesce((select jsonb_object_agg(k, v::int) from jsonb_each_text(new.criteria) e(k, v)
     where k in ('pedagogie','patience','tajwid','ponctualite') and v ~ '^[1-5]$'), '{}');
   new.comment := btrim(new.comment);

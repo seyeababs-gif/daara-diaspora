@@ -44,6 +44,7 @@ try:
             pg.goto(B + '#/connexion'); pg.wait_for_selector('#em', timeout=40000); pg.fill('#em', users[k]['email']); pg.fill('#pw', PW); pg.click('#f [type=submit]')
             pg.wait_for_function("!location.hash.includes('connexion')", timeout=20000); pg.wait_for_timeout(1200)
         T, V, S = dev('PROF'), dev('VISITEUR'), dev('ÉLÈVE')
+        S.add_init_script("window.__h=[];addEventListener('hashchange',()=>window.__h.push(location.hash+' @'+Math.round(performance.now())))")
         login(T, 'T'); T.goto(B + '#/classe/' + bk['id'])
         live = until(lambda: T.evaluate("document.querySelector('#callst')?.className || ''").find('ok') >= 0 or 'direct' in T.locator('#stagebox').inner_text().lower(), 40)
         check('le professeur est en direct', live)
@@ -67,7 +68,7 @@ try:
         login(S, 'S'); S.goto(B + '#/direct'); until(lambda: S.locator('.fd-join').count() > 0, 30)
         S.locator('.fd-card[data-i="0"] .fd-join').first.click()
         j = until(lambda: '/classe/' in S.url, 20)
-        check('l\'élève rejoint la salle depuis le fil', j, S.url + ' ' + S.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | ')"))
+        check('l\'élève rejoint la salle depuis le fil', j, S.url + ' ' + S.evaluate("JSON.stringify(window.__h)") + ' ' + S.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | ')"))
         br.close()
 finally:
     ids = ','.join(u['id'] for u in users.values())

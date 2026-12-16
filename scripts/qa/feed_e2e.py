@@ -66,6 +66,7 @@ try:
         check('« Rejoindre » sans compte mène à l\'inscription', 'inscription' in V.url, V.url)
         # L'élève inscrite rejoint depuis le fil
         login(S, 'S'); S.goto(B + '#/direct'); until(lambda: S.locator('.fd-join').count() > 0, 30)
+        S.mouse.click(195, 400); S.wait_for_timeout(500)
         S.locator('.fd-card[data-i="0"] .fd-join').first.click()
         j = until(lambda: '/classe/' in S.evaluate('location.hash'), 20)
         check('l\'élève rejoint la salle depuis le fil', j, S.url + ' ' + S.evaluate("JSON.stringify(window.__h)") + ' ' + S.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | ')"))

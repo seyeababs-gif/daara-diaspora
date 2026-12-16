@@ -1192,7 +1192,7 @@ body.fd-on footer, body.fd-on .site-footer { display: none }
 .fd-acts { display: flex; gap: 10px; align-items: center; flex: none }
 .fd-snd { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #ffffff22; color: #fff; font-size: 20px; cursor: pointer }
 .fd-join { min-height: 46px; padding: 0 22px; font-size: 16px }
-.fd-tap, .fd-end { position: absolute; inset: 0; display: grid; place-items: center; background: #000a; text-align: center; padding: 24px }
+.fd-tap, .fd-end { position: absolute; inset: 0 0 96px 0; display: grid; place-items: center; background: #000a; text-align: center; padding: 24px }
 .fd-end p { margin: 0 0 14px; line-height: 1.5 }
 .fd-tap[hidden], .fd-end[hidden] { display: none }
 .fd-hint { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); font-size: 13px; opacity: .7; animation: fdHint 2s ease-in-out infinite }

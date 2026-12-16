@@ -31,6 +31,9 @@ export function stage(chan, me, ui, opts) {
   // Identifiant stable de l'onglet : après un rechargement, l'ancienne place est remplacée au lieu d'être comptée deux fois.
   let tab = ''; try { tab = sessionStorage.getItem('alk.stage.tab') || ''; if (!tab) { tab = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('alk.stage.tab', tab); } } catch { tab = id; }
   const isT = !!opts.isTeacher;
+  // Aperçu (fil « En direct ») : on écoute seulement, sans se signaler au professeur ni compter dans la salle.
+  const preview = !isT && !!opts.preview;
+  let silent = false;
   let pc = null, sid = null, closed = false, muted = false, stream = null, pubTr = null, pubName = null, actx = null;
   const pulled = new Map();                    // « session:piste » -> { s, tr, name, pid, mid, audio }
   const key = x => x.s + ':' + x.tr;
@@ -133,7 +136,7 @@ export function stage(chan, me, ui, opts) {
     if (!track) return;
     if (p.audio?.srcObject?.getAudioTracks()[0] === track) return;
     const a = p.audio || (p.audio = Object.assign(new Audio(), { autoplay: true }));
-    a.setAttribute('playsinline', '');
+    a.setAttribute('playsinline', ''); a.muted = silent;
     a.srcObject = new MediaStream([track]);
     a.play().catch(() => ui.needTap?.(() => resumeAll()));
     meter(a.srcObject, p.pid === 'teacher' ? 'teacher' : p.pid);
@@ -186,7 +189,7 @@ export function stage(chan, me, ui, opts) {
     if (!live) return [];
     const w = [];
     if (live.teacher?.s && !isT) w.push({ ...live.teacher, pid: 'teacher' });
-    for (const sp of live.speakers) if (sp.id !== id && sp.s && sp.tr) w.push({ s: sp.s, tr: sp.tr, name: sp.name, pid: sp.id });
+    if (!preview) for (const sp of live.speakers) if (sp.id !== id && sp.s && sp.tr) w.push({ s: sp.s, tr: sp.tr, name: sp.name, pid: sp.id });
     return w;
   }
   async function syncNow() {
@@ -221,7 +224,7 @@ export function stage(chan, me, ui, opts) {
   // ----- Élève -----
   let tkey = null;
   function announce(r) { if (!isT && tkey && r) sendTo(tkey, { t: 'pub', s: r.s, tr: r.tr }); }
-  const hello = () => { if (!isT && tkey) sendTo(tkey, { t: 'hi', name: me.name, place: me.place || '', hand: myHand, u: tab }); };
+  const hello = () => { if (!isT && !preview && tkey) sendTo(tkey, { t: 'hi', name: me.name, place: me.place || '', hand: myHand, u: tab }); };
 
   // ----- Messages -----
   async function handleOne(m) {
@@ -361,7 +364,7 @@ export function stage(chan, me, ui, opts) {
       requestAnimationFrame(loop);
     } catch (e) { /* pas d'indicateur de voix */ }
   }
-  function resumeAll() { for (const p of pulled.values()) { const a = p.audio; if (a?.srcObject && (a.paused || a.muted)) { a.muted = false; a.play().catch(() => {}); } } try { actx?.resume(); } catch (e) { /* */ } }
+  function resumeAll() { for (const p of pulled.values()) { const a = p.audio; if (a?.srcObject && (a.paused || a.muted !== silent)) { a.muted = silent; a.play().catch(() => {}); } } try { actx?.resume(); } catch (e) { /* */ } }
 
   // ----- Démarrage -----
   (async () => {
@@ -392,7 +395,7 @@ export function stage(chan, me, ui, opts) {
       if (tkey && now - lastLive > 20000) { state = 'coupe'; emit(); }
     }
   }, 4000);
-  const bye = () => { if (isT) send({ t: 'live', live: { ...live, ended: true } }); else if (tkey) sendTo(tkey, { t: 'bye' }); };
+  const bye = () => { if (isT) send({ t: 'live', live: { ...live, ended: true } }); else if (tkey && !preview) sendTo(tkey, { t: 'bye' }); };
   window.addEventListener('pagehide', bye);
   const netBack = () => { if (!closed && pc && pc.connectionState !== 'connected') rebuild(); };
   window.addEventListener('online', netBack);
@@ -402,6 +405,10 @@ export function stage(chan, me, ui, opts) {
   try { window.__stageStats = () => ({ state, speaking, invited, publishing: !!pubTr, pulled: [...pulled.values()].map(p => ({ pid: p.pid, name: p.name, playing: !!p.audio?.srcObject && !p.audio.paused && p.audio.srcObject.getAudioTracks().some(t => t.readyState === 'live' && !t.muted) })) }); } catch (e) { /* */ }
   return {
     stage: true,
+    /** Aperçu : couper / remettre le son de la salle. */
+    silence(v) { silent = !!v; for (const p of pulled.values()) if (p.audio) p.audio.muted = silent; if (!silent) resumeAll(); },
+    /** Le son de la salle joue-t-il vraiment ? */
+    hearing() { return [...pulled.values()].some(p => p.audio?.srcObject && !p.audio.paused && !p.audio.muted); },
     handle,
     join() { hello(); },
     startMic() { return isT || speaking ? micStream() : null; },
@@ -414,7 +421,7 @@ export function stage(chan, me, ui, opts) {
     get cam() { return false; },
     reconnected() { if (isT) pubLive(); else hello(); netBack(); },
     // Main levée (élève) ; donner / retirer la parole (professeur).
-    raiseHand(up) { if (isT || !tkey) return; myHand = !!up;
+    raiseHand(up) { if (isT || preview || !tkey) return; myHand = !!up;
       if (up && !micOk) micStream().then(() => { micOk = true; if (!speaking && !wantSpeak && !pubTr) { stream?.getTracks().forEach(t => t.stop()); stream = null; } }).catch(e => { log('micro (main)', e?.name); if (e?.name === 'NotAllowedError') ui.toast?.('🎙 Votre micro est bloqué : autorisez-le pour pouvoir parler quand le professeur vous donnera la parole.', 'bad'); });
       handAck = false; handSentAt = Date.now(); sendTo(tkey, { t: 'hand', up: myHand }); setTimeout(() => { if (!handAck && !closed) { handSentAt = Date.now(); sendTo(tkey, { t: 'hand', up: myHand }); } }, 1500); emitStage(); },
     give, take, lower, accept, decline,

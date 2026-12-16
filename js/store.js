@@ -442,7 +442,18 @@ const demo = {
       offers: (D.offers || []).filter(o => o.active).length };
   },
 
-  classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, null, onStatus); }
+  classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, null, onStatus); },
+  async liveNow() {
+    const now = Date.now(), g = {};
+    for (const b of D.bookings) {
+      const o = (D.offers || []).find(x => x.id === b.offer_id);
+      if (!b.is_group || b.status === 'cancelled' || !o || b.starts_at > now + 6e5 || b.starts_at + o.duration_min * 6e4 <= now) continue;
+      const t = D.teachers.find(x => x.id === o.teacher_id), k = o.id + b.starts_at;
+      g[k] = g[k] || { offer_id: o.id, title: o.title, level: o.level, languages: o.languages, teacher_id: o.teacher_id, teacher_name: t?.full_name || '', teacher_color: t?.color, room: b.room, starts_at: b.starts_at, duration_min: o.duration_min, booked: 0, capacity: o.capacity };
+      g[k].booked++;
+    }
+    return Object.values(g).sort((a, b) => b.booked - a.booked);
+  },
 };
 
 /* =====================================================================
@@ -654,7 +665,9 @@ const supa = {
       commission: (ok(await sb.from('bookings').select('fee_eur').eq('payment_status', 'paid').neq('status', 'cancelled')) || []).reduce((a, b) => a + +b.fee_eur, 0) };
   },
 
-  classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, sb, onStatus); }
+  classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, sb, onStatus); },
+  /** Cours publics en direct maintenant (fil « En direct »). */
+  async liveNow() { const { data, error } = await sb.rpc('live_now'); if (error) throw error; return (data || []).map(r => ({ ...r, starts_at: ms(r.starts_at) })); },
 };
 
 export const api = isDemo() ? demo : supa;

@@ -14,6 +14,7 @@ const ROUTES = {
   'parent': () => import('./views/parent.js'),
   'enseignants': () => import('./views/teachers.js'),
   'cours': () => import('./views/teachers.js'),
+  'direct': () => import('./views/feed.js'),
   'classe': () => import('./views/classroom.js'),
   'progression': () => import('./views/progress.js'),
   'enfant': () => import('./views/kids.js'),

@@ -1,4 +1,5 @@
 // Page d'accueil publique : ce que fait le site, pour qui, et comment commencer.
+import { livePill } from '../lib/livepill.js';
 import { esc } from '../lib/dom.js';
 import { goalList } from '../lib/path.js';
 
@@ -80,6 +81,7 @@ function classPreview() {
 export default async function home(el, ctx) {
   el.className = '';
   const teachers = (await ctx.api.teachers().catch(() => [])).slice(0, 4);
+  const pill = await livePill(ctx.api);
   el.innerHTML = `
   <section class="hero"><div class="wrap in">
     <div>
@@ -91,6 +93,7 @@ export default async function home(el, ctx) {
         <a class="btn ghost" href="#/inscription/adulte" style="color:#fff;border-color:#ffffff55">Apprendre seul</a>
         <a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter</a>
       </div>
+      ${pill ? `<div style="margin-top:16px">${pill}</div>` : ''}
       <p class="small" style="color:#bcd9cd;margin-top:16px">Gratuit pour apprendre · Cours gratuits avec des bénévoles · Cours particuliers au prix de l'enseignant</p>
     </div>
     <div class="art">${heroArt()}</div>

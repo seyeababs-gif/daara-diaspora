@@ -1164,3 +1164,44 @@ a.small, .home-more a { display: inline-block; padding: 8px 0 }
 .auth-head p { margin: 4px 0 0 }
 /* Téléphone, visiteur : la barre du bas a déjà « Connexion » ; l'en-tête tient sur une ligne. */
 @media (max-width: 480px) { .g-login { display: none !important } }
+
+/* ===== Fil « En direct » (façon TikTok) ===== */
+.fd-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--k-live, #d64545); box-shadow: 0 0 0 0 rgba(214, 69, 69, .6); animation: fdPulse 1.6s infinite; vertical-align: middle }
+@keyframes fdPulse { 70% { box-shadow: 0 0 0 10px rgba(214, 69, 69, 0) } 100% { box-shadow: 0 0 0 0 rgba(214, 69, 69, 0) } }
+body.fd-on #app { padding: 0 !important; max-width: none; margin: 0 }
+body.fd-on footer, body.fd-on .site-footer { display: none }
+.feed { height: calc(100dvh - var(--hdr, 56px) - var(--tab, 0px)); overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none }
+.feed::-webkit-scrollbar { display: none }
+@media (max-width: 899px) { body.fd-on { --tab: calc(64px + env(safe-area-inset-bottom)) } }
+.fd-card { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-rows: auto 1fr auto; padding: 16px 18px 18px;
+  color: #fff; background: radial-gradient(120% 80% at 50% 25%, color-mix(in srgb, var(--tc, #0e4d3c) 55%, #0b2a22), #07140f 85%); overflow: hidden }
+.fd-top { display: flex; justify-content: space-between; align-items: center }
+.fd-live { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; background: #0006; padding: 6px 12px; border-radius: 999px }
+.fd-n { font-size: 13px; background: #0006; padding: 6px 12px; border-radius: 999px }
+.fd-mid { display: grid; align-content: center; justify-items: center; text-align: center; gap: 14px; min-height: 0 }
+.fd-sur { font-size: 15px; opacity: .85; font-weight: 600 }
+.fd-verse { font-family: var(--ar, 'Amiri Quran', 'Amiri', serif); font-size: clamp(26px, 7vw, 44px); line-height: 2; max-width: 720px; max-height: 52vh; overflow: auto;
+  padding: 10px 14px; border-radius: 18px; background: #ffffff10; box-shadow: inset 0 0 0 2px color-mix(in srgb, #4aa3ff 55%, transparent) }
+.fd-verse.pop { animation: fdPop .5s ease-out }
+@keyframes fdPop { from { box-shadow: inset 0 0 0 4px #4aa3ff, 0 0 30px #4aa3ff66 } }
+.fd-wait { font-family: var(--font, inherit); font-size: 16px; opacity: .75; unicode-bidi: isolate }
+.fd-vn { font-size: 13px; opacity: .7 }
+.fd-bot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px }
+.fd-who { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.fd-who b { display: block } .fd-who small { display: block; opacity: .75; font-size: 13px }
+.fd-acts { display: flex; gap: 10px; align-items: center; flex: none }
+.fd-snd { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #ffffff22; color: #fff; font-size: 20px; cursor: pointer }
+.fd-join { min-height: 46px; padding: 0 22px; font-size: 16px }
+.fd-tap, .fd-end { position: absolute; inset: 0; display: grid; place-items: center; background: #000a; text-align: center; padding: 24px }
+.fd-end p { margin: 0 0 14px; line-height: 1.5 }
+.fd-tap[hidden], .fd-end[hidden] { display: none }
+.fd-hint { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); font-size: 13px; opacity: .7; animation: fdHint 2s ease-in-out infinite }
+@keyframes fdHint { 50% { transform: translate(-50%, -6px) } }
+.fd-last { background: var(--bg); color: var(--ink); grid-template-rows: 1fr; justify-items: center }
+.fd-soon { display: grid; gap: 8px; margin-top: 8px }
+.fd-next { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none }
+.fd-next .fd-who b { font-size: 15px } .fd-next .fd-who small { color: var(--mut); opacity: 1 }
+.fd-when { display: grid; justify-items: center } .fd-when b { font-size: 18px; color: var(--g) } .fd-when small { font-size: 12px; color: var(--mut) }
+.fd-go { font-size: 14px; font-weight: 600; color: var(--g) }
+.fd-empty { padding-top: 6px }
+.live-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: color-mix(in srgb, var(--k-live, #d64545) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--k-live, #d64545) 40%, transparent); color: var(--ink); font-weight: 600; text-decoration: none }

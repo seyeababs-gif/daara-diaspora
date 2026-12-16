@@ -7,6 +7,7 @@ import { schedule, isDue, GRADES } from '../lib/srs.js';
 import { GOALS } from '../config.js';
 import { eur } from '../lib/offers.js';
 import { reviewDialog } from '../lib/reviews.js';
+import { livePill } from '../lib/livepill.js';
 import { setPath, goalList, wireGoalList, pathStrip } from '../lib/path.js';
 import { dueCount, practicable } from './practice.js';
 import { COURSES, nextLesson, isPassed } from '../data/lessons.js';
@@ -82,7 +83,9 @@ export default async function student(el, ctx) {
   // Accueil épuré : une salutation, le parcours sur une ligne, puis deux cartes avec UNE action principale chacune.
   // Le détail (autres cours réservés, annulation, dernier retour) est replié dans « Mes cours ».
   const soon = next && next.starts_at - now < 15 * 6e4;
+  const pill = await livePill(api);
   el.innerHTML = `
+  ${pill ? `<div style="margin:0 0 10px">${pill}</div>` : ''}
   <div class="home-head"><h2>Salam ${esc(ctx.me.full_name.split(' ')[0])}</h2>
     <button class="path-chip" id="goal" type="button" style="--gc:${goal.color}" aria-label="Changer de parcours"><span class="small mut">Mon parcours</span><b>${esc(goal.short || goal.name)}</b><span class="path-chg">Changer</span></button></div>
   <div class="choose">

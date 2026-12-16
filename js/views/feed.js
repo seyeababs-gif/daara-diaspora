@@ -103,7 +103,8 @@ export default async function feed(el, ctx) {
         stage: info => { if (info.n) $('[data-n]', card).textContent = `${info.n} dans la salle`; }
       }, { preview: true, sfu, turn });
       me.call.silence(muted);
-      me.timer = setTimeout(() => { if (cur !== me) return; me.call?.silence(true); $('[data-end]', card).hidden = false; }, PREVIEW_MS);
+      // Fin de l'aperçu : on raccroche tout (son ET connexion), pour ne pas occuper le serveur inutilement.
+      me.timer = setTimeout(() => { if (cur !== me) return; $('[data-end]', card).hidden = false; stop(); }, PREVIEW_MS);
     }
   }
   const io = new IntersectionObserver(es => {
@@ -139,8 +140,16 @@ export default async function feed(el, ctx) {
   // Le premier toucher n'importe où débloque le son (exigence des navigateurs).
   el.addEventListener('pointerdown', () => { if (!gesture) { gesture = true; el.querySelectorAll('[data-tap]').forEach(t => t.hidden = true); cur?.call?.silence(muted); } }, { once: true });
 
+  // Application en arrière-plan : on raccroche ; au retour, on reprend le direct affiché (si son aperçu n'est pas fini).
+  let lastI = null;
+  const onVis = () => {
+    if (!location.hash.startsWith('#/direct')) return;
+    if (document.hidden) { lastI = cur?.i ?? null; stop(); }
+    else if (lastI != null && $('[data-end]', cardOf(lastI)).hidden) start(lastI);
+  };
+  document.addEventListener('visibilitychange', onVis);
   // En quittant la page : on coupe tout.
-  const leave = () => { if (!location.hash.startsWith('#/direct')) { stop(); io.disconnect(); document.body.classList.remove('fd-on'); removeEventListener('hashchange', leave); } };
+  const leave = () => { if (!location.hash.startsWith('#/direct')) { stop(); io.disconnect(); document.removeEventListener('visibilitychange', onVis); document.body.classList.remove('fd-on'); removeEventListener('hashchange', leave); } };
   addEventListener('hashchange', leave);
   addEventListener('pagehide', stop, { once: true });
 }

@@ -67,7 +67,7 @@ try:
         login(S, 'S'); S.goto(B + '#/direct'); until(lambda: S.locator('.fd-join').count() > 0, 30)
         S.locator('.fd-card[data-i="0"] .fd-join').first.click()
         j = until(lambda: '/classe/' in S.url, 20)
-        check('l\'élève rejoint la salle depuis le fil', j, S.url)
+        check('l\'élève rejoint la salle depuis le fil', j, S.url + ' ' + S.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | ')"))
         br.close()
 finally:
     ids = ','.join(u['id'] for u in users.values())

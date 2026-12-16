@@ -125,11 +125,12 @@ export default async function feed(el, ctx) {
       try {
         const kids = await ctx.children(); const child = kids[0];
         if (!child) throw new Error('Votre profil d\'élève est introuvable. Rechargez la page.');
-        let bk;
-        try { bk = await api.book({ offer_id: l.offer_id, child_id: child.id, starts_at: l.starts_at }); }
-        catch (err) {
-          if (!/déjà inscrit/.test(err.message)) throw err;
-          bk = (await api.bookings()).find(b => b.offer_id === l.offer_id && b.starts_at === l.starts_at && b.status !== 'cancelled');
+        // Déjà inscrit à cette séance ? On entre directement ; sinon on prend une place.
+        const mine = () => api.bookings().then(list => list.find(b => b.offer_id === l.offer_id && Math.abs(b.starts_at - l.starts_at) < 6e4 && b.status !== 'cancelled'));
+        let bk = await mine();
+        if (!bk) {
+          try { bk = await api.book({ offer_id: l.offer_id, child_id: child.id, starts_at: l.starts_at }); }
+          catch (err) { bk = await mine(); if (!bk) throw err; }
         }
         stop(); location.hash = '#/classe/' + bk.id;
       } catch (err) { toast(err.message, 'bad'); j.disabled = false; }

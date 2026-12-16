@@ -13,7 +13,10 @@ jobs:
         run: |
           pip install playwright==1.47.0
           for i in 1 2 3; do timeout 240 python -m playwright install --with-deps webkit && break; echo "nouvel essai $i"; sudo pkill -9 -f "apt-get|dpkg" 2>/dev/null || true; sudo dpkg --configure -a || true; sleep 5; done; ls ~/.cache/ms-playwright | grep -q webkit
-      - run: sed -i "s/DESIGN_MODE: false/DESIGN_MODE: true/" js/config.js && (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1 && python3 scripts/qa/live_class_e2e.py
+      - name: Lancer le test (version de conception, comptes d'exemple)
+        run: |
+          sed -i 's/DESIGN_MODE: false/DESIGN_MODE: true/' js/config.js
+          (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1 && python3 scripts/qa/live_class_e2e.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: captures, path: '*.png' }

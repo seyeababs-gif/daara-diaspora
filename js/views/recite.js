@@ -40,15 +40,23 @@ const errText = e => [e?.name, e?.message, e?.stage && `étape ${e.stage}`, e?.c
 let engineP = null, onProg = null, MOD = null;
 // Banc d'essai automatique (scripts/qa/recite_eval.py) : réglages imposés par le test, jamais par l'élève.
 const TEST = (() => { try { return JSON.parse(localStorage.getItem('alk.recite.test') || 'null'); } catch (e) { return null; } })();
-const TUNE = { tier: 'lite', confirm: { after: 'next-word' }, minConfidence: undefined, ...(TEST?.tune || {}) };
+// Réglages retenus d'après le banc d'essai (scripts/qa/recite_eval.py, 50 récitations justes, 24 erreurs ajoutées) :
+// modèle « précis » + confirmation après 2,5 s : 23/24 erreurs trouvées, 0 fausse alerte (léger : 18/24).
+const TIER_KEY = 'daara.recite.tier';
+const savedTier = () => { try { return localStorage.getItem(TIER_KEY); } catch (e) { return null; } };
+const TUNE = { tier: savedTier() || 'full', confirm: { after: 'delay', ms: 2500 }, minConfidence: undefined, ...(TEST?.tune || {}) };
+const SIZE = { full: '68 Mo', lite: '25 Mo' };
 const modP = () => import('../../vendor/tilawa/tilawa.js').then(m => (MOD = m));
 function engine() {
   if (!engineP) {
-    // Fichiers servis par notre propre site (vendor/tilawa/v3/) ; le site de Tilawa en secours.
-    const own = new URL('vendor/tilawa/v3/', location.href).href;
-    const make = (m, assetBase) => m.createTilawa({ tier: TUNE.tier, telemetry: false, storage: safeStorage(), assetBase, onProgress: p => onProg?.(p) });
+    // Modèle léger : servi par notre propre site (vendor/tilawa/v3/), Tilawa en secours.
+    // Modèle précis : servi par Tilawa ; s'il ne se charge pas, on repasse au léger pour que l'élève puisse réciter.
+    const own = new URL('vendor/tilawa/v3/', location.href).href, cdn = 'https://tilawa.dev/v3/';
+    const make = (m, tier, assetBase) => m.createTilawa({ tier, telemetry: false, storage: safeStorage(), assetBase, onProgress: p => onProg?.(p) });
     engineP = modP()
-      .then(m => (TUNE.tier === 'lite' ? make(m, own) : Promise.reject(new Error('modèle hors site'))).catch(e => { console.warn('Tilawa (site) :', e); return make(m, 'https://tilawa.dev/v3/'); }))
+      .then(m => TUNE.tier === 'lite'
+        ? make(m, 'lite', own).catch(e => { console.warn('Tilawa (site) :', e); return make(m, 'lite', cdn); })
+        : make(m, TUNE.tier, cdn).catch(e => { console.warn('Tilawa (précis) :', e); TUNE.tier = 'lite'; return make(m, 'lite', own); }))
       .catch(e => { engineP = null; throw e; });
   }
   return engineP;
@@ -83,6 +91,7 @@ export default async function recite(el, ctx, params = []) {
       <label class="rm-f sm"><span class="small mut">au verset</span><select id="rm-to"></select></label>
       <label class="rm-hide"><input type="checkbox" id="rm-hide"${hide ? ' checked' : ''}> Cacher le texte</label>
     </div>
+    <div id="rm-tier"></div>
     <div class="card rm-page" id="rm-page" dir="rtl"><p class="mut" style="text-align:center">Chargement du texte…</p></div>
     <div class="rm-bar">
       <div class="rm-status" id="rm-status" aria-live="polite">Touchez le micro, puis récitez posément.</div>
@@ -95,7 +104,7 @@ export default async function recite(el, ctx, params = []) {
     </div>
     <div id="rm-errs"></div>
     <p class="small mut rm-note">Votre voix reste sur votre téléphone : rien n'est envoyé. Pour l'instant, l'application repère les mots, pas encore la prononciation (le tajwid) : pour cela, rien ne remplace un professeur. Conçu pour des voix d'adultes et une récitation posée.<br>
-      Reconnaissance vocale : <a href="https://tilawa.dev" target="_blank" rel="noopener">Tilawa</a> (modèle sous licence CC BY 4.0).</p>
+      Écoute <b id="rm-tiername"></b> · <a href="#" id="rm-tierchg">changer</a> · reconnaissance vocale : <a href="https://tilawa.dev" target="_blank" rel="noopener">Tilawa</a> (modèle sous licence CC BY 4.0).</p>
   </div>`;
 
   const page = $('#rm-page', el), status = $('#rm-status', el), micBtn = $('#rm-mic', el), errsBox = $('#rm-errs', el);
@@ -163,8 +172,8 @@ export default async function recite(el, ctx, params = []) {
       marks.set(e.id, { e, k, state: e.state });
       if (!sp) return;
       sp.classList.remove('sus', 'err', 'add');
-      if (e.state === 'suspected') sp.classList.add('sus');
-      else if (e.state === 'confirmed') {
+      // « soupçonné » : rien à l'écran tant que ce n'est pas confirmé (sinon l'élève voit des alertes qui disparaissent).
+      if (e.state === 'confirmed') {
         sp.classList.add('err'); sp.classList.remove('hid', 'ok');
         if (e.errorClass === 'added_word') sp.classList.add('add');
         // passage sauté : la suite du verset n'a pas été récitée, elle passe en gris (pas en vert)
@@ -268,7 +277,14 @@ export default async function recite(el, ctx, params = []) {
     try { await m.stop(); } catch (e) { /* déjà arrêté */ }
     micBtn.disabled = false;
     // erreurs confirmées à la toute fin (au moment de l'arrêt) : on les ajoute aussi
-    try { for (const x of ses?.mistakes?.() || []) if (marks.get(x.id)?.state !== 'confirmed') onEvent({ ...x, type: 'checker', state: 'confirmed' }); } catch (e) { /* */ }
+    try {
+      for (const x of ses?.mistakes?.() || []) {
+        if (marks.get(x.id)?.state === 'confirmed' || marks.get(x.id)?.state === 'dismissed') continue;
+        const i = idx.get(refKey(x.location));
+        if (i == null || i > maxDone) continue;   // après le dernier mot récité : l'élève s'est arrêté là, ce n'est pas un oubli
+        onEvent({ ...x, type: 'checker', state: 'confirmed' });
+      }
+    } catch (e) { /* */ }
     if (!alive || !show) { ses?.dispose?.(); return; }
     setCur('');
     const errs = [...marks.values()].filter(x => x.state === 'confirmed').length;
@@ -313,9 +329,27 @@ export default async function recite(el, ctx, params = []) {
   $('#rm-to', el).addEventListener('change', e => { to = +e.target.value; draw(); });
 
   await draw();
+  // Choix de l'écoute avant le premier téléchargement (68 ou 25 Mo) : jamais de gros téléchargement sans accord.
+  const tierBox = $('#rm-tier', el);
+  const tierName = () => { $('#rm-tiername', el).textContent = TUNE.tier === 'lite' ? 'légère' : 'précise'; };
+  tierName();
+  const preload = () => engine().then(() => { tierName(); if (alive && !mic) { prog.hidden = true; if (/Préparation|téléchargement/.test(status.textContent)) setStatus('Prêt. Touchez le micro, puis récitez posément.'); } }).catch(() => {});
+  function askTier() {
+    tierBox.innerHTML = `<div class="card rm-tiers"><b>Choisissez votre écoute</b><span class="small mut">Téléchargée une seule fois, puis gardée sur ce téléphone.</span>
+      <button class="rm-tierbtn" data-tier="full"><span>🎯 <b>Écoute précise</b> · recommandée</span><small>Repère presque toutes les erreurs · ${SIZE.full}, idéal en Wi-Fi</small></button>
+      <button class="rm-tierbtn" data-tier="lite"><span>⚡ <b>Écoute légère</b></span><small>Plus rapide à télécharger · ${SIZE.lite}, repère moins d'erreurs</small></button></div>`;
+    micBtn.disabled = true;
+    setStatus('Choisissez votre écoute pour commencer.');
+  }
+  tierBox.addEventListener('click', e => {
+    const b = e.target.closest('[data-tier]'); if (!b) return;
+    try { localStorage.setItem(TIER_KEY, b.dataset.tier); } catch (x) { /* */ }
+    if (TUNE.tier !== b.dataset.tier) { TUNE.tier = b.dataset.tier; release(); }
+    tierBox.innerHTML = ''; micBtn.disabled = false; tierName(); setStatus('Préparation de l\'écoute…'); preload();
+  });
+  $('#rm-tierchg', el).addEventListener('click', e => { e.preventDefault(); if (mic) return; askTier(); tierBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  if (TEST || savedTier()) preload(); else askTier();
   if (TEST?.auto) { window.__reciteStart = () => start(); window.__reciteStop = () => stop(); }
-  // l'outil se prépare pendant que l'élève choisit son passage (et tout est prêt au premier toucher)
-  engine().then(() => { if (alive && !mic) { prog.hidden = true; if (/Préparation|téléchargement/.test(status.textContent)) setStatus('Prêt. Touchez le micro, puis récitez posément.'); } }).catch(() => {});
 
   return () => { alive = false; audio.pause(); onProg = null; stop(false).finally(release); };
 }

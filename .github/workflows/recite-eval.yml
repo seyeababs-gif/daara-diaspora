@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       surahs: { default: '1,112,113,114,103' }
+      cfgs: { default: '["livré|{}"]' }
 permissions: { contents: write }
 jobs:
   eval:
@@ -11,11 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cfg:
-          - 'actuel|{"tier":"lite","confirm":{"after":"next-word"}}'
-          - 'lite-delai|{"tier":"lite","confirm":{"after":"delay","ms":2500}}'
-          - 'complet-mot|{"tier":"full","confirm":{"after":"next-word"}}'
-          - 'complet-delai|{"tier":"full","confirm":{"after":"delay","ms":2500}}'
+        cfg: ${{ fromJSON(inputs.cfgs) }}
         group: ['1,112,113', '114,103']
     steps:
       - uses: actions/checkout@v4

@@ -564,3 +564,15 @@ Créez votre compte gratuit pour rejoindre la salle.|Create your free account to
 Votre profil d'élève est introuvable. Rechargez la page.|Your student profile could not be found. Reload the page.
 En direct maintenant · {} cours|Live now · {} classes
 Les cours en direct|Live classes
+Choisissez votre écoute|Choose your listening mode
+Téléchargée une seule fois, puis gardée sur ce téléphone.|Downloaded once, then kept on this phone.
+Écoute précise|Precise listening
+ · recommandée| · recommended
+Repère presque toutes les erreurs · {}, idéal en Wi-Fi|Catches almost every mistake · {}, best on Wi-Fi
+Écoute légère|Light listening
+Plus rapide à télécharger · {}, repère moins d'erreurs|Quicker to download · {}, catches fewer mistakes
+Choisissez votre écoute pour commencer.|Choose your listening mode to start.
+Écoute|Listening
+changer|change
+légère|light
+précise|precise

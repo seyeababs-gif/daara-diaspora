@@ -80,8 +80,9 @@ sh('ffmpeg', '-y', '-i', f'{W}/ala1.wav', '-ss', str(w0[1] / 1000), '-to', str(w
 
 cases = []   # (nom, sourate, fichier, erreur attendue : None ou (classe, verset, mot))
 NV = {}
+SEGS = {}   # minutage des mots (Alafasy) par sourate, pour mesurer le retard d'affichage
 for s in SURAHS:
-    wav, verses = alafasy(s); NV[s] = len(verses)
+    wav, verses = alafasy(s); NV[s] = len(verses); SEGS[s] = verses
     cases.append(('propre · Alafasy', s, wav, None))
     n = len(verses)
     pn = f'{W}/ala{s}-tel.wav'; phone_noise(wav, pn); cases.append(('propre · téléphone + bruit', s, pn, None))

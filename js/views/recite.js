@@ -143,6 +143,7 @@ export default async function recite(el, ctx, params = []) {
       if (sp && !sp.classList.contains('err') && !sp.classList.contains('skip')) sp.classList.add('ok');
       sp?.classList.remove('hid');
     }
+    if (TEST && upTo > maxDone) window.__recite?.shown.push([Math.round(performance.now()), upTo]);
     maxDone = Math.max(maxDone, upTo);
   }
   function setCur(k) {
@@ -161,7 +162,9 @@ export default async function recite(el, ctx, params = []) {
       // On avance sur le mot ATTENDU du passage (le suivi de Tilawa reste dans le passage déclaré),
       // pas sur le mot « entendu », qui peut sauter vers une phrase semblable ailleurs (ex. « ar-Rahmân ar-Rahîm »).
       const ex = e.expected && e.expected.surah === s ? idx.get(refKey(e.expected)) : null;
-      if (ex != null && (st === 'locked' || st === 'ambiguous')) { reveal(ex - 1); setCur(refKey(e.expected)); }
+      // Le mot signalé est celui que l'élève vient de dire (fin de ce qui a été reconnu) : on l'affiche tout de suite,
+      // et le soulignement passe au mot suivant (avant : affiché un mot trop tard).
+      if (ex != null && (st === 'locked' || st === 'ambiguous')) { if (TUNE.oldReveal) { reveal(ex - 1); setCur(refKey(e.expected)); } else { reveal(ex); const nx = flat[ex + 1]; setCur(nx ? `${nx.a}:${nx.w}` : ''); } }
       // dernier mot du passage : il n'y a plus de mot « attendu » après lui
       const ob = e.observed?.[0]?.word;
       if (ob && st === 'locked' && ob.surah === s && idx.get(refKey(ob)) === flat.length - 1 && ex === flat.length - 1) reveal(flat.length - 1);
@@ -246,7 +249,7 @@ export default async function recite(el, ctx, params = []) {
     if (!alive) return;
     resetMarks();
     session = tw.startMemorization({ surah: s, fromAyah: from, toAyah: to }, { confirm: TUNE.confirm, ...(TUNE.minConfidence != null && { minConfidence: TUNE.minConfidence }) });
-    if (TEST) window.__recite = { log: [], get marks() { return [...marks.values()].map(m => ({ cls: m.e.errorClass, at: m.k, state: m.state })); }, get done() { return maxDone + 1; }, total: flat.length };
+    if (TEST) window.__recite = { log: [], shown: [], t0: Math.round(performance.now()), get marks() { return [...marks.values()].map(m => ({ cls: m.e.errorClass, at: m.k, state: m.state })); }, get done() { return maxDone + 1; }, total: flat.length };
     if (TEST) session.subscribe(e => window.__recite.log.push({ t: Math.round(performance.now()), type: e.type, st: e.state, cls: e.errorClass, at: e.location ? `${e.location.ayah}:${e.location.word}` : e.expected ? `${e.expected.ayah}:${e.expected.word}` : '' }));
     session.subscribe(onEvent);
     rec = []; recLen = 0;

@@ -76,7 +76,7 @@ export default async function recite(el, ctx, params = []) {
   let from = 1, to = surah(s).ayahs, hide = pref.hide ?? true;
   // Correction à voix haute : en cas d'erreur, ou si l'élève bloque, le récitateur dit le mot juste.
   let fixOn = TEST ? !!TUNE.autoFix : pref.fix ?? true;
-  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0;
+  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0, afterFix = false;
   const said = new Set();   // mots déjà dits par le récitateur pendant cette récitation
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
@@ -177,16 +177,17 @@ export default async function recite(el, ctx, params = []) {
       if (ex != null && (st === 'locked' || st === 'ambiguous')) {
         if (TUNE.oldReveal) { reveal(ex - 1); setCur(refKey(e.expected)); }
         else if (ex <= maxDone) { jump = null; }          // retour en arrière (phrase semblable plus haut) : on ne recule pas
-        else if (ex - maxDone - 1 < 2 || maxDone < 0) { jump = null; reveal(ex); }   // au tout début, l'écoute se cale : pas de saut
+        else if (ex - maxDone - 1 < 2 || maxDone < 0) { jump = null; afterFix = false; reveal(ex); }   // au tout début, l'écoute se cale : pas de saut
         else if (!jump || ex < jump.to || ex > jump.to + 4) jump = { to: ex };   // saut : on attend la confirmation
-        else if (Date.now() < calmUntil || fixing) { jump = null; }   // juste après une correction : on attend que l'élève reprenne au mot corrigé
+        else if (fixing || Date.now() < calmUntil) { if (!jump) jump = { to: ex }; }   // juste après une correction : on laisse à l'élève le temps de reprendre
         else { // le saut se confirme : les mots passés n'ont pas été récités
           const from = maxDone + 1;
           if (TEST) window.__recite?.gaps.push([from, jump.to - 1]);
-          if (fixOn && !said.has(from)) { jump = null; correctAt(from); }   // l'élève reprend au mot oublié : rien n'est affiché après
+          // après une correction, l'élève a continué plus loin au lieu de reprendre : on le suit (pas de nouvelle correction en chaîne)
+          if (fixOn && !afterFix && !said.has(from)) { jump = null; correctAt(from); }   // l'élève reprend au mot oublié : rien n'est affiché après
           else {
             for (let i = from; i < jump.to; i++) { const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok'); w.classList.add('skip'); } }
-            jump = null; reveal(ex);
+            jump = null; afterFix = false; reveal(ex);
           }
         }
         const nx = flat[maxDone + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
@@ -212,7 +213,7 @@ export default async function recite(el, ctx, params = []) {
         if (navigator.vibrate) try { navigator.vibrate(120); } catch (x) { /* */ }
         if (fixOn && e.errorClass !== 'added_word' && idx.get(k) != null) correctAt(idx.get(k));
         drawErrors();
-      } else if (e.state === 'resolved') { sp.classList.add('ok'); sp.classList.remove('hid'); drawErrors(); }
+      } else if (e.state === 'resolved') { if (idx.get(k) <= maxDone) { sp.classList.add('ok'); sp.classList.remove('hid'); } else if (hide) sp.classList.add('hid'); drawErrors(); }   // pas de mot affiché plus loin que l'élève
       else drawErrors();
     }
   }
@@ -272,7 +273,7 @@ export default async function recite(el, ctx, params = []) {
       w.classList.remove('ok', 'skip'); if (hide) w.classList.add('hid');
     }
     const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok', 'skip'); w.classList.add('err'); }
-    maxDone = i; jump = null;
+    maxDone = i; jump = null; afterFix = true;
     const nx = flat[i + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
     sayWord(i, 'error');
   }
@@ -336,7 +337,7 @@ export default async function recite(el, ctx, params = []) {
       setStatus(r === 'denied' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur pour ce site.' : r === 'insecure-context' ? 'Le micro demande une connexion sécurisée (https).' : 'Aucun micro disponible sur cet appareil.', 'warn');
       return;
     }
-    wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; said.clear(); watchStuck();
+    wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; afterFix = false; said.clear(); watchStuck();
     micBtn.disabled = false; micBtn.classList.add('on'); micBtn.textContent = '⏹'; micBtn.setAttribute('aria-label', 'Terminer');
     $('#rm-hint', el).disabled = false; $('#rm-reset', el).disabled = false;
     lockSettings(true);

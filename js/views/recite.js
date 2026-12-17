@@ -4,7 +4,7 @@
 // La prononciation (tajwid) n'est pas jugée : nos essais montrent encore trop de fausses alertes ; c'est le rôle du professeur.
 import { $, $$, esc, toast, confetti } from '../lib/dom.js';
 import { SURAHS, surah } from '../data/surahs.js';
-import { wordAudio, verseAudio } from '../data/lessons.js';
+import { wordAudio, verseAudio, skeleton } from '../data/lessons.js';
 import { arabicDigits } from '../data/quran.js';
 import { keepAwake } from '../lib/awake.js';
 
@@ -76,7 +76,7 @@ export default async function recite(el, ctx, params = []) {
   let from = 1, to = surah(s).ayahs, hide = pref.hide ?? true;
   // Correction à voix haute : en cas d'erreur, ou si l'élève bloque, le récitateur dit le mot juste.
   let fixOn = TEST ? !!TUNE.autoFix : pref.fix ?? true;
-  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0, afterFix = false;
+  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0, afterFix = false, lastEx = null;
   const said = new Set();   // mots déjà dits par le récitateur pendant cette récitation
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
@@ -174,9 +174,14 @@ export default async function recite(el, ctx, params = []) {
       // et le soulignement passe au mot suivant (avant : affiché un mot trop tard).
       if (st === 'locked' || st === 'ambiguous') heardAt = Date.now();
       if (st === 'lost') lostAt = lostAt || Date.now(); else if (st === 'locked' || st === 'ambiguous') lostAt = 0;
-      if (ex != null && (st === 'locked' || st === 'ambiguous')) {
+      const prevEx = lastEx; if (ex != null) lastEx = ex;
+      if (ex != null && ex !== prevEx && (st === 'locked' || st === 'ambiguous')) {
         if (TUNE.oldReveal) { reveal(ex - 1); setCur(refKey(e.expected)); }
-        else if (ex <= maxDone) { jump = null; }          // retour en arrière (phrase semblable plus haut) : on ne recule pas
+        else if (ex <= maxDone) {          // l'écoute croit l'élève revenu plus haut : on ne recule jamais
+          jump = null;
+          const nx = flat[maxDone + 1];
+          if (ex !== lastEx && nx && skeleton(flat[ex].ar) === skeleton(nx.ar)) reveal(maxDone + 1);   // même mot que le suivant : c'est la suite
+        }
         else if (ex - maxDone - 1 < 2 || maxDone < 0) { jump = null; afterFix = false; reveal(ex); }   // au tout début, l'écoute se cale : pas de saut
         else if (!jump || ex < jump.to || ex > jump.to + 4) jump = { to: ex };   // saut : on attend la confirmation
         else if (fixing || Date.now() < calmUntil) { if (!jump) jump = { to: ex }; }   // juste après une correction : on laisse à l'élève le temps de reprendre
@@ -211,7 +216,8 @@ export default async function recite(el, ctx, params = []) {
           const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w && !w.classList.contains('err')) { w.classList.remove('ok', 'hid'); w.classList.add('skip'); }
         }
         if (navigator.vibrate) try { navigator.vibrate(120); } catch (x) { /* */ }
-        if (fixOn && e.errorClass !== 'added_word' && idx.get(k) != null) correctAt(idx.get(k));
+        const ei = idx.get(k);
+        if (fixOn && e.errorClass !== 'added_word' && ei != null && ei >= maxDone - 2) sayWord(ei, 'error');
         drawErrors();
       } else if (e.state === 'resolved') { if (idx.get(k) <= maxDone) { sp.classList.add('ok'); sp.classList.remove('hid'); } else if (hide) sp.classList.add('hid'); drawErrors(); }   // pas de mot affiché plus loin que l'élève
       else drawErrors();
@@ -268,10 +274,6 @@ export default async function recite(el, ctx, params = []) {
   // et l'affichage repart de là, au rythme de l'élève qui reprend à partir de ce mot.
   function correctAt(i) {
     if (!mic || fixing || said.has(i) || !flat[i]) return;
-    for (let j = i + 1; j <= maxDone && j < flat.length; j++) {
-      const w = wordEl(`${flat[j].a}:${flat[j].w}`); if (!w || w.classList.contains('err')) continue;
-      w.classList.remove('ok', 'skip'); if (hide) w.classList.add('hid');
-    }
     const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok', 'skip'); w.classList.add('err'); }
     maxDone = i; jump = null; afterFix = true;
     const nx = flat[i + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
@@ -337,7 +339,7 @@ export default async function recite(el, ctx, params = []) {
       setStatus(r === 'denied' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur pour ce site.' : r === 'insecure-context' ? 'Le micro demande une connexion sécurisée (https).' : 'Aucun micro disponible sur cet appareil.', 'warn');
       return;
     }
-    wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; afterFix = false; said.clear(); watchStuck();
+    wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; afterFix = false; lastEx = null; said.clear(); watchStuck();
     micBtn.disabled = false; micBtn.classList.add('on'); micBtn.textContent = '⏹'; micBtn.setAttribute('aria-label', 'Terminer');
     $('#rm-hint', el).disabled = false; $('#rm-reset', el).disabled = false;
     lockSettings(true);

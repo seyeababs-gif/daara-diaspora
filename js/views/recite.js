@@ -266,13 +266,13 @@ export default async function recite(el, ctx, params = []) {
   // Correction : on revient au mot fautif. Ce qui avait été affiché après lui est de nouveau caché,
   // et l'affichage repart de là, au rythme de l'élève qui reprend à partir de ce mot.
   function correctAt(i) {
-    if (fixing || said.has(i) || !flat[i]) return;
+    if (!mic || fixing || said.has(i) || !flat[i]) return;
     for (let j = i + 1; j <= maxDone && j < flat.length; j++) {
       const w = wordEl(`${flat[j].a}:${flat[j].w}`); if (!w || w.classList.contains('err')) continue;
       w.classList.remove('ok', 'skip'); if (hide) w.classList.add('hid');
     }
     const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok', 'skip'); w.classList.add('err'); }
-    maxDone = Math.min(maxDone, i); jump = null;
+    maxDone = i; jump = null;
     const nx = flat[i + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
     sayWord(i, 'error');
   }

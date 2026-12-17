@@ -38,14 +38,17 @@ const errText = e => [e?.name, e?.message, e?.stage && `étape ${e.stage}`, e?.c
 // Le module est chargé dès l'ouverture de la page : sur iPhone, le micro doit être ouvert DANS le toucher
 // (prepareMicrophone), donc le module doit déjà être là à ce moment-là.
 let engineP = null, onProg = null, MOD = null;
+// Banc d'essai automatique (scripts/qa/recite_eval.py) : réglages imposés par le test, jamais par l'élève.
+const TEST = (() => { try { return JSON.parse(localStorage.getItem('alk.recite.test') || 'null'); } catch (e) { return null; } })();
+const TUNE = { tier: 'lite', confirm: { after: 'next-word' }, minConfidence: undefined, ...(TEST?.tune || {}) };
 const modP = () => import('../../vendor/tilawa/tilawa.js').then(m => (MOD = m));
 function engine() {
   if (!engineP) {
     // Fichiers servis par notre propre site (vendor/tilawa/v3/) ; le site de Tilawa en secours.
     const own = new URL('vendor/tilawa/v3/', location.href).href;
-    const make = (m, assetBase) => m.createTilawa({ tier: 'lite', telemetry: false, storage: safeStorage(), assetBase, onProgress: p => onProg?.(p) });
+    const make = (m, assetBase) => m.createTilawa({ tier: TUNE.tier, telemetry: false, storage: safeStorage(), assetBase, onProgress: p => onProg?.(p) });
     engineP = modP()
-      .then(m => make(m, own).catch(e => { console.warn('Tilawa (site) :', e); return make(m, 'https://tilawa.dev/v3/'); }))
+      .then(m => (TUNE.tier === 'lite' ? make(m, own) : Promise.reject(new Error('modèle hors site'))).catch(e => { console.warn('Tilawa (site) :', e); return make(m, 'https://tilawa.dev/v3/'); }))
       .catch(e => { engineP = null; throw e; });
   }
   return engineP;
@@ -233,7 +236,9 @@ export default async function recite(el, ctx, params = []) {
     prog.hidden = true;
     if (!alive) return;
     resetMarks();
-    session = tw.startMemorization({ surah: s, fromAyah: from, toAyah: to }, { confirm: { after: 'next-word' } });
+    session = tw.startMemorization({ surah: s, fromAyah: from, toAyah: to }, { confirm: TUNE.confirm, ...(TUNE.minConfidence != null && { minConfidence: TUNE.minConfidence }) });
+    if (TEST) window.__recite = { log: [], get marks() { return [...marks.values()].map(m => ({ cls: m.e.errorClass, at: m.k, state: m.state })); }, get done() { return maxDone + 1; }, total: flat.length };
+    if (TEST) session.subscribe(e => window.__recite.log.push({ t: Math.round(performance.now()), type: e.type, st: e.state, cls: e.errorClass, at: e.location ? `${e.location.ayah}:${e.location.word}` : e.expected ? `${e.expected.ayah}:${e.expected.word}` : '' }));
     session.subscribe(onEvent);
     rec = []; recLen = 0;
     session.onAudio?.(pcm => { if (recLen < 16000 * 600) { rec.push(pcm.slice()); recLen += pcm.length; } });
@@ -308,6 +313,7 @@ export default async function recite(el, ctx, params = []) {
   $('#rm-to', el).addEventListener('change', e => { to = +e.target.value; draw(); });
 
   await draw();
+  if (TEST?.auto) { window.__reciteStart = () => start(); window.__reciteStop = () => stop(); }
   // l'outil se prépare pendant que l'élève choisit son passage (et tout est prêt au premier toucher)
   engine().then(() => { if (alive && !mic) { prog.hidden = true; if (/Préparation|téléchargement/.test(status.textContent)) setStatus('Prêt. Touchez le micro, puis récitez posément.'); } }).catch(() => {});
 

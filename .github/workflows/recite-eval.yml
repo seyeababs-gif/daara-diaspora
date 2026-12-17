@@ -1,0 +1,33 @@
+name: Banc d'essai Réciter
+on:
+  workflow_dispatch:
+    inputs:
+      surahs: { default: '1,112,113,114,103' }
+permissions: { contents: write }
+jobs:
+  eval:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: actuel, tune: '{"tier":"lite","confirm":{"after":"next-word"}}' }
+          - { name: lite-delai, tune: '{"tier":"lite","confirm":{"after":"delay","ms":2500}}' }
+          - { name: lite-delai-strict, tune: '{"tier":"lite","confirm":{"after":"delay","ms":2500},"minConfidence":0.75}' }
+          - { name: complet-delai, tune: '{"tier":"full","confirm":{"after":"delay","ms":2500}}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Outils
+        run: |
+          sudo apt-get install -y -q ffmpeg >/dev/null || true
+          pip install -q playwright==1.47.0
+          for i in 1 2 3; do timeout 240 python -m playwright install --with-deps chromium && break; sleep 5; done
+      - name: Mesure
+        env: { SURAHS: '${{ inputs.surahs }}' }
+        run: |
+          sed -i 's/DESIGN_MODE: false/DESIGN_MODE: true/' js/config.js
+          (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 1
+          python scripts/qa/recite_eval.py '${{ matrix.name }}' '${{ matrix.tune }}'

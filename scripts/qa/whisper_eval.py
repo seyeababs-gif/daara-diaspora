@@ -80,7 +80,7 @@ for name, s, f, want in cases:
     for a in range(1, n + 1):
         for wi, w in enumerate(words[a - 1]): ref.append(w); keys.append((a, wi + 1))
     t0 = time.time()
-    out = asr(f, generate_kwargs={'language': 'arabic', 'task': 'transcribe'})
+    out = asr(f)   # le modèle est déjà réglé pour l'arabe (forced_decoder_ids)
     hyp = [w for w in out['text'].split() if norm(w)]
     errs = mistakes(keys, ref, hyp)
     secs = time.time() - t0

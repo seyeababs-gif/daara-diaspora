@@ -177,7 +177,7 @@ export default async function recite(el, ctx, params = []) {
       if (ex != null && (st === 'locked' || st === 'ambiguous')) {
         if (TUNE.oldReveal) { reveal(ex - 1); setCur(refKey(e.expected)); }
         else if (ex <= maxDone) { jump = null; }          // retour en arrière (phrase semblable plus haut) : on ne recule pas
-        else if (ex - maxDone - 1 < 2) { jump = null; reveal(ex); }
+        else if (ex - maxDone - 1 < 2 || maxDone < 0) { jump = null; reveal(ex); }   // au tout début, l'écoute se cale : pas de saut
         else if (!jump || ex < jump.to || ex > jump.to + 4) jump = { to: ex };   // saut : on attend la confirmation
         else if (Date.now() < calmUntil || fixing) { jump = null; reveal(ex); }
         else { // le saut se confirme : les mots passés n'ont pas été récités

@@ -4,7 +4,6 @@
 # telles quelles (aucune erreur ne doit être signalée) ou modifiées (mot oublié, mot changé, verset sauté :
 # l'erreur doit être trouvée au bon endroit). Mesure aussi le suivi (le texte va-t-il jusqu'au bout ?).
 import json, os, subprocess, sys, time, urllib.request, random
-from playwright.sync_api import sync_playwright
 
 SURAHS = [int(x) for x in os.environ.get('SURAHS', '1,112,113,114,103').split(',')]
 B = 'http://localhost:8765/'

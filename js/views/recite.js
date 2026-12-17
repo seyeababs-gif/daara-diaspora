@@ -76,7 +76,7 @@ export default async function recite(el, ctx, params = []) {
   let from = 1, to = surah(s).ayahs, hide = pref.hide ?? true;
   // Correction à voix haute : en cas d'erreur, ou si l'élève bloque, le récitateur dit le mot juste.
   let fixOn = TEST ? !!TUNE.autoFix : pref.fix ?? true;
-  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0;
+  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0;
   const said = new Set();   // mots déjà dits par le récitateur pendant cette récitation
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
@@ -172,12 +172,14 @@ export default async function recite(el, ctx, params = []) {
       const ex = e.expected && e.expected.surah === s ? idx.get(refKey(e.expected)) : null;
       // Le mot signalé est celui que l'élève vient de dire (fin de ce qui a été reconnu) : on l'affiche tout de suite,
       // et le soulignement passe au mot suivant (avant : affiché un mot trop tard).
+      if (st === 'locked' || st === 'ambiguous') heardAt = Date.now();
       if (st === 'lost') lostAt = lostAt || Date.now(); else if (st === 'locked' || st === 'ambiguous') lostAt = 0;
       if (ex != null && (st === 'locked' || st === 'ambiguous')) {
         if (TUNE.oldReveal) { reveal(ex - 1); setCur(refKey(e.expected)); }
         else if (ex <= maxDone) { jump = null; }          // retour en arrière (phrase semblable plus haut) : on ne recule pas
         else if (ex - maxDone - 1 < 2) { jump = null; reveal(ex); }
         else if (!jump || ex < jump.to || ex > jump.to + 4) jump = { to: ex };   // saut : on attend la confirmation
+        else if (Date.now() < calmUntil || fixing) { jump = null; reveal(ex); }
         else { // le saut se confirme : les mots passés n'ont pas été récités
           const from = maxDone + 1;
           for (let i = from; i < jump.to; i++) { const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok'); w.classList.add('skip'); } }
@@ -256,7 +258,7 @@ export default async function recite(el, ctx, params = []) {
     } catch (e) { /* son indisponible : on continue sans */ }
     audio.pause(); sp?.classList.remove('peek');
     await new Promise(r => setTimeout(r, 250));   // la fin du son ne doit pas être entendue par le micro
-    hush(false); fixing = false; lastMove = Date.now();
+    hush(false); fixing = false; lastMove = Date.now(); calmUntil = Date.now() + 3000;
     if (mic) setStatus(why === 'stuck' ? 'À vous : continuez.' : 'À vous : reprenez à partir de ce mot.', 'good');
   }
   // L'élève bloque (plus rien n'avance pendant 5 s) : le récitateur lui souffle le mot suivant, une fois par mot.
@@ -266,7 +268,7 @@ export default async function recite(el, ctx, params = []) {
       if (!mic || !fixOn || fixing || maxDone < 0) return;
       const next = maxDone + 1;
       const idle = Date.now() - lastMove, lost = lostAt && Date.now() - lostAt > 2500;
-      if (next >= flat.length || hinted === next || (idle < 5000 && !lost)) return;
+      if (next >= flat.length || hinted === next || (idle < 5000 && !lost) || Date.now() - heardAt < 2500) return;
       hinted = next; sayWord(next, 'stuck');
     }, 700);
   };

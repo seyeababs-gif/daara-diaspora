@@ -22,7 +22,7 @@ jobs:
         with: { python-version: '3.12' }
       - name: Outils
         run: |
-          sudo apt-get install -y -q ffmpeg >/dev/null || true
+          for i in 1 2 3; do (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null) && break; sleep 5; done; ffmpeg -version | head -1
           pip install -q playwright==1.47.0
           for i in 1 2 3; do timeout 240 python -m playwright install --with-deps chromium && break; sleep 5; done
       - name: Mesure

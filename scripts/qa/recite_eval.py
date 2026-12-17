@@ -5,7 +5,7 @@
 import json, os, subprocess, sys, time, urllib.request, random
 from playwright.sync_api import sync_playwright
 
-from recite_cases import cases, NV, SEGS, get, dur, W
+from recite_cases import cases, NV, SEGS, get, dur, W, B
 NAME, TUNE = sys.argv[1], json.loads(sys.argv[2])
 
 # ---------- Passage dans l'application ----------

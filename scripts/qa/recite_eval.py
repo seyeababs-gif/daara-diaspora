@@ -22,7 +22,7 @@ with sync_playwright() as p:
         pg.evaluate("window.__reciteStart()")
         pg.wait_for_timeout(int(d * 1000) + 4000)
         pg.evaluate("window.__reciteStop()"); pg.wait_for_timeout(2500)
-        r = pg.evaluate("({ marks: window.__recite.marks.filter(m => m.state === 'confirmed'), done: window.__recite.done, total: window.__recite.total, status: document.querySelector('#rm-status').textContent, shown: window.__recite.shown, t0: window.__recite.t0 })")
+        r = pg.evaluate("({ marks: window.__recite.marks.filter(m => m.state === 'confirmed'), done: window.__recite.done, total: window.__recite.total, status: document.querySelector('#rm-status').textContent, shown: window.__recite.shown, fixes: window.__recite.fixes, gaps: window.__recite.gaps, t0: window.__recite.t0 })")
         lag = None
         if name == 'propre · Alafasy':
             # retard d'affichage : moment où le mot apparaît − moment où il finit d'être prononcé
@@ -43,9 +43,9 @@ with sync_playwright() as p:
             cls, a, w = want
             hit = [m for m in r['marks'] if int(m['at'].split(':')[0]) == a and (cls == 'skipped_passage' or abs(int(m['at'].split(':')[1]) - w) <= 1)]
             extra = [m for m in r['marks'] if m not in hit]
-            row = {'cas': name, 's': s, 'trouvée': bool(hit), 'classe': hit[0]['cls'] if hit else '', 'fausses': len(extra), 'suivi': ok_track, 'attendu': f'{cls} {a}:{w}', 'vu': [f"{m['cls']} {m['at']}" for m in r['marks']]}
+            row = {'cas': name, 's': s, 'trouvée': bool(hit), 'classe': hit[0]['cls'] if hit else '', 'fausses': len(extra), 'suivi': ok_track, 'attendu': f'{cls} {a}:{w}', 'vu': [f"{m['cls']} {m['at']}" for m in r['marks']], 'voix': r.get('fixes'), 'sauts': r.get('gaps')}
         else:
-            row = {'cas': name, 's': s, 'fausses': len(r['marks']), 'suivi': ok_track, 'retard': lag, 'vu': [f"{m['cls']} {m['at']}" for m in r['marks']], 'avance': f"{r['done']}/{r['total']}"}
+            row = {'cas': name, 's': s, 'fausses': len(r['marks']), 'suivi': ok_track, 'retard': lag, 'vu': [f"{m['cls']} {m['at']}" for m in r['marks']], 'avance': f"{r['done']}/{r['total']}", 'voix': r.get('fixes'), 'sauts': r.get('gaps')}
         res.append(row); print(json.dumps(row, ensure_ascii=False), flush=True)
 
 clean = [r for r in res if 'trouvée' not in r]; err = [r for r in res if 'trouvée' in r]

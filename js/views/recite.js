@@ -76,13 +76,16 @@ export default async function recite(el, ctx, params = []) {
   let from = 1, to = surah(s).ayahs, hide = pref.hide ?? true;
   // Correction à voix haute : en cas d'erreur, ou si l'élève bloque, le récitateur dit le mot juste.
   let fixOn = TEST ? !!TUNE.autoFix : pref.fix ?? true;
-  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null;
+  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0;
+  const said = new Set();   // mots déjà dits par le récitateur pendant cette récitation
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
   let ayahs = null, flat = [], idx = new Map(), maxDone = -1, mic = null, session = null, wake = null, alive = true;
   let rec = [], recLen = 0; // l'enregistrement de la récitation (reste sur le téléphone ; téléchargeable pour signaler un souci)
   const marks = new Map(); // id d'erreur → { e, state }
   const audio = new Audio();
+  audio.setAttribute('playsinline', '');
+  const SILENCE = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
   el.innerHTML = `<div class="play rm">
     <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/eleve">← Accueil</a><a class="btn ghost sm" href="#/ecoute/${s}" id="rm-listen">🎧 Écouter d'abord</a></div>
@@ -169,7 +172,21 @@ export default async function recite(el, ctx, params = []) {
       const ex = e.expected && e.expected.surah === s ? idx.get(refKey(e.expected)) : null;
       // Le mot signalé est celui que l'élève vient de dire (fin de ce qui a été reconnu) : on l'affiche tout de suite,
       // et le soulignement passe au mot suivant (avant : affiché un mot trop tard).
-      if (ex != null && (st === 'locked' || st === 'ambiguous')) { if (TUNE.oldReveal) { reveal(ex - 1); setCur(refKey(e.expected)); } else { reveal(ex); const nx = flat[ex + 1]; setCur(nx ? `${nx.a}:${nx.w}` : ''); } }
+      if (st === 'lost') lostAt = lostAt || Date.now(); else if (st === 'locked' || st === 'ambiguous') lostAt = 0;
+      if (ex != null && (st === 'locked' || st === 'ambiguous')) {
+        if (TUNE.oldReveal) { reveal(ex - 1); setCur(refKey(e.expected)); }
+        else if (ex <= maxDone) { jump = null; }          // retour en arrière (phrase semblable plus haut) : on ne recule pas
+        else if (ex - maxDone - 1 < 2) { jump = null; reveal(ex); }
+        else if (!jump || ex < jump.to || ex > jump.to + 4) jump = { to: ex };   // saut : on attend la confirmation
+        else { // le saut se confirme : les mots passés n'ont pas été récités
+          const from = maxDone + 1;
+          for (let i = from; i < jump.to; i++) { const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok'); w.classList.add('skip'); } }
+          if (TEST) window.__recite?.gaps.push([from, jump.to - 1]);
+          jump = null; reveal(ex);
+          if (fixOn) sayWord(from, 'error');
+        }
+        const nx = flat[maxDone + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
+      }
       // dernier mot du passage : il n'y a plus de mot « attendu » après lui
       const ob = e.observed?.[0]?.word;
       if (ob && st === 'locked' && ob.surah === s && idx.get(refKey(ob)) === flat.length - 1 && ex === flat.length - 1) reveal(flat.length - 1);
@@ -226,8 +243,9 @@ export default async function recite(el, ctx, params = []) {
   // Pendant que le récitateur parle, le micro est mis en silence : sa voix n'est pas prise pour celle de l'élève.
   const hush = on => { try { gate?.getAudioTracks().forEach(t => { t.enabled = !on; }); } catch (e) { /* */ } };
   async function sayWord(i, why) {
-    const f = flat[i]; if (!f || fixing || !mic) return;
-    fixing = true; hush(true);
+    const f = flat[i]; if (!f || fixing || !mic || said.has(i)) return;
+    said.add(i); fixing = true; hush(true);
+    if (TEST) window.__recite?.fixes.push([i, why]);
     const sp = wordEl(`${f.a}:${f.w}`); sp?.classList.add('peek');
     setStatus(why === 'stuck' ? '🔊 Le mot suivant…' : '🔊 Écoutez le mot juste…', 'warn');
     try {
@@ -247,7 +265,8 @@ export default async function recite(el, ctx, params = []) {
     stuckT = setInterval(() => {
       if (!mic || !fixOn || fixing || maxDone < 0) return;
       const next = maxDone + 1;
-      if (next >= flat.length || hinted === next || Date.now() - lastMove < 5000) return;
+      const idle = Date.now() - lastMove, lost = lostAt && Date.now() - lostAt > 2500;
+      if (next >= flat.length || hinted === next || (idle < 5000 && !lost)) return;
       hinted = next; sayWord(next, 'stuck');
     }, 700);
   };
@@ -265,6 +284,9 @@ export default async function recite(el, ctx, params = []) {
 
   async function start() {
     micBtn.disabled = true;
+    // iPhone : le son n'est permis que s'il démarre pendant un toucher. On « ouvre » le lecteur maintenant
+    // (silence très court) pour que la voix du récitateur puisse ensuite corriger sans toucher l'écran.
+    if (fixOn) { try { audio.src = SILENCE; audio.play().catch(() => {}); } catch (e) { /* */ } }
     // iPhone : micro et son ouverts tout de suite, pendant le toucher (avant toute attente)
     let prep = null;
     try { prep = MOD?.prepareMicrophone?.() || null; } catch (e) { prep = null; }
@@ -283,7 +305,7 @@ export default async function recite(el, ctx, params = []) {
     if (!alive) return;
     resetMarks();
     session = tw.startMemorization({ surah: s, fromAyah: from, toAyah: to }, { confirm: TUNE.confirm, ...(TUNE.minConfidence != null && { minConfidence: TUNE.minConfidence }) });
-    if (TEST) window.__recite = { log: [], shown: [], t0: Math.round(performance.now()), get marks() { return [...marks.values()].map(m => ({ cls: m.e.errorClass, at: m.k, state: m.state })); }, get done() { return maxDone + 1; }, total: flat.length };
+    if (TEST) window.__recite = { log: [], shown: [], fixes: [], gaps: [], t0: Math.round(performance.now()), get marks() { return [...marks.values()].map(m => ({ cls: m.e.errorClass, at: m.k, state: m.state })); }, get done() { return maxDone + 1; }, total: flat.length };
     if (TEST) session.subscribe(e => window.__recite.log.push({ t: Math.round(performance.now()), type: e.type, st: e.state, cls: e.errorClass, at: e.location ? `${e.location.ayah}:${e.location.word}` : e.expected ? `${e.expected.ayah}:${e.expected.word}` : '' }));
     session.subscribe(onEvent);
     rec = []; recLen = 0;
@@ -297,7 +319,7 @@ export default async function recite(el, ctx, params = []) {
       setStatus(r === 'denied' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur pour ce site.' : r === 'insecure-context' ? 'Le micro demande une connexion sécurisée (https).' : 'Aucun micro disponible sur cet appareil.', 'warn');
       return;
     }
-    wake = keepAwake(); lastMove = Date.now(); hinted = -1; watchStuck();
+    wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; said.clear(); watchStuck();
     micBtn.disabled = false; micBtn.classList.add('on'); micBtn.textContent = '⏹'; micBtn.setAttribute('aria-label', 'Terminer');
     $('#rm-hint', el).disabled = false; $('#rm-reset', el).disabled = false;
     lockSettings(true);

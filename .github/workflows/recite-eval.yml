@@ -11,11 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: actuel, tune: '{"tier":"lite","confirm":{"after":"next-word"}}' }
-          - { name: lite-delai, tune: '{"tier":"lite","confirm":{"after":"delay","ms":2500}}' }
-          - { name: lite-delai-strict, tune: '{"tier":"lite","confirm":{"after":"delay","ms":2500},"minConfidence":0.75}' }
-          - { name: complet-delai, tune: '{"tier":"full","confirm":{"after":"delay","ms":2500}}' }
+        cfg:
+          - 'actuel|{"tier":"lite","confirm":{"after":"next-word"}}'
+          - 'lite-delai|{"tier":"lite","confirm":{"after":"delay","ms":2500}}'
+          - 'complet-mot|{"tier":"full","confirm":{"after":"next-word"}}'
+          - 'complet-delai|{"tier":"full","confirm":{"after":"delay","ms":2500}}'
+        group: ['1,112,113', '114,103']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,8 +27,8 @@ jobs:
           pip install -q playwright==1.47.0
           for i in 1 2 3; do timeout 240 python -m playwright install --with-deps chromium && break; sleep 5; done
       - name: Mesure
-        env: { SURAHS: '${{ inputs.surahs }}' }
+        env: { SURAHS: '${{ matrix.group }}', CFG: '${{ matrix.cfg }}' }
         run: |
           sed -i 's/DESIGN_MODE: false/DESIGN_MODE: true/' js/config.js
           (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 1
-          python scripts/qa/recite_eval.py '${{ matrix.name }}' '${{ matrix.tune }}'
+          python scripts/qa/recite_eval.py "${CFG%%|*}" "${CFG#*|}"

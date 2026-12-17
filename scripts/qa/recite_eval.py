@@ -63,12 +63,16 @@ def cut(src, out, spans):
     lst = out + '.txt'; open(lst, 'w').write(''.join(f"file '{p}'\n" for p in pieces))
     sh('ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', out)
 
+def fx(src, out, af):
+    sh('ffmpeg', '-y', '-i', src, '-af', af, '-ar', '16000', '-ac', '1', out)
+
 def phone_noise(src, out):
     """Comme au téléphone dans une pièce : bande étroite, un peu moins fort, bruit de fond."""
     sh('ffmpeg', '-y', '-i', src, '-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.02:sample_rate=16000',
        '-filter_complex', '[0]highpass=f=250,lowpass=f=3600,volume=0.7[v];[v][1]amix=inputs=2:duration=first:normalize=0', '-ar', '16000', '-ac', '1', out)
 
 sh('ffmpeg', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono', '-t', '0.5', f'{W}/sil.wav')
+sh('ffmpeg', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono', '-t', '3', f'{W}/pause.wav')
 # Un mot « étranger » pour simuler un mot faux : « ٱلْحَمْدُ » (1:2, premier mot), découpé chez Alafasy.
 _, fat = alafasy(1)
 donor = f'{W}/donor.wav'
@@ -84,6 +88,19 @@ for s in SURAHS:
     pn = f'{W}/ala{s}-tel.wav'; phone_noise(wav, pn); cases.append(('propre · téléphone + bruit', s, pn, None))
     cases.append(('propre · Husary', s, everyayah('Husary_128kbps', s, n), None))
     cases.append(('propre · Minshawi', s, everyayah('Minshawy_Murattal_128kbps', s, n), None))
+    # Comme un élève : plus lent, plus rapide, voix plus aiguë (femme / adolescent), loin du micro,
+    # une longue hésitation au milieu d'un verset, un verset repris depuis le début (aucun n'est une erreur).
+    o = f'{W}/ala{s}-lent.wav'; fx(wav, o, 'atempo=0.8'); cases.append(('élève · lent', s, o, None))
+    o = f'{W}/ala{s}-vite.wav'; fx(wav, o, 'atempo=1.2'); cases.append(('élève · rapide', s, o, None))
+    o = f'{W}/ala{s}-aigu.wav'; fx(wav, o, 'asetrate=16000*1.25,aresample=16000,atempo=0.8'); cases.append(('élève · voix aiguë', s, o, None))
+    o = f'{W}/ala{s}-loin.wav'; fx(wav, o, 'volume=0.35,aecho=0.8:0.7:40|80:0.25|0.15,highpass=f=200,lowpass=f=3400'); cases.append(('élève · loin du micro', s, o, None))
+    hv = next((v for v in verses if len(v['segs']) >= 4), None)
+    if hv:
+        mid = hv['segs'][len(hv['segs']) // 2][1]
+        o = f'{W}/ala{s}-pause.wav'; cut(wav, o, [(mid, mid, f'{W}/pause.wav')]); cases.append(('élève · hésitation 3 s', s, o, None))
+        o = f'{W}/ala{s}-reprise.wav'
+        sh('ffmpeg', '-y', '-i', wav, '-ss', str(hv['from'] / 1000), '-to', str(mid / 1000), '-ar', '16000', '-ac', '1', f'{W}/reprise{s}.wav')
+        cut(wav, o, [(mid, mid, f'{W}/reprise{s}.wav')]); cases.append(('élève · reprend le verset', s, o, None))
     # verset et mot du milieu (pas le premier ni le dernier : la reprise doit être possible)
     vs = [v for v in verses if len(v['segs']) >= 3 and v['a'] > 1] or [v for v in verses if len(v['segs']) >= 3]
     v = vs[len(vs) // 2]; wi = len(v['segs']) // 2; pos, a0, b0 = v['segs'][wi]
@@ -92,6 +109,8 @@ for s in SURAHS:
     if n >= 4:
         sv = verses[n // 2]
         o = f'{W}/ala{s}-saut.wav'; cut(wav, o, [(sv['from'], sv['to'], None)]); cases.append(('verset sauté', s, o, ('skipped_passage', sv['a'], 1)))
+    o2 = f'{W}/ala{s}-oubli-tel.wav'; phone_noise(f'{W}/ala{s}-oubli.wav', o2); cases.append(('mot oublié · téléphone', s, o2, ('omitted_word', v['a'], pos)))
+    o2 = f'{W}/ala{s}-faux-lent.wav'; fx(f'{W}/ala{s}-faux.wav', o2, 'atempo=0.85'); cases.append(('mot changé · lent', s, o2, ('wrong_word', v['a'], pos)))
 
 # ---------- Passage dans l'application ----------
 res = []
@@ -126,6 +145,7 @@ summary = {
   'fausses alertes au total (récitations justes)': sum(r['fausses'] for r in clean),
   'erreurs trouvées au bon endroit': f"{sum(r['trouvée'] for r in err)}/{len(err)}",
   'suivi jusqu\'au bout (récitations justes)': f"{sum(r['suivi'] for r in clean)}/{len(clean)}",
+  'élèves (lent, rapide, aigu, loin, hésitation, reprise) sans fausse alerte': f"{sum(r['fausses'] == 0 for r in clean if r['cas'].startswith('élève'))}/{sum(1 for r in clean if r['cas'].startswith('élève'))}",
 }
 print('RÉSUMÉ', json.dumps(summary, ensure_ascii=False))
 json.dump({'summary': summary, 'rows': res}, open(f'recite-{NAME}.json', 'w'), ensure_ascii=False, indent=1)

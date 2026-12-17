@@ -76,7 +76,7 @@ export default async function recite(el, ctx, params = []) {
   let from = 1, to = surah(s).ayahs, hide = pref.hide ?? true;
   // Correction à voix haute : en cas d'erreur, ou si l'élève bloque, le récitateur dit le mot juste.
   let fixOn = TEST ? !!TUNE.autoFix : pref.fix ?? true;
-  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0, afterFix = false, lastEx = null;
+  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0, afterFix = false, lastEx = null, maxGap = 0;
   const said = new Set();   // mots déjà dits par le récitateur pendant cette récitation
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
@@ -150,7 +150,7 @@ export default async function recite(el, ctx, params = []) {
       if (sp && !sp.classList.contains('err') && !sp.classList.contains('skip')) sp.classList.add('ok');
       sp?.classList.remove('hid');
     }
-    if (upTo > maxDone) lastMove = Date.now();
+    if (upTo > maxDone) { const now = Date.now(); if (lastMove && !fixing && now - lastMove < 20000) maxGap = Math.max(maxGap, now - lastMove); lastMove = now; }
     if (TEST && upTo > maxDone) window.__recite?.shown.push([Math.round(performance.now()), upTo]);
     maxDone = Math.max(maxDone, upTo);
   }
@@ -182,7 +182,7 @@ export default async function recite(el, ctx, params = []) {
           const nx = flat[maxDone + 1];
           if (ex !== lastEx && nx && skeleton(flat[ex].ar) === skeleton(nx.ar)) reveal(maxDone + 1);   // même mot que le suivant : c'est la suite
         }
-        else if (ex - maxDone - 1 < 2 || maxDone < 0) { jump = null; afterFix = false; reveal(ex); }   // au tout début, l'écoute se cale : pas de saut
+        else if (ex - maxDone - 1 < 3 || maxDone < 3 || !fixOn) { jump = null; afterFix = false; reveal(ex); }   // au tout début, l'écoute se cale : pas de saut
         else if (!jump || ex < jump.to || ex > jump.to + 4) jump = { to: ex };   // saut : on attend la confirmation
         else if (fixing || Date.now() < calmUntil) { if (!jump) jump = { to: ex }; }   // juste après une correction : on laisse à l'élève le temps de reprendre
         else { // le saut se confirme : les mots passés n'ont pas été récités
@@ -286,7 +286,9 @@ export default async function recite(el, ctx, params = []) {
       if (!mic || !fixOn || fixing || maxDone < 0) return;
       const next = maxDone + 1;
       const idle = Date.now() - lastMove, lost = lostAt && Date.now() - lostAt > 2500;
-      if (next >= flat.length || hinted === next || (idle < 5000 && !lost) || Date.now() - heardAt < 2500) return;
+      // délai avant de souffler : plus long en début de verset (on y respire), et jamais plus court que les pauses de l'élève
+      const wait = Math.min(15000, Math.max(flat[next]?.w === 1 ? 9000 : 5000, maxGap * 1.4));
+      if (next >= flat.length || hinted === next || (idle < wait && !lost) || Date.now() - heardAt < 2500) return;
       hinted = next; sayWord(next, 'stuck');
     }, 700);
   };
@@ -339,7 +341,7 @@ export default async function recite(el, ctx, params = []) {
       setStatus(r === 'denied' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur pour ce site.' : r === 'insecure-context' ? 'Le micro demande une connexion sécurisée (https).' : 'Aucun micro disponible sur cet appareil.', 'warn');
       return;
     }
-    wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; afterFix = false; lastEx = null; said.clear(); watchStuck();
+    wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; afterFix = false; lastEx = null; maxGap = 0; said.clear(); watchStuck();
     micBtn.disabled = false; micBtn.classList.add('on'); micBtn.textContent = '⏹'; micBtn.setAttribute('aria-label', 'Terminer');
     $('#rm-hint', el).disabled = false; $('#rm-reset', el).disabled = false;
     lockSettings(true);

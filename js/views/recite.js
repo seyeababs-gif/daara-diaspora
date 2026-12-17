@@ -85,13 +85,13 @@ export default async function recite(el, ctx, params = []) {
     <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/eleve">← Accueil</a><a class="btn ghost sm" href="#/ecoute/${s}" id="rm-listen">🎧 Écouter d'abord</a></div>
     <div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Apprendre en autonomie · nouveau</span><h2 style="margin:2px 0 6px">Réciter de mémoire</h2>
       <p style="margin:0;opacity:.92">Récitez à voix haute : le texte apparaît au fur et à mesure, et l'application vous signale un mot oublié, différent ou en trop.</p></div>
+    <div id="rm-tier"></div>
     <div class="card rm-set">
       <label class="rm-f"><span class="small mut">Sourate</span><select id="rm-s">${SURAHS.map(x => `<option value="${x.num}"${x.num === s ? ' selected' : ''}>${x.num} · ${esc(x.name)}</option>`).join('')}</select></label>
       <label class="rm-f sm"><span class="small mut">Du verset</span><select id="rm-from"></select></label>
       <label class="rm-f sm"><span class="small mut">au verset</span><select id="rm-to"></select></label>
       <label class="rm-hide"><input type="checkbox" id="rm-hide"${hide ? ' checked' : ''}> Cacher le texte</label>
     </div>
-    <div id="rm-tier"></div>
     <div class="card rm-page" id="rm-page" dir="rtl"><p class="mut" style="text-align:center">Chargement du texte…</p></div>
     <div class="rm-bar">
       <div class="rm-status" id="rm-status" aria-live="polite">Touchez le micro, puis récitez posément.</div>

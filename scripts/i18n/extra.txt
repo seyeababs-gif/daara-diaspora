@@ -576,3 +576,10 @@ Choisissez votre écoute pour commencer.|Choose your listening mode to start.
 changer|change
 légère|light
 précise|precise
+Le récitateur me corrige|The reciter corrects me
+🔊 Le mot suivant…|🔊 The next word…
+🔊 Écoutez le mot juste…|🔊 Listen to the right word…
+À vous : continuez.|Your turn: carry on.
+À vous : reprenez à partir de ce mot.|Your turn: start again from this word.
+Réciter de mémoire|Recite from memory
+« Apprendre » → « Réciter » : récitez à voix haute, le texte apparaît au fur et à mesure. Si un mot est oublié ou faux, ou si vous bloquez, le récitateur vous dit le mot juste (option « Le récitateur me corrige »).|“Learn” → “Recite”: recite out loud and the text appears as you go. If a word is forgotten or wrong, or if you get stuck, the reciter says the right word (option “The reciter corrects me”).

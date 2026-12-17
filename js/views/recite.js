@@ -74,6 +74,9 @@ export default async function recite(el, ctx, params = []) {
   const pref = loadPref();
   let s = Math.min(114, Math.max(1, +params[0] || pref.s || 112));
   let from = 1, to = surah(s).ayahs, hide = pref.hide ?? true;
+  // Correction à voix haute : en cas d'erreur, ou si l'élève bloque, le récitateur dit le mot juste.
+  let fixOn = TEST ? !!TUNE.autoFix : pref.fix ?? true;
+  let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null;
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
   let ayahs = null, flat = [], idx = new Map(), maxDone = -1, mic = null, session = null, wake = null, alive = true;
@@ -91,6 +94,7 @@ export default async function recite(el, ctx, params = []) {
       <label class="rm-f sm"><span class="small mut">Du verset</span><select id="rm-from"></select></label>
       <label class="rm-f sm"><span class="small mut">au verset</span><select id="rm-to"></select></label>
       <label class="rm-hide"><input type="checkbox" id="rm-hide"${hide ? ' checked' : ''}> Cacher le texte</label>
+      <label class="rm-hide"><input type="checkbox" id="rm-fix"${fixOn ? ' checked' : ''}> Le récitateur me corrige</label>
     </div>
     <div class="card rm-page" id="rm-page" dir="rtl"><p class="mut" style="text-align:center">Chargement du texte…</p></div>
     <div class="rm-bar">
@@ -131,7 +135,7 @@ export default async function recite(el, ctx, params = []) {
     }
     page.innerHTML = `<div class="ar rm-text">${h}</div>`;
     page.classList.toggle('hiding', hide);
-    savePref({ s, from, to, hide });
+    savePref({ s, from, to, hide, fix: fixOn });
     $('#rm-listen', el).href = `#/ecoute/${s}`;
   }
   const wordEl = k => page.querySelector(`.rw[data-k="${k}"]`);
@@ -143,6 +147,7 @@ export default async function recite(el, ctx, params = []) {
       if (sp && !sp.classList.contains('err') && !sp.classList.contains('skip')) sp.classList.add('ok');
       sp?.classList.remove('hid');
     }
+    if (upTo > maxDone) lastMove = Date.now();
     if (TEST && upTo > maxDone) window.__recite?.shown.push([Math.round(performance.now()), upTo]);
     maxDone = Math.max(maxDone, upTo);
   }
@@ -184,6 +189,7 @@ export default async function recite(el, ctx, params = []) {
           const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w && !w.classList.contains('err')) { w.classList.remove('ok', 'hid'); w.classList.add('skip'); }
         }
         if (navigator.vibrate) try { navigator.vibrate(120); } catch (x) { /* */ }
+        if (fixOn && e.errorClass !== 'added_word' && idx.get(k) != null) sayWord(idx.get(k), 'error');
         drawErrors();
       } else if (e.state === 'resolved') { sp.classList.add('ok'); sp.classList.remove('hid'); drawErrors(); }
       else drawErrors();
@@ -217,6 +223,34 @@ export default async function recite(el, ctx, params = []) {
     b.disabled = false;
   });
 
+  // Pendant que le récitateur parle, le micro est mis en silence : sa voix n'est pas prise pour celle de l'élève.
+  const hush = on => { try { gate?.getAudioTracks().forEach(t => { t.enabled = !on; }); } catch (e) { /* */ } };
+  async function sayWord(i, why) {
+    const f = flat[i]; if (!f || fixing || !mic) return;
+    fixing = true; hush(true);
+    const sp = wordEl(`${f.a}:${f.w}`); sp?.classList.add('peek');
+    setStatus(why === 'stuck' ? '🔊 Le mot suivant…' : '🔊 Écoutez le mot juste…', 'warn');
+    try {
+      const r = await wordAudio({ s, a: f.a, ar: f.ar });
+      audio.src = r.url; audio.currentTime = 0;
+      await audio.play();
+      await new Promise(res => { const done = () => { audio.removeEventListener('ended', done); res(); }; audio.addEventListener('ended', done); setTimeout(done, r.word ? 4000 : 12000); });
+    } catch (e) { /* son indisponible : on continue sans */ }
+    audio.pause(); sp?.classList.remove('peek');
+    await new Promise(r => setTimeout(r, 250));   // la fin du son ne doit pas être entendue par le micro
+    hush(false); fixing = false; lastMove = Date.now();
+    if (mic) setStatus(why === 'stuck' ? 'À vous : continuez.' : 'À vous : reprenez à partir de ce mot.', 'good');
+  }
+  // L'élève bloque (plus rien n'avance pendant 5 s) : le récitateur lui souffle le mot suivant, une fois par mot.
+  const watchStuck = () => {
+    clearInterval(stuckT);
+    stuckT = setInterval(() => {
+      if (!mic || !fixOn || fixing || maxDone < 0) return;
+      const next = maxDone + 1;
+      if (next >= flat.length || hinted === next || Date.now() - lastMove < 5000) return;
+      hinted = next; sayWord(next, 'stuck');
+    }, 700);
+  };
   function resetMarks() {
     marks.clear(); maxDone = -1; errsBox.innerHTML = '';
     $$('.rw', page).forEach(x => { x.className = 'rw' + (hide ? ' hid' : ''); });
@@ -254,7 +288,8 @@ export default async function recite(el, ctx, params = []) {
     session.subscribe(onEvent);
     rec = []; recLen = 0;
     session.onAudio?.(pcm => { if (recLen < 16000 * 600) { rec.push(pcm.slice()); recLen += pcm.length; } });
-    try { mic = await tw.listen(session, prep ? { prepared: prep } : {}); }
+    if (!prep) { try { prep = MOD?.prepareMicrophone?.() || null; } catch (e) { prep = null; } }
+    try { mic = await tw.listen(session, prep ? { prepared: prep } : {}); gate = prep ? await prep.stream.catch(() => null) : null; }
     catch (e) {
       prep?.release();
       micBtn.disabled = false; session = null;
@@ -262,7 +297,7 @@ export default async function recite(el, ctx, params = []) {
       setStatus(r === 'denied' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur pour ce site.' : r === 'insecure-context' ? 'Le micro demande une connexion sécurisée (https).' : 'Aucun micro disponible sur cet appareil.', 'warn');
       return;
     }
-    wake = keepAwake();
+    wake = keepAwake(); lastMove = Date.now(); hinted = -1; watchStuck();
     micBtn.disabled = false; micBtn.classList.add('on'); micBtn.textContent = '⏹'; micBtn.setAttribute('aria-label', 'Terminer');
     $('#rm-hint', el).disabled = false; $('#rm-reset', el).disabled = false;
     lockSettings(true);
@@ -272,6 +307,7 @@ export default async function recite(el, ctx, params = []) {
 
   async function stop(show = true) {
     const m = mic, ses = session; mic = null; session = null;
+    clearInterval(stuckT); audio.pause(); hush(false); fixing = false; gate = null;
     wake?.(); wake = null;
     micBtn.classList.remove('on'); micBtn.textContent = '🎙️'; micBtn.setAttribute('aria-label', 'Commencer à réciter');
     $('#rm-hint', el).disabled = true; lockSettings(false);
@@ -322,10 +358,11 @@ export default async function recite(el, ctx, params = []) {
     const c = page.querySelector('.rw.cur') || page.querySelector('.rw.hid'); if (!c) return;
     c.classList.add('peek'); setTimeout(() => c.classList.remove('peek'), 2200);
   });
+  $('#rm-fix', el).addEventListener('change', e => { fixOn = e.target.checked; savePref({ ...loadPref(), fix: fixOn }); });
   $('#rm-hide', el).addEventListener('change', e => {
     hide = e.target.checked; page.classList.toggle('hiding', hide);
     $$('.rw', page).forEach(x => x.classList.toggle('hid', hide && !x.classList.contains('ok') && !x.classList.contains('err')));
-    savePref({ s, from, to, hide });
+    savePref({ s, from, to, hide, fix: fixOn });
   });
   $('#rm-s', el).addEventListener('change', e => { s = +e.target.value; from = 1; to = Math.min(surah(s).ayahs, 20); fillRange(); draw(); history.replaceState(history.state, '', `#/reciter/${s}`); });
   $('#rm-from', el).addEventListener('change', e => { from = +e.target.value; to = Math.min(Math.max(to, from), from + 19); fillRange(); draw(); });

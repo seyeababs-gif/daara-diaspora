@@ -19,6 +19,7 @@ const HOWTO = {
     ['Cours en direct', 'Vous entendez le professeur. Pour parler : « ✋ Lever la main », puis « Prendre la parole » quand il vous la donne.'],
     ['Pendant le cours', 'Ce que montre l\'enseignant est souligné en bleu. Touchez le verset que vous récitez : il apparaît en doré chez vous et chez lui.'],
     ['Réviser', 'Quand une sourate revient dans « Réviser », récitez-la de mémoire puis dites comment ça s\'est passé : la prochaine date est choisie pour vous.'],
+    ['Réciter de mémoire', '« Apprendre » → « Réciter » : récitez à voix haute, le texte apparaît au fur et à mesure. Si un mot est oublié ou faux, ou si vous bloquez, le récitateur vous dit le mot juste (option « Le récitateur me corrige »).'],
     ['Donner votre avis', 'Après un cours, l\'accueil vous propose de noter l\'enseignant. Votre avis aide les autres élèves à choisir.']
   ],
   teacher: [

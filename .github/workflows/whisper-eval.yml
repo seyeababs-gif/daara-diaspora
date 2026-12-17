@@ -1,0 +1,23 @@
+name: Banc d'essai Réciter (modèle publié par Tarteel)
+on: workflow_dispatch
+jobs:
+  eval:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ['tarteel-ai/whisper-base-ar-quran', 'tarteel-ai/whisper-tiny-ar-quran']
+        group: ['1,112,113', '114,103']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Outils
+        run: |
+          for i in 1 2 3; do (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null) && break; sleep 5; done
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q transformers==4.46.3 accelerate
+      - name: Mesure
+        env: { SURAHS: '${{ matrix.group }}' }
+        run: cd scripts/qa && python whisper_eval.py '${{ matrix.model }}'

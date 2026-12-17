@@ -179,13 +179,15 @@ export default async function recite(el, ctx, params = []) {
         else if (ex <= maxDone) { jump = null; }          // retour en arrière (phrase semblable plus haut) : on ne recule pas
         else if (ex - maxDone - 1 < 2 || maxDone < 0) { jump = null; reveal(ex); }   // au tout début, l'écoute se cale : pas de saut
         else if (!jump || ex < jump.to || ex > jump.to + 4) jump = { to: ex };   // saut : on attend la confirmation
-        else if (Date.now() < calmUntil || fixing) { jump = null; reveal(ex); }
+        else if (Date.now() < calmUntil || fixing) { jump = null; }   // juste après une correction : on attend que l'élève reprenne au mot corrigé
         else { // le saut se confirme : les mots passés n'ont pas été récités
           const from = maxDone + 1;
-          for (let i = from; i < jump.to; i++) { const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok'); w.classList.add('skip'); } }
           if (TEST) window.__recite?.gaps.push([from, jump.to - 1]);
-          jump = null; reveal(ex);
-          if (fixOn) sayWord(from, 'error');
+          if (fixOn && !said.has(from)) { jump = null; correctAt(from); }   // l'élève reprend au mot oublié : rien n'est affiché après
+          else {
+            for (let i = from; i < jump.to; i++) { const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok'); w.classList.add('skip'); } }
+            jump = null; reveal(ex);
+          }
         }
         const nx = flat[maxDone + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
       }
@@ -208,7 +210,7 @@ export default async function recite(el, ctx, params = []) {
           const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w && !w.classList.contains('err')) { w.classList.remove('ok', 'hid'); w.classList.add('skip'); }
         }
         if (navigator.vibrate) try { navigator.vibrate(120); } catch (x) { /* */ }
-        if (fixOn && e.errorClass !== 'added_word' && idx.get(k) != null) sayWord(idx.get(k), 'error');
+        if (fixOn && e.errorClass !== 'added_word' && idx.get(k) != null) correctAt(idx.get(k));
         drawErrors();
       } else if (e.state === 'resolved') { sp.classList.add('ok'); sp.classList.remove('hid'); drawErrors(); }
       else drawErrors();
@@ -260,6 +262,19 @@ export default async function recite(el, ctx, params = []) {
     await new Promise(r => setTimeout(r, 250));   // la fin du son ne doit pas être entendue par le micro
     hush(false); fixing = false; lastMove = Date.now(); calmUntil = Date.now() + 3000;
     if (mic) setStatus(why === 'stuck' ? 'À vous : continuez.' : 'À vous : reprenez à partir de ce mot.', 'good');
+  }
+  // Correction : on revient au mot fautif. Ce qui avait été affiché après lui est de nouveau caché,
+  // et l'affichage repart de là, au rythme de l'élève qui reprend à partir de ce mot.
+  function correctAt(i) {
+    if (fixing || said.has(i) || !flat[i]) return;
+    for (let j = i + 1; j <= maxDone && j < flat.length; j++) {
+      const w = wordEl(`${flat[j].a}:${flat[j].w}`); if (!w || w.classList.contains('err')) continue;
+      w.classList.remove('ok', 'skip'); if (hide) w.classList.add('hid');
+    }
+    const w = wordEl(`${flat[i].a}:${flat[i].w}`); if (w) { w.classList.remove('hid', 'ok', 'skip'); w.classList.add('err'); }
+    maxDone = Math.min(maxDone, i); jump = null;
+    const nx = flat[i + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
+    sayWord(i, 'error');
   }
   // L'élève bloque (plus rien n'avance pendant 5 s) : le récitateur lui souffle le mot suivant, une fois par mot.
   const watchStuck = () => {

@@ -118,7 +118,11 @@ export default async function listen(el, ctx, params) {
   let from = a0 >= 1 && a0 <= S.ayahs ? a0 : 1;
   let to = b0 >= from && b0 <= S.ayahs ? b0 : a0 && !b0 ? from : Math.min(S.ayahs, from + 9);
   let rec = LREC.find(r => r.id === localStorage.getItem('daara.listen.rec')) || LREC[0];
-  let showTr = localStorage.getItem('daara.listen.tr') !== '0', repeat = false;
+  // Écriture affichée : 'both' (arabe + latin), 'ar' (arabe seul) ou 'lat' (latin seul, pour qui ne lit pas encore l'arabe)
+  let scr = (() => { try { return localStorage.getItem('daara.listen.scr') || (localStorage.getItem('daara.listen.tr') === '0' ? 'ar' : 'both'); } catch (e) { return 'both'; } })();
+  let showTr = scr === 'both', repeat = false;
+  const SCR = [['both', 'Arabe + latin'], ['ar', 'Arabe seul'], ['lat', 'Latin seul']];
+  const BASMALA_LAT = 'bismi llāhi r-raḥmāni r-raḥīm';
   const remember = () => { try { localStorage.setItem('daara.listen.last', `${n}/${from}-${to}`); } catch (e) { /* */ } };
   if (!liveCode) remember();
 
@@ -144,14 +148,14 @@ export default async function listen(el, ctx, params) {
       <button class="lx-btn" id="lx-prev" aria-label="Verset précédent">⏮</button>
       <button class="lx-btn lx-play" id="lx-play" aria-label="Lecture">▶</button>
       <button class="lx-btn" id="lx-next" aria-label="Verset suivant">⏭</button>
-      <button class="lx-btn lx-sm" id="lx-trq" aria-label="Translittération" title="Translittération">Aa</button>
+      <button class="lx-btn lx-sm" id="lx-trq" aria-label="Écriture : arabe, latin" title="Écriture : arabe + latin, arabe seul, latin seul">Aa</button>
     </div>
     <div class="lx-opts">
       <select id="lx-sur" aria-label="Sourate">${SURAHS.map(x => `<option value="${x.num}" ${x.num === n ? 'selected' : ''}>${x.num}. ${esc(x.name)} · ${x.ar}</option>`).join('')}</select>
       <select id="lx-rec" aria-label="Récitateur">${LREC.map(r => `<option value="${r.id}" ${r.id === rec.id ? 'selected' : ''}>${esc(r.label)}${r.toure ? ' (à vérifier)' : ''}</option>`).join('')}</select>
       <label>Versets <select id="lx-from">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === from ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
         à <select id="lx-to">${Array.from({ length: S.ayahs }, (_, i) => `<option ${i + 1 === to ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
-      <label class="lx-chk"><input type="checkbox" id="lx-trc" ${showTr ? 'checked' : ''}> Translittération</label>
+      <label>Écriture <select id="lx-scr">${SCR.map(([k, l]) => `<option value="${k}" ${k === scr ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="lx-chk"><input type="checkbox" id="lx-rep"> En boucle</label>
       <button class="lx-pill gold" id="lx-clip" type="button">🎬 Créer un extrait</button>
     </div>
@@ -284,15 +288,18 @@ export default async function listen(el, ctx, params) {
   }
 
   /* ---------- Affichage du verset : arrivée en douceur, surligneur doré qui glisse de mot en mot ---------- */
-  const wordsHTML = v => v.words.map((w, k) => `<span class="lx-w" data-k="${k}" style="--d:${Math.min(k, 24) * 45}ms"><span class="ar lx-a">${w.ar}<span class="lx-f" aria-hidden="true">${w.ar}</span></span>${showTr ? `<small>${esc(w.tr)}</small>` : ''}</span>`).join('')
-    + `<span class="lx-num" style="--d:${Math.min(v.words.length, 24) * 45}ms">${MEDAL}<b class="ar">${arabicDigits(v.n)}</b></span>`;
+  const wordsHTML = v => v.words.map((w, k) => scr === 'lat'
+      ? `<span class="lx-w" data-k="${k}" style="--d:${Math.min(k, 24) * 45}ms"><span class="lx-a lx-l">${esc(w.tr || w.ar)}<span class="lx-f" aria-hidden="true">${esc(w.tr || w.ar)}</span></span></span>`
+      : `<span class="lx-w" data-k="${k}" style="--d:${Math.min(k, 24) * 45}ms"><span class="ar lx-a">${w.ar}<span class="lx-f" aria-hidden="true">${w.ar}</span></span>${showTr ? `<small>${esc(w.tr)}</small>` : ''}</span>`).join('')
+    + `<span class="lx-num" style="--d:${Math.min(v.words.length, 24) * 45}ms">${MEDAL}<b class="${scr === 'lat' ? 'lx-nl' : 'ar'}">${scr === 'lat' ? v.n : arabicDigits(v.n)}</b></span>`;
+  const vcls = () => scr === 'lat' ? 'lat' : 'ar';
   function showVerse(i, instant = false) {
     if (i === cur && !instant) return;
     cur = i; wordIx = -1; lastSpark = -1; intro = false; lx.classList.remove('lx-open', 'lx-end');
     const v = V(i); if (!v) return;
     // Seul le verset récité est affiché : la mélodie reste visible sur le même écran.
     const size = v.words.length > 14 ? 'xl' : v.words.length > 8 ? 'l' : '';
-    stage.innerHTML = `<div class="lx-v on ar ${size} ${instant ? '' : 'enter'}" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${wordsHTML(v)}</div>`;
+    stage.innerHTML = `<div class="lx-v on ${vcls()} ${size} ${instant ? '' : 'enter'}" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${wordsHTML(v)}</div>`;
     stage.scrollTop = 0; lastLine = -1;
     drawFix?.();
     const fr = $('#lx-fr', el);
@@ -305,23 +312,25 @@ export default async function listen(el, ctx, params) {
   function showIntro() {
     if (intro) return;
     intro = true; cur = 0;
-    stage.innerHTML = `<div class="lx-v on ar lx-basmala enter" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${BASMALA.split(' ').map((w, k) => `<span class="lx-w" data-k="${k}" style="--d:${k * 160}ms"><span class="ar lx-a">${w}<span class="lx-f" aria-hidden="true">${w}</span></span></span>`).join('')}</div>`;
+    const bw = scr === 'lat' ? BASMALA_LAT.split(' ') : BASMALA.split(' ');
+    stage.innerHTML = `<div class="lx-v on ${vcls()} lx-basmala enter" id="lx-cur"><i class="lx-hl" id="lx-hl"></i>${bw.map((w, k) => `<span class="lx-w" data-k="${k}" style="--d:${k * 160}ms"><span class="${scr === 'lat' ? 'lx-l' : 'ar'} lx-a">${w}<span class="lx-f" aria-hidden="true">${w}</span></span></span>`).join('')}</div>`;
     const fr = $('#lx-fr', el); fr.classList.remove('in'); void fr.offsetWidth;
     fr.innerHTML = '« Au nom d\'Allah, le Tout Miséricordieux, le Très Miséricordieux »'; fr.classList.add('in');
     lx.classList.add('lx-open');
   }
   /* Final : « Ṣadaqa Allāhu al-ʿAẓīm », la rosace s'épanouit. */
+  const sadaq = () => scr === 'lat' ? '<div class="lx-sadaq lx-l">ṣadaqa llāhu l-ʿaẓīm</div>' : '<div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div>';
   function finale() {
     const whole = to === S.ayahs, nx = n < 114 ? surah(n + 1) : null;
     lx.classList.add('lx-end');
     if (clip || liveCode) {
-      if (liveCode) { stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div><p>${esc(S.name)}</p></div>`; $('#lx-fr', el).innerHTML = ''; liveState(); return; }
-      stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div><p>${esc(S.name)} · ${from === to ? `verset ${from}` : `versets ${from} à ${to}`}</p></div>`;
+      if (liveCode) { stage.innerHTML = `<div class="lx-final">${sadaq()}<p>${esc(S.name)}</p></div>`; $('#lx-fr', el).innerHTML = ''; liveState(); return; }
+      stage.innerHTML = `<div class="lx-final">${sadaq()}<p>${esc(S.name)} · ${from === to ? `verset ${from}` : `versets ${from} à ${to}`}</p></div>`;
       $('#lx-fr', el).innerHTML = '';
       coverT = setTimeout(() => showCover('<div class="lx-cover-in mini"><b>Extrait terminé</b><span>Arrêtez l\'enregistrement d\'écran, puis touchez ici pour revenir.</span></div>', 'done'), 4500);
       return;
     }
-    stage.innerHTML = `<div class="lx-final"><div class="ar lx-sadaq">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</div>
+    stage.innerHTML = `<div class="lx-final">${sadaq()}
       <p>${whole ? `Fin de la sourate ${esc(S.name)}` : `Fin de l'écoute · versets ${from} à ${to}`}</p>
       <div class="lx-final-b"><button class="lx-pill" id="lx-again">↺ Réécouter</button>
       ${whole ? (nx ? `<a class="lx-pill gold" href="#/ecoute/${nx.num}">Sourate suivante : ${esc(nx.name)} →</a>` : '') : `<a class="lx-pill gold" href="#/ecoute/${n}/${to + 1}-${Math.min(S.ayahs, to + 10)}">Continuer : versets ${to + 1} à ${Math.min(S.ayahs, to + 10)} →</a>`}</div></div>`;
@@ -524,7 +533,7 @@ export default async function listen(el, ctx, params) {
   function clipOn(a, b, opt) {
     clip = true; modeWake ||= keepAwake();
     $('#lx-from', el).value = a; $('#lx-to', el).value = b; setRange();
-    const t = $('#lx-trc', el); if (t.checked !== opt.tr) { t.checked = opt.tr; t.onchange({ target: t }); }
+    if (opt.scr && opt.scr !== scr) setScr(opt.scr, false);
     document.body.classList.add('lx-clip'); lx.classList.toggle('lx-nofr', !opt.fr);
     try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) { /* iPhone */ }
     setTimeout(onResize, 300);
@@ -569,8 +578,8 @@ export default async function listen(el, ctx, params) {
           à <select id="ct" style="width:auto">${opts.map(i => `<option ${i === b0 ? 'selected' : ''}>${i}</option>`).join('')}</select></div>
         <p class="small mut" style="margin:6px 0">Récitateur : ${esc(rec.label)}${rec.toure ? ' (minutage à vérifier ; demandez l\'accord de la famille avant de publier)' : ''}</p>
         <label class="row" style="gap:8px"><input type="checkbox" id="cfr" checked> Afficher la traduction</label>
-        <label class="row" style="gap:8px"><input type="checkbox" id="ctr" ${showTr ? 'checked' : ''}> Afficher la translittération</label>`,
-      actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Préparer l\'extrait', value: ov => ({ a: +ov.querySelector('#cf').value, b: +ov.querySelector('#ct').value, fr: ov.querySelector('#cfr').checked, tr: ov.querySelector('#ctr').checked }) }]
+        <label class="row" style="gap:8px;align-items:center">Écriture <select id="cscr" style="width:auto">${SCR.map(([k, l]) => `<option value="${k}" ${k === scr ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`,
+      actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Préparer l\'extrait', value: ov => ({ a: +ov.querySelector('#cf').value, b: +ov.querySelector('#ct').value, fr: ov.querySelector('#cfr').checked, scr: ov.querySelector('#cscr').value }) }]
     });
     if (!res) return;
     clipOn(res.a, Math.max(res.a, res.b), res);
@@ -580,7 +589,7 @@ export default async function listen(el, ctx, params) {
   function liveState() {
     if (!chan) return;
     const v = V(cur);
-    chan.send({ t: 'state', n, rec: rec.id, cur, ayahs: S.ayahs, playing, ready: !!tim, sound: unlocked, tr: showTr, fr: !lx.classList.contains('lx-nofr'),
+    chan.send({ t: 'state', n, rec: rec.id, cur, ayahs: S.ayahs, playing, ready: !!tim, sound: unlocked, tr: showTr, scr, fr: !lx.classList.contains('lx-nofr'),
       words: v ? v.words.map(w => [w.ar, w.tr]) : [] });
   }
   function liveCmd(m) {
@@ -592,7 +601,8 @@ export default async function listen(el, ctx, params) {
     }
     if (m.t === 'opt') {
       if (typeof m.fr === 'boolean') lx.classList.toggle('lx-nofr', !m.fr);
-      if (typeof m.tr === 'boolean' && m.tr !== showTr) { showTr = m.tr; const c = cur; cur = 0; showVerse(c, true); }
+      if (m.scr && m.scr !== scr) setScr(m.scr, false);
+      else if (typeof m.tr === 'boolean' && m.tr !== showTr && scr !== 'lat') setScr(m.tr ? 'both' : 'ar', false);
       return liveState();
     }
     if (m.t === 'verse') { stop(true); lx.classList.remove('lx-end'); cur = 0; showVerse(Math.max(1, Math.min(S.ayahs, +m.i)), true); paint(); return; }
@@ -699,7 +709,13 @@ export default async function listen(el, ctx, params) {
     history.replaceState(null, '', `#/ecoute/${n}/${from}-${to}`); remember();
   };
   $('#lx-from', el).onchange = setRange; $('#lx-to', el).onchange = setRange;
-  $('#lx-trc', el).onchange = e => { showTr = e.target.checked; try { localStorage.setItem('daara.listen.tr', showTr ? '1' : '0'); } catch (x) { /* */ } const c = cur; cur = 0; showVerse(c, true); };
+  function setScr(k, save = true) {
+    scr = k; showTr = k === 'both'; $('#lx-scr', el).value = k;
+    if (save) try { localStorage.setItem('daara.listen.scr', k); } catch (x) { /* */ }
+    $('#lx-trq', el).classList.toggle('on', k !== 'ar'); $('#lx-trq', el).textContent = k === 'lat' ? 'Ab' : k === 'ar' ? 'أ' : 'Aa';
+    if (intro) { intro = false; showIntro(); } else if (cur) { const c = cur; cur = 0; showVerse(c, true); }
+  }
+  $('#lx-scr', el).onchange = e => setScr(e.target.value);
   $('#lx-rep', el).onchange = e => { repeat = e.target.checked; };
   // Plein écran : rien que le texte, la rosace et la mélodie.
   const zen = on => {
@@ -711,8 +727,8 @@ export default async function listen(el, ctx, params) {
   $('#lx-zen', el).onclick = () => zen(!document.body.classList.contains('lx-zen'));
   const onFs = () => { if (!document.fullscreenElement && document.body.classList.contains('lx-zen') && !clip) zen(false); };
   document.addEventListener('fullscreenchange', onFs);
-  $('#lx-trq', el).onclick = () => { const c = $('#lx-trc', el); c.checked = !c.checked; c.onchange({ target: c }); $('#lx-trq', el).classList.toggle('on', c.checked); };
-  $('#lx-trq', el).classList.toggle('on', showTr);
+  $('#lx-trq', el).onclick = () => setScr(SCR[(SCR.findIndex(([k]) => k === scr) + 1) % SCR.length][0]);
+  $('#lx-trq', el).classList.toggle('on', scr !== 'ar'); $('#lx-trq', el).textContent = scr === 'lat' ? 'Ab' : scr === 'ar' ? 'أ' : 'Aa';
   $('#lx-fr', el).onclick = e => e.currentTarget.classList.toggle('open');
   const onResize = () => { if (wordIx >= 0) moveHighlight(wordIx, 0); paint(); };
   window.addEventListener('resize', onResize);

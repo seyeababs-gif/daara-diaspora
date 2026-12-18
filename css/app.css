@@ -1334,3 +1334,14 @@ body.seo .topbar .user .btn { min-height: 40px }
   .steps3 { gap: 10px } .steps3 li { display: grid; grid-template-columns: 40px 1fr; column-gap: 14px; padding: 16px }
   .st-n { grid-row: span 2; width: 40px; height: 40px; font-size: 17px; margin: 0 } .steps3 h3 { margin: 0 0 2px } .steps3 p { margin: 0; font-size: 15px }
 }
+
+/* Écoute animée : écriture latine seule */
+.lx-v.lat { direction: ltr; gap: 8px 14px }
+.lx-l { font-family: Outfit, Poppins, system-ui, sans-serif; font-weight: 600; font-size: clamp(26px, 6.4vw, 44px); line-height: 1.5; color: #f3e9d2; letter-spacing: -.01em }
+.lx-v.lat.l .lx-l { font-size: clamp(23px, 5.4vw, 36px) }
+.lx-v.lat.xl .lx-l { font-size: clamp(20px, 4.6vw, 30px) }
+.lx-v.lat .lx-w { padding: 4px 10px }
+.lx-v.lat .lx-f { clip-path: inset(-20% calc(100% - var(--p, 0%)) -20% 0) }   /* le doré avance de gauche à droite */
+.lx-basmala .lx-l { font-size: clamp(28px, 7vw, 46px); color: #ffe39a; text-shadow: 0 0 22px #e0a52677 }
+.lx-sadaq.lx-l { font-size: clamp(30px, 7vw, 48px); color: #ffe39a }
+.lx-num .lx-nl { font-family: Outfit, system-ui, sans-serif; font-weight: 700 }

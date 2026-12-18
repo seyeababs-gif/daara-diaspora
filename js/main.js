@@ -154,6 +154,27 @@ async function route() {
   window.scrollTo(0, 0);
 }
 
+// Mise à jour discrète d'un tableau de bord : la page est refaite en coulisse, et ne remplace l'ancienne
+// que si quelque chose a changé — sans écran de chargement, sans remonter en haut de la page.
+let softBusy = false;
+async function softRefresh() {
+  if (softBusy) return; softBusy = true;
+  const hash = location.hash, [name = '', ...params] = hash.replace(/^#\/?/, '').split('/');
+  const old = $('#app'), el = old.cloneNode(false);
+  el.hidden = true; old.after(el);
+  try {
+    const mod = await ROUTES[name]();
+    const clean = (await mod.default(el, ctx, params, name)) || null;
+    const same = el.innerHTML === old.innerHTML;
+    if (location.hash !== hash || same || !document.contains(old) || !calmNow()) { try { clean?.(); } catch (e) { /* */ } el.remove(); return; }
+    const y = window.scrollY;
+    if (cleanup) { try { cleanup(); } catch (e) { /* */ } }
+    cleanup = clean; el.hidden = false; old.remove(); window.scrollTo(0, y);
+  } catch (e) { el.remove(); }
+  finally { softBusy = false; }
+}
+const calmNow = () => !document.querySelector('.overlay') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+
 applyBigText();
 // Filet de sécurité : une erreur inattendue affiche un message clair au lieu de bloquer en silence.
 let lastErr = 0;
@@ -181,14 +202,14 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-term
   // Tableaux de bord toujours à jour : une réservation faite sur un autre appareil apparaît quand on revient
   // sur l'application, et toutes les 2 minutes si l'écran reste ouvert (sauf pendant une saisie ou une fenêtre ouverte).
   if (!CONFIG.DESIGN_MODE) {
-    const LIVE = /^#\/(eleve|enseignant|admin|parent)?$/;
+    const LIVE = /^#\/(eleve|enseignant|admin|parent)$/;
     let hiddenAt = 0;
     const calm = () => !document.querySelector('.overlay') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { hiddenAt = Date.now(); return; }
-      if (hiddenAt && Date.now() - hiddenAt > 30000 && LIVE.test(location.hash) && calm()) route();
+      if (hiddenAt && Date.now() - hiddenAt > 30000 && LIVE.test(location.hash) && calm()) softRefresh();
     });
-    setInterval(() => { if (!document.hidden && LIVE.test(location.hash) && calm()) route(); }, 120000);
+    setInterval(() => { if (!document.hidden && LIVE.test(location.hash) && calm()) softRefresh(); }, 120000);
   }
   route();
   // Mise à jour automatique : dès qu'une nouvelle version du site est publiée, chaque appareil

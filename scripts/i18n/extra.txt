@@ -583,3 +583,54 @@ Le récitateur me corrige|The reciter corrects me
 À vous : reprenez à partir de ce mot.|Your turn: start again from this word.
 Réciter de mémoire|Recite from memory
 « Apprendre » → « Réciter » : récitez à voix haute, le texte apparaît au fur et à mesure. Si un mot est oublié ou faux, ou si vous bloquez, le récitateur vous dit le mot juste (option « Le récitateur me corrige »).|“Learn” → “Recite”: recite out loud and the text appears as you go. If a word is forgotten or wrong, or if you get stuck, the reciter says the right word (option “The reciter corrects me”).
+Apprendre.|Learn.
+Réciter.|Recite.
+Mémoriser.|Memorise.
+Le Coran, avec vous,|The Quran, with you,
+où que vous soyez.|wherever you are.
+Récitez de mémoire et laissez-vous corriger, écoutez le texte s'animer verset par verset, et lisez en direct avec un enseignant vérifié, de Dakar à Paris, dans votre langue et à votre heure.|Recite from memory and get corrected, watch the text come alive verse by verse, and read live with a verified teacher, from Dakar to Paris, in your language and at your time.
+Commencer gratuitement|Start for free
+Trouver un enseignant|Find a teacher
+sourates|surahs
+versets|verses
+pour apprendre|to learn
+pour l'enseignant|for the teacher
+Tout au même endroit|All in one place
+Tout pour apprendre le Coran|Everything to learn the Quran
+Seul à votre rythme ou avec un enseignant : chaque outil est pensé pour faire avancer votre lecture et votre mémorisation.|On your own at your pace or with a teacher: every tool is designed to move your reading and memorisation forward.
+Réciter de mémoire|Recite from memory
+Récitez à voix haute : le texte apparaît au fil de votre voix. Un mot oublié ? Le récitateur vous le dit.|Recite out loud: the text appears as you speak. Forgot a word? The reciter tells you.
+Écoute animée|Animated listening
+Le texte suit la récitation mot à mot, avec la translittération et la traduction.|The text follows the recitation word by word, with transliteration and translation.
+Cours avec un enseignant|Lessons with a teacher
+Un enseignant vérifié vous fait lire en direct : audio, texte partagé, loupe sur les lettres.|A verified teacher has you read live: audio, shared text, magnifier on the letters.
+Lives publics|Public lives
+Des cours en direct ouverts à tous : faites défiler, écoutez, rejoignez la classe.|Live lessons open to all: scroll, listen, join the class.
+Parcours guidés|Guided paths
+Lire l'arabe, le tajwid, mémoriser un juz : chaque jour, l'étape suivante vous attend.|Read Arabic, tajwid, memorise a juz: every day, the next step is waiting for you.
+L'Akhdari|The Akhdari
+Le traité de fiqh malikite des daaras, en arabe, avec une explication simple de chaque chapitre.|The Maliki fiqh treatise of the daaras, in Arabic, with a simple explanation of each chapter.
+Essayer →|Try →
+Écouter →|Listen →
+Choisir →|Choose →
+Voir les lives →|See the lives →
+Commencer →|Start →
+Découvrir →|Discover →
+En trois étapes|In three steps
+Comment ça marche|How it works
+Créez votre compte|Create your account
+En deux minutes, gratuitement. Choisissez votre parcours : lire, tajwid, mémoriser…|In two minutes, for free. Choose your path: reading, tajwid, memorising…
+Apprenez chaque jour|Learn every day
+Leçons, écoute animée et récitation corrigée : le site vous propose l'étape suivante.|Lessons, animated listening and corrected recitation: the site suggests your next step.
+Récitez à un enseignant|Recite to a teacher
+Quand vous voulez, en tête-à-tête ou en direct, dans votre langue et à votre heure.|Whenever you want, one-to-one or live, in your language and at your time.
+Créer mon compte|Create my account
+La classe en direct|The live class
+Comme au daara, à distance|Like at the daara, remotely
+Un parcours pour chacun|A path for everyone
+On commence là où on en est|Start where you are
+Tarifs|Pricing
+En confiance|With confidence
+Sérieux, simple et juste|Serious, simple and fair
+Je vous suis ✔|I'm following you ✔
+Bravo, sourate récitée ✨|Well done, surah recited ✨

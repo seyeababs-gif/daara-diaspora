@@ -6,6 +6,9 @@ DirectoryIndex index.html
 # ---------- HTTPS obligatoire (visio, micro et application installable en ont besoin) ----------
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Une seule adresse officielle pour Google : www.alkabirou.com → alkabirou.com
+  RewriteCond %{HTTP_HOST} ^www\.alkabirou\.com$ [NC]
+  RewriteRule ^ https://alkabirou.com%{REQUEST_URI} [L,R=301]
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

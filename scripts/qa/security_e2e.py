@@ -76,6 +76,11 @@ try:
                 pg.goto(B + '#/' + r_); pg.wait_for_timeout(2500)
                 if pg.evaluate('window.__x === 1') or pg.locator('#app img[src="x"]').count(): bad.append(f'{k}:{r_}')
             if k == 'a': pg.screenshot(path='security_admin.png', full_page=True)
+            if k == 't':
+                res = pg.evaluate("""async () => { const { api } = await import('/js/store.js');
+                  await api.updateMyTeacher({ city: 'Thiès', payout_method: 'orange_money', payout_account: '+221781234567' });
+                  const t = await api.myTeacher(); return [t.city, t.payout_method, t.payout_account]; }""")
+                check('enseignant : enregistre sa fiche et son moyen de paiement (table privée)', res == ['Thiès', 'orange_money', '+221781234567'], res)
             pg.close()
         check('texte piégé (nom, présentation) jamais exécuté, sur 7 pages', not bad, bad)
         br.close()

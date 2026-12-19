@@ -1365,3 +1365,5 @@ body.seo .topbar .user .btn { min-height: 40px }
 .kpi-btn:hover { border-color: var(--g); transform: translateY(-2px) }
 .kpi-btn::after { content: 'Voir →'; display: block; font-size: 12px; color: var(--g); margin-top: 4px; font-weight: 600 }
 @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+/* Connecté : pied de page réduit à une ligne (les liens de découverte sont pour les visiteurs) */
+body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom)) } body.authed .seo-foot .seo-cols { display: none }

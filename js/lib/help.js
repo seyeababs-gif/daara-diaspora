@@ -87,7 +87,7 @@ const TOURS = {
     ['Le jour du cours', 'Touchez « Entrer en classe » : l\'appel et le Coran s\'ouvrent sur la même page, et votre enseignant vous montre le verset à réciter.']
   ],
   teacher: [
-    ['Bienvenue, et merci d\'enseigner', 'Vous donnez vos cours dans Alkabirou, où que vous soyez, à des élèves du monde entier. Vos horaires sont à l\'heure de Dakar (GMT).'],
+    ['Bienvenue, et merci d\'enseigner', 'Vous donnez vos cours dans Alkabirou, où que vous soyez, à des élèves du monde entier. Vos horaires s\'affichent dans votre fuseau horaire, et chaque élève les voit dans le sien.'],
     ['Vos cours', '« Mes cours » → « + Créer un cours » : gratuit ou payant (votre prix à l\'heure), langues, durée, tête-à-tête ou en direct, horaires. Les élèves réservent ensuite eux-mêmes.'],
     ['Pendant le cours', 'Touchez un verset pour le souligner en bleu chez l\'élève ; double-touchez pour passer au mot puis à la lettre. Notez : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],
     ['Vos paiements', 'Pour un cours payant, vous recevez 90 % du prix (la plateforme garde 10 %). Demandez votre versement par Wave ou Orange Money depuis « Séances ».']

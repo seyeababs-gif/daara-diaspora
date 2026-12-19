@@ -38,10 +38,10 @@ export default async function admin(el, ctx) {
     ${openSafety.length ? `<button type="button" class="td-pill bad" data-goto="safe">⚠️ <b>${openSafety.length}</b> signalement${openSafety.length > 1 ? 's' : ''}</button>` : ''}
     ${flagged.length ? `<button type="button" class="td-pill" data-goto="flag">⭐ <b>${flagged.length}</b> avis signalé${flagged.length > 1 ? 's' : ''}</button>` : ''}</div></div>` : '<div class="card todo-card ok"><span class="eyebrow">À traiter</span><p class="small" style="margin:6px 0 0">✅ Rien en attente.</p></div>'}
   <div class="kpis">
-    <button type="button" class="kpi kpi-btn" data-kpi="users:all"><b>${users.length}</b><span>${pl(users.length, 'compte')} · ${weekNew} cette semaine</span></button>
-    <button type="button" class="kpi kpi-btn" data-kpi="users:student"><b>${students.length}</b><span>${pl(students.length, 'élève')}</span></button>
-    <button type="button" class="kpi kpi-btn" data-kpi="teachers"><b>${active.length}</b><span>${pl(active.length, 'enseignant validé', 'enseignants validés')} · ${pl(pending.length, 'candidature')}</span></button>
-    <button type="button" class="kpi kpi-btn" data-kpi="courses:upcoming"><b>${upcomingB.length}</b><span>${pl(upcomingB.length, 'cours à venir')} · ${doneB.length} passé${doneB.length > 1 ? 's' : ''}</span></button>
+    <button type="button" class="kpi kpi-btn" data-kpi="users:all"><b>${users.length}</b><span>${users.length > 1 ? 'comptes' : 'compte'} · ${weekNew} cette semaine</span></button>
+    <button type="button" class="kpi kpi-btn" data-kpi="users:student"><b>${students.length}</b><span>${students.length > 1 ? 'élèves' : 'élève'}</span></button>
+    <button type="button" class="kpi kpi-btn" data-kpi="teachers"><b>${active.length}</b><span>${active.length > 1 ? 'enseignants validés' : 'enseignant validé'} · ${pl(pending.length, 'candidature')}</span></button>
+    <button type="button" class="kpi kpi-btn" data-kpi="courses:upcoming"><b>${upcomingB.length}</b><span>cours à venir · ${doneB.length} passé${doneB.length > 1 ? 's' : ''}</span></button>
     ${owner && stats.commission != null ? `<div class="kpi"><b>${eur(stats.commission || 0)}</b><span>commission · ${stats.paid || 0} cours payé${(stats.paid || 0) > 1 ? 's' : ''}</span></div>` : ''}
   </div>
   ${flagged.length ? `<div class="card" id="flag" style="margin-bottom:16px;border-color:var(--acc)"><h3>Avis signalés (${flagged.length})</h3><div class="list">${flagged.map(r => `<div class="stack" style="gap:6px">

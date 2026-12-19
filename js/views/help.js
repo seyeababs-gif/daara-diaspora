@@ -24,7 +24,7 @@ const HOWTO = {
   ],
   teacher: [
     ['Faire valider votre profil', 'Après l\'inscription, l\'équipe vérifie votre identité. Votre profil et vos cours deviennent visibles des élèves ensuite.'],
-    ['Proposer un cours', '« Mes cours » → « + Créer un cours » : gratuit ou payant (prix à l\'heure), langues, durée, tête-à-tête ou en direct, horaires (heure de Dakar).'],
+    ['Proposer un cours', '« Mes cours » → « + Créer un cours » : gratuit ou payant (prix à l\'heure), langues, durée, tête-à-tête ou en direct, horaires (dans votre fuseau horaire).'],
     ['Donner le cours', '« Séances » → « Entrer en classe ». Un toucher souligne en bleu ; un double toucher passe du verset au mot, puis à la lettre.'],
     ['Cours en direct', 'La barre « Prise de parole » montre les mains levées dans l\'ordre : « Donner la parole » (5 personnes au plus), ✕ pour la reprendre.'],
     ['Noter', 'Notez le verset souligné : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],

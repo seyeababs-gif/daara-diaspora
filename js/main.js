@@ -85,6 +85,7 @@ let cleanup = null;
 
 function renderChrome(active = '') {
   const me = ctx.me;
+  document.body.classList.toggle('authed', !!me);
   $('#nav').innerHTML = me ? NAV[me.role].map(([p, l]) => `<a href="#/${p}" class="${active === p ? 'on' : ''}">${esc(l)}</a>`).join('') :
     `<a href="#/" class="${active === '' ? 'on' : ''}">Accueil</a><a href="#/ecoute" class="${active === 'ecoute' ? 'on' : ''}">Écoute animée</a><a href="#/enseignants" class="${active === 'enseignants' ? 'on' : ''}">Nos enseignants</a>`;
   $('#user').innerHTML = me

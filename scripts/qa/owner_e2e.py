@@ -54,7 +54,10 @@ try:
         pg.click('.space-bar [data-space=student]'); pg.wait_for_function("location.hash === '#/eleve'", timeout=15000); pg.wait_for_timeout(2500)
         check('espace élève ouvert', len(pg.inner_text('#app')) > 50)
         pg.screenshot(path='owner_student.png', full_page=True)
-        pg.goto(B + '#/admin'); pg.wait_for_timeout(2000)
+        pg.goto(B + '#/admin')
+        try: pg.wait_for_selector('#usr-b', timeout=15000)
+        except Exception: pass
+        print('après retour :', pg.evaluate("location.hash"), pg.inner_text('#app')[:150].replace('\n', ' '))
         check('retour à l\'administration possible depuis l\'espace élève', pg.evaluate("location.hash") == '#/admin' and pg.locator('#usr-b').count() == 1)
         check('aucune erreur JavaScript', not errs, errs)
         br.close()

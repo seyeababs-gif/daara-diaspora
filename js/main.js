@@ -100,6 +100,15 @@ function renderChrome(active = '') {
       ? `<div class="demo-bar"><span class="db-long">Version de conception : accès libre sans mot de passe, données d'exemple gardées dans ce navigateur.</span><span class="db-short">Version de conception · données d'exemple</span> ${me ? '<button id="switch-role">Changer d\'espace</button>' : ''}<button id="reset-demo">Réinitialiser</button></div>`
       : `<div class="demo-bar">Mode démonstration : les données restent dans ce navigateur. <button id="reset-demo">Réinitialiser</button>${hasBackend() ? '<button id="quit-demo">Quitter la démonstration</button>' : ''}</div>`) : '';
   $('#switch-role')?.addEventListener('click', async () => { await api.signOut(); ctx.me = null; ctx.go('connexion'); });
+  // Administrateur : il passe d'un espace à l'autre (administration, enseignant, élève).
+  if (me?.admin && api.mode !== 'demo') {
+    const SP = [['admin', '🛡️ Administration'], ['teacher', '🧑‍🏫 Enseignant'], ['student', '📖 Élève']];
+    $('#demo-bar').innerHTML = `<div class="space-bar" role="tablist" aria-label="Espace">${me.owner ? '<span class="chip ok sb-own">Propriétaire</span>' : ''}${SP.map(([k, l]) => `<button type="button" role="tab" data-space="${k}" class="${me.role === k ? 'on' : ''}" aria-selected="${me.role === k}">${l}</button>`).join('')}</div>`;
+    $('#demo-bar').querySelectorAll('[data-space]').forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.space === me.role) return;
+      api.setSpace(b.dataset.space); ctx.me = await api.me(); ctx.go(HOME[ctx.me.role]); if (location.hash === '#/' + HOME[ctx.me.role]) route();
+    }));
+  }
   $('#quit-demo')?.addEventListener('click', async () => { await api.signOut(); setDemo(false); });
   $('#reset-demo')?.addEventListener('click', async () => { await api.resetDemo(); await api.signOut(); ctx.me = null; ctx.go(''); toast('Démonstration réinitialisée.'); });
 }
@@ -134,7 +143,7 @@ async function route() {
   // Nouvel élément à chaque page : les écouteurs de la page précédente disparaissent avec l'ancien.
   const old = $('#app'), el = old.cloneNode(false);
   old.replaceWith(el);
-  if (ACCESS[key] && (!ctx.me || !ACCESS[key].includes(ctx.me.role))) {
+  if (ACCESS[key] && (!ctx.me || !(ACCESS[key].includes(ctx.me.role) || (ctx.me.admin && key === 'admin')))) {
     if (!ctx.me) { sessionStorage.setItem('daara.after', location.hash); return ctx.go('connexion'); }
     return ctx.go(HOME[ctx.me.role]);
   }

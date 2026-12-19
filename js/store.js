@@ -531,22 +531,35 @@ const supa = {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return null;
     const p = ok(await sb.from('profiles').select('*').eq('id', user.id).single());
-    me_ = { ...p, email: user.email }; return me_;
+    me_ = { ...p, email: user.email };
+    if (p.role === 'admin') {
+      // Un administrateur peut aussi donner des cours (espace enseignant) ou en suivre (espace élève).
+      let sp = 'admin'; try { sp = localStorage.getItem('alk.space') || 'admin'; } catch (e) { /* */ }
+      me_.admin = true; me_.realRole = 'admin'; me_.role = ['teacher', 'student'].includes(sp) ? sp : 'admin';
+      me_.owner = !!(await sb.rpc('is_owner')).data;
+    }
+    return me_;
   },
   async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); me_ = null; },
   async signUp({ email, password, full_name, role, timezone, goal }) {
     const d = ok(await sb.auth.signUp({ email, password, options: { data: { full_name, role, timezone, goal }, emailRedirectTo: location.origin + location.pathname } }));
     return { needsConfirmation: !d.session };
   },
-  async signOut() { await sb.auth.signOut(); me_ = null; },
+  async signOut() { await sb.auth.signOut(); me_ = null; try { localStorage.removeItem('alk.space'); } catch (e) { /* */ } },
+  setSpace(sp) { try { localStorage.setItem('alk.space', sp); } catch (e) { /* */ } me_ = null; },
+  /** Administrateur dans son espace enseignant ou élève : on ne montre que ses propres données. */
+  acting() { return me_?.admin && me_.role !== 'admin'; },
   async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
   async setPassword(password) { ok(await sb.auth.updateUser({ password })); },
   async updateProfile(patch) { const m = await this.me(); ok(await sb.from('profiles').update(patch).eq('id', m.id)); me_ = null; },
 
-  async children() { return ok(await sb.from('children').select('*').order('created_at')); },
+  async children() { let q = sb.from('children').select('*').order('created_at'); if (this.acting()) q = q.eq('parent_id', me_.id); return ok(await q); },
   async addChild(c) { const m = await this.me(); return ok(await sb.from('children').insert({ ...c, parent_id: m.id }).select().single()); },
   async updateChild(id, patch) { ok(await sb.from('children').update(patch).eq('id', id)); },
-  async students() { const rows = ok(await sb.from('children').select('*, profiles!children_parent_id_fkey(full_name)')); return rows.map(c => ({ ...c, parent_name: c.profiles?.full_name })); },
+  async students() {
+    let q = sb.from('children').select('*, profiles!children_parent_id_fkey(full_name)');
+    if (this.acting()) { const ids = [...new Set((ok(await sb.from('bookings').select('child_id').eq('teacher_id', me_.id)) || []).map(b => b.child_id))]; q = q.in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']); }
+    const rows = ok(await q); return rows.map(c => ({ ...c, parent_name: c.profiles?.full_name })); },
 
   async subscription() { return ok(await sb.from('subscriptions').select('*').maybeSingle()); },
   async setPlan(plan) { const m = await this.me(); ok(await sb.from('subscriptions').update({ plan }).eq('parent_id', m.id)); },
@@ -563,7 +576,9 @@ const supa = {
   async setAvailability(list) { const m = await this.me(); ok(await sb.from('availability').delete().eq('teacher_id', m.id)); if (list.length) ok(await sb.from('availability').insert(list.map(a => ({ ...a, teacher_id: m.id })))); },
 
   async bookings() {
-    const rows = ok(await sb.from('bookings').select('*, offer:offers(*), children(first_name, avatar_color, birth_year, is_adult), teachers(color, profiles(full_name)), parent:profiles!bookings_parent_id_fkey(full_name, timezone)').order('starts_at'));
+    let bq = sb.from('bookings').select('*, offer:offers(*), children(first_name, avatar_color, birth_year, is_adult), teachers(color, profiles(full_name)), parent:profiles!bookings_parent_id_fkey(full_name, timezone)').order('starts_at');
+    if (this.acting()) bq = bq.or(`parent_id.eq.${me_.id},teacher_id.eq.${me_.id}`);
+    const rows = ok(await bq);
     return rows.map(b => ({ ...b, price_eur: +b.price_eur, fee_eur: +b.fee_eur, net_eur: +b.net_eur, starts_at: ms(b.starts_at), teacher_name: b.teachers?.profiles?.full_name, teacher_color: b.teachers?.color, child_name: b.children?.first_name, child_is_adult: !!b.children?.is_adult, child_color: b.children?.avatar_color, child_birth_year: b.children?.birth_year, parent_name: b.parent?.full_name, parent_tz: b.parent?.timezone }));
   },
   async booking(id) { return (await this.bookings()).find(b => b.id === id) || null; },
@@ -657,6 +672,7 @@ const supa = {
   async reports(child_id) {
     let q = sb.from('reports').select('*, teachers(profiles(full_name)), children(first_name)').order('created_at', { ascending: false });
     if (child_id) q = q.eq('child_id', child_id);
+    else if (this.acting()) q = me_.role === 'teacher' ? q.eq('teacher_id', me_.id) : q.in('child_id', (await this.children()).map(c => c.id));
     return ok(await q).map(r => ({ ...r, created_at: ms(r.created_at), teacher_name: r.teachers?.profiles?.full_name, child_name: r.children?.first_name }));
   },
   async addReport(r) { const m = await this.me(); ok(await sb.from('reports').insert({ ...r, teacher_id: m.id })); },
@@ -679,6 +695,7 @@ const supa = {
   async recitations(child_id) {
     let q = sb.from('recitations').select('*, children(first_name)').order('created_at', { ascending: false });
     if (child_id) q = q.eq('child_id', child_id);
+    else if (this.acting()) q = q.in('child_id', (me_.role === 'teacher' ? await this.students() : await this.children()).map(c => c.id));
     return ok(await q).map(r => ({ ...r, created_at: ms(r.created_at), child_name: r.children?.first_name }));
   },
   async addRecitation(child_id, surah, blob) {
@@ -689,7 +706,7 @@ const supa = {
   async recitationUrl(r) { const d = ok(await sb.storage.from('recitations').createSignedUrl(r.storage_path, 3600)); return d.signedUrl; },
   async reviewRecitation(id, feedback) { const m = await this.me(); ok(await sb.from('recitations').update({ status: 'reviewed', feedback, teacher_id: m.id }).eq('id', id)); },
 
-  async payouts() { return ok(await sb.from('payouts').select('*, teachers(profiles(full_name))').order('created_at', { ascending: false })).map(p => ({ ...p, created_at: ms(p.created_at), paid_at: ms(p.paid_at), teacher_name: p.teachers?.profiles?.full_name })); },
+  async payouts() { let q = sb.from('payouts').select('*, teachers(profiles(full_name))').order('created_at', { ascending: false }); if (this.acting()) q = q.eq('teacher_id', me_.id); return ok(await q).map(p => ({ ...p, created_at: ms(p.created_at), paid_at: ms(p.paid_at), teacher_name: p.teachers?.profiles?.full_name })); },
   async requestPayout({ amount_fcfa, sessions, method }) { const m = await this.me(); ok(await sb.from('payouts').insert({ teacher_id: m.id, amount_fcfa, sessions, method })); },
   async markPaid(id) { ok(await sb.from('payouts').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', id)); },
   async verifyTeacher(id, v) { ok(await sb.from('teachers').update({ verified: v, verified_at: v ? new Date().toISOString() : null }).eq('id', id)); },
@@ -705,7 +722,7 @@ const supa = {
     return { families: await c('profiles', q => q.eq('role', 'parent')), adults: await c('profiles', q => q.eq('role', 'student')), children: await c('children', q => q.eq('is_adult', false)), teachers: await c('teachers', q => q.eq('verified', true)), volunteers: await c('teachers', q => q.eq('verified', true).eq('volunteer', true)), pending: await c('teachers', q => q.eq('verified', false)),
       upcoming: await c('bookings', q => q.eq('status', 'booked').gte('starts_at', new Date().toISOString())), done: await c('bookings', q => q.eq('status', 'done')),
       paid: await c('bookings', q => q.eq('is_free', false).neq('status', 'cancelled')), free: await c('bookings', q => q.eq('is_free', true).neq('status', 'cancelled')), offers: await c('offers', q => q.eq('active', true)),
-      commission: (ok(await sb.from('bookings').select('fee_eur').eq('payment_status', 'paid').neq('status', 'cancelled')) || []).reduce((a, b) => a + +b.fee_eur, 0) };
+      ...(await (async () => { const m = await this.me(); if (!m.owner) return { commission: null }; const r = (ok(await sb.rpc('owner_commission')) || [])[0] || {}; return { commission: +r.commission || 0, paid: +r.paid_count || 0 }; })()) };
   },
 
   classChannel(room, onMsg, onStatus) { return liveChannel(room, onMsg, sb, onStatus); },

@@ -1356,3 +1356,7 @@ body.seo .topbar .user .btn { min-height: 40px }
 .or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--line) }
 .seo-legal { max-width: 760px } .seo-legal section { margin: 22px 0 } .seo-legal h2 { font-size: 21px } .seo-legal li { margin: 6px 0 }
 .users-t select { min-width: 140px } .usr-off td { opacity: .6 } .table-wrap { overflow-x: auto }
+.space-bar { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 8px 12px; background: var(--gd); border-top: 1px solid #ffffff1f }
+.space-bar button { border: 1px solid #ffffff33; background: transparent; color: #e6f2ec; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 36px }
+.space-bar button.on { background: #e0a526; color: #1d1508; border-color: #e0a526; font-weight: 600 }
+.sb-own { margin-right: 4px }

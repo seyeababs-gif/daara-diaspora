@@ -643,3 +643,13 @@ Vérifiez votre boîte mail|Check your inbox
 Se connecter avec Google|Sign in with Google
 Continuer avec Google|Continue with Google
 ou avec votre e-mail|or with your email
+🛡️ Administration|🛡️ Admin
+🧑‍🏫 Enseignant|🧑‍🏫 Teacher
+📖 Élève|📖 Student
+Propriétaire|Owner
+propriétaire|owner
+Tous les comptes|All accounts
+Chercher un nom ou un e-mail|Search a name or email
+Bloquer|Block
+Débloquer|Unblock
+Confirmer l'e-mail|Confirm email

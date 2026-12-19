@@ -49,6 +49,11 @@ export async function install() {
 document.addEventListener('click', e => { if (e.target.closest('[data-install]')) { e.preventDefault(); install(); } });
 
 /** Petit rappel (téléphone, connecté, pas encore installé) : au plus une fois par semaine, refermable. */
+// Visiteur non connecté : suggestion après 45 s passées sur le site, ou dès qu'il écoute une sourate.
+let guestT = null;
+export function guestNudge() { if (guestT) return; guestT = setTimeout(nudge, 45000); }
+addEventListener('alk:engaged', () => { clearTimeout(guestT); guestT = -1; setTimeout(nudge, 3000); });
+
 export function nudge() {
   try {
     if (isInstalled() || !(isIOS() || isAndroid()) || document.querySelector('.inst-nudge')) return;

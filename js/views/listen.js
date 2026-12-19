@@ -371,6 +371,7 @@ export default async function listen(el, ctx, params) {
     if (!silent) paint();
   }
   async function start() {
+    dispatchEvent(new Event('alk:engaged'));   // il écoute : bon moment pour proposer l'application
     if (!tim) return;
     const t = audio.currentTime;
     lx.classList.remove('lx-end');

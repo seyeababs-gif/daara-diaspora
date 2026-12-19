@@ -194,6 +194,7 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-term
   await startI18n();
   try {
     await api.init(); ctx.me = await api.me();
+    if (api.authNotice) { const [m, k] = api.authNotice; api.authNotice = null; setTimeout(() => toast(m, k), 400); }
     // Espace parent masqué pour l'instant : une ancienne session de démonstration « parent » passe en élève.
     if (!CONFIG.KIDS && ctx.me?.role === 'parent' && api.mode === 'demo') { await api.demoAs('student'); ctx.me = await api.me(); }
   }

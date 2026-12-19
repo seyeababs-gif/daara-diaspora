@@ -484,8 +484,40 @@ const supa = {
   mode: 'supabase',
   async init() {
     const { createClient } = await import(SUPABASE_JS);
-    sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-    sb.auth.onAuthStateChange(ev => { me_ = null; if (ev === 'PASSWORD_RECOVERY') sessionStorage.setItem('daara.recovery', '1'); });
+    // PKCE : le retour de Google arrive en « ?code=… », sans toucher au « #/… » de l'application.
+    sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true } });
+    sb.auth.onAuthStateChange(ev => { me_ = null; if (ev === 'PASSWORD_RECOVERY') { sessionStorage.setItem('daara.recovery', '1'); setTimeout(() => { location.hash = '#/compte'; }, 0); } });
+    await this.handleAuthLink();
+  },
+  /** Liens reçus par e-mail (confirmation d'inscription, mot de passe oublié) et retour de Google.
+   *  Les e-mails pointent vers  https://alkabirou.com/?token_hash=…&type=email|recovery : ce lien marche
+   *  même s'il est ouvert dans un autre navigateur (appli Gmail, etc.). */
+  async handleAuthLink() {
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#\/?/, '').includes('=') ? location.hash.slice(1) : '');
+    const th = q.get('token_hash'), type = q.get('type'), code = q.get('code');
+    const err = q.get('error_description') || h.get('error_description');
+    let next = null;
+    if (th && type) {
+      try {
+        ok(await sb.auth.verifyOtp({ token_hash: th, type }));
+        if (type === 'recovery') { sessionStorage.setItem('daara.recovery', '1'); next = '#/compte'; this.authNotice = ['Choisissez votre nouveau mot de passe.', 'good']; }
+        else this.authNotice = ['Adresse e-mail confirmée. Bienvenue sur Alkabirou !', 'good'];
+      } catch (x) { this.authNotice = ['Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.', 'bad']; }
+    } else if (code) {
+      await sb.auth.getSession();   // l'échange du code est fait par la bibliothèque à l'ouverture
+      const { data: { user } } = await sb.auth.getUser();
+      if (user) {
+        this.authNotice = ['Connecté avec Google. Bienvenue !', 'good'];
+        // Compte tout neuf créé par Google : on règle le fuseau horaire de l'appareil.
+        if (Date.now() - new Date(user.created_at).getTime() < 120000) {
+          try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) await sb.from('profiles').update({ timezone: tz }).eq('id', user.id); } catch (x) { /* */ }
+        }
+      } else this.authNotice = ['La connexion avec Google n\'a pas abouti. Réessayez.', 'bad'];
+    } else if (err) this.authNotice = [fr(err), 'bad'];
+    if (th || code || q.get('error') || err) history.replaceState(null, '', location.pathname + (next || (h.has('error') || h.has('access_token') ? '#/' : location.hash)));
+  },
+  async signInWithGoogle() {
+    ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }));
   },
   async me() {
     if (me_) return me_;
@@ -500,7 +532,7 @@ const supa = {
     return { needsConfirmation: !d.session };
   },
   async signOut() { await sb.auth.signOut(); me_ = null; },
-  async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '#/compte' })); },
+  async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
   async setPassword(password) { ok(await sb.auth.updateUser({ password })); },
   async updateProfile(patch) { const m = await this.me(); ok(await sb.from('profiles').update(patch).eq('id', m.id)); me_ = null; },
 

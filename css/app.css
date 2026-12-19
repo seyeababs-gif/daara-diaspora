@@ -1345,3 +1345,7 @@ body.seo .topbar .user .btn { min-height: 40px }
 .lx-basmala .lx-l { font-size: clamp(28px, 7vw, 46px); color: #ffe39a; text-shadow: 0 0 22px #e0a52677 }
 .lx-sadaq.lx-l { font-size: clamp(30px, 7vw, 48px); color: #ffe39a }
 .lx-num .lx-nl { font-family: Outfit, system-ui, sans-serif; font-weight: 700 }
+.g-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 600 }
+.g-btn:hover { background: #f8f9fa }
+.or-line { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; margin: 14px 0 6px }
+.or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--line) }

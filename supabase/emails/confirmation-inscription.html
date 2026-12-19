@@ -1,0 +1,21 @@
+<!-- À coller dans Supabase → Authentication → Emails → « Confirm signup ». Objet : Confirmez votre adresse e-mail – Alkabirou -->
+<div style="background:#f4efe4;padding:32px 12px;font-family:Arial,Helvetica,sans-serif">
+  <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden">
+    <div style="background:#0e4d3c;padding:22px 28px;text-align:center">
+      <img src="https://alkabirou.com/assets/icon-192.png" width="56" height="56" alt="" style="border-radius:12px">
+      <div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:8px">Alkabirou</div>
+      <div style="color:#f4d27a;font-size:13px;letter-spacing:1px">APPRENDRE · RÉCITER · MÉMORISER</div>
+    </div>
+    <div style="padding:28px;color:#1d2b26;font-size:16px;line-height:1.55">
+      <h1 style="font-size:21px;margin:0 0 12px;color:#0e4d3c">Bienvenue sur Alkabirou 🌙</h1>
+      <p style="margin:0 0 18px">Assalamou alaykoum ! Il ne reste qu'une étape : confirmez votre adresse e-mail pour activer votre compte et commencer à apprendre.</p>
+      <p style="text-align:center;margin:26px 0">
+        <a href="{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email" style="background:#e0a526;color:#1d1508;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:12px;display:inline-block">Confirmer mon adresse</a>
+      </p>
+      <p style="font-size:13px;color:#5f6f68;margin:0">Si vous n'avez pas créé de compte, ignorez simplement cet e-mail.</p>
+    </div>
+    <div style="padding:16px 28px;background:#f8f6f0;font-size:12px;color:#7b8a83;text-align:center">
+      Alkabirou · <a href="https://alkabirou.com" style="color:#0e4d3c">alkabirou.com</a><br>Vous recevez cet e-mail car cette adresse a été utilisée sur Alkabirou.
+    </div>
+  </div>
+</div>

@@ -10,7 +10,9 @@ const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free 
 export default async function admin(el, ctx) {
   const api = ctx.api;
   const [stats, teachers, payouts, safety, bookings, flagged, users] = await Promise.all([api.adminStats(), api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings(), api.flaggedReviews().catch(() => []), api.adminUsers().catch(() => [])]);
-  const pending = teachers.filter(t => !t.verified);
+  // Les administrateurs ont une fiche enseignant : elle n'apparaît en candidature que s'ils l'ont remplie.
+  const adminIds = new Set(users.filter(u => u.role === 'admin').map(u => u.id));
+  const pending = teachers.filter(t => !t.verified && !(adminIds.has(t.id) && !t.bio));
   const toPay = payouts.filter(p => p.status === 'requested');
   const openSafety = safety.filter(s => !s.resolved);
   const upcoming = bookings.filter(b => b.status === 'booked' && b.starts_at > Date.now()).slice(0, 5);

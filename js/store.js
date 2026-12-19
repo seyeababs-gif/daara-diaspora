@@ -488,6 +488,9 @@ const supa = {
     sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true } });
     sb.auth.onAuthStateChange(ev => { me_ = null; if (ev === 'PASSWORD_RECOVERY') { sessionStorage.setItem('daara.recovery', '1'); setTimeout(() => { location.hash = '#/compte'; }, 0); } });
     await this.handleAuthLink();
+    // Le bouton Google n'apparaît que si Google est activé dans Supabase (Authentication → Providers).
+    this.googleOn = await fetch(CONFIG.SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: CONFIG.SUPABASE_ANON_KEY } })
+      .then(r => r.json()).then(j => !!j?.external?.google).catch(() => false);
   },
   /** Liens reçus par e-mail (confirmation d'inscription, mot de passe oublié) et retour de Google.
    *  Les e-mails pointent vers  https://alkabirou.com/?token_hash=…&type=email|recovery : ce lien marche

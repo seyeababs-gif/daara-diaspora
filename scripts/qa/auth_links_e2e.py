@@ -34,14 +34,15 @@ try:
         check('lien déjà utilisé : message clair', 'expiré' in pg3.inner_text('body'))
         # 4) Bouton Google présent (connexion et inscription élève, pas enseignant)
         pg4 = br.new_context().new_page(); pg4.goto(B + '#/connexion'); pg4.wait_for_timeout(2500)
-        check('bouton Google sur la connexion', pg4.locator('#google').count() == 1)
+        gon = json.loads(urllib.request.urlopen(urllib.request.Request(URL + '/auth/v1/settings', headers={'apikey': SR})).read())['external'].get('google')
+        print('Google activé dans Supabase :', gon)
+        check('bouton Google présent seulement si Google est activé', pg4.locator('#google').count() == (1 if gon else 0))
         pg4.goto(B + '#/inscription/enseignant'); pg4.wait_for_timeout(1500)
         check('pas de bouton Google pour l\'inscription enseignant', pg4.locator('#google').count() == 0)
         pg4.goto(B + '#/connexion'); pg4.wait_for_timeout(1500); pg4.screenshot(path='auth_3_connexion.png')
-        pg4.click('#google'); pg4.wait_for_timeout(4000)
-        u = pg4.url
-        check('Google : redirection vers Google ou message clair', 'accounts.google.com' in u or 'supabase.co' in u or 'pas activ' in pg4.inner_text('body').lower() or 'provider' in pg4.inner_text('body').lower(), u)
-        print('après clic Google :', u[:120], '|', pg4.inner_text('body')[:200].replace('\n', ' ') if 'localhost' in u else '')
+        if gon:
+            pg4.click('#google'); pg4.wait_for_timeout(5000)
+            check('Google : ouvre la page de connexion Google', 'accounts.google.com' in pg4.url, pg4.url)
         check('aucune erreur JavaScript', not errs, errs)
         br.close()
 finally:

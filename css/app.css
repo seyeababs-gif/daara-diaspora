@@ -1388,3 +1388,9 @@ body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom))
 #boot .ak-load { color: #cfe6dd } #boot .ak-ring { width: 84px; height: 84px; background: #ffffff10 } #boot .ak-ring img { width: 52px }
 #boot b { display: block; color: #fff; font-size: 22px; letter-spacing: .02em; margin-top: 4px }
 @media (prefers-reduced-motion: reduce) { .ak-ring::before, .ak-ring img { animation-duration: 3s } }
+/* Petits téléphones, visiteur : l'en-tête tient toujours sur une ligne, quelle que soit la police */
+@media (max-width: 400px) {
+  .topbar:has(.g-login) .user { gap: 6px }
+  .topbar:has(.g-login) .lang-btn, .topbar:has(.g-login) .help-btn { width: 34px; height: 34px; min-width: 34px; font-size: 13px }
+  .topbar .g-login, .topbar:has(.g-login) .user .btn.acc { padding-inline: 10px; font-size: 13px; min-height: 36px }
+}

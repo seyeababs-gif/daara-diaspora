@@ -531,7 +531,7 @@ const supa = {
     if (me_) return me_;
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return null;
-    const p = ok(await sb.from('profiles').select('*').eq('id', user.id).single());
+    const p = ok(await sb.from('profiles').select('id, role, full_name, timezone, created_at').eq('id', user.id).single());
     me_ = { ...p, email: user.email };
     if (p.role === 'admin') {
       // Un administrateur peut aussi donner des cours (espace enseignant) ou en suivre (espace élève).
@@ -572,8 +572,18 @@ const supa = {
     const R = Object.fromEntries((rt.data || []).map(r => [r.teacher_id, { n: r.n, avg: +r.avg, crit: {} }]));
     return ok(rows).map(t => ({ ...t, full_name: t.profiles.full_name, verified_at: ms(t.verified_at), rating: R[t.id] || { n: 0, avg: 0, crit: {} } }));
   },
-  async myTeacher() { const m = await this.me(); const t = ok(await sb.from('teachers').select('*, availability(*), offers(*)').eq('id', m.id).maybeSingle()); return t && { ...t, full_name: m.full_name }; },
-  async updateMyTeacher(patch) { const m = await this.me(); delete patch.verified; ok(await sb.from('teachers').update(patch).eq('id', m.id)); },
+  async myTeacher() {
+    const m = await this.me();
+    const [t, pv] = await Promise.all([sb.from('teachers').select('*, availability(*), offers(*)').eq('id', m.id).maybeSingle(), sb.from('teacher_private').select('payout_method, payout_account').eq('id', m.id).maybeSingle()]);
+    const row = ok(t); return row && { ...row, ...(pv.data || {}), full_name: m.full_name };
+  },
+  /** Fiche publique (teachers) et données privées (teacher_private : moyen et numéro de paiement) enregistrées séparément. */
+  async updateMyTeacher(patch) {
+    const m = await this.me(); delete patch.verified; delete patch.verified_at;
+    const priv = {}; for (const k of ['payout_method', 'payout_account', 'id_document_path']) if (k in patch) { priv[k] = patch[k]; delete patch[k]; }
+    if (Object.keys(patch).length) ok(await sb.from('teachers').update(patch).eq('id', m.id));
+    if (Object.keys(priv).length) ok(await sb.from('teacher_private').upsert({ id: m.id, ...priv }));
+  },
   async setAvailability(list) { const m = await this.me(); ok(await sb.from('availability').delete().eq('teacher_id', m.id)); if (list.length) ok(await sb.from('availability').insert(list.map(a => ({ ...a, teacher_id: m.id })))); },
 
   async bookings() {

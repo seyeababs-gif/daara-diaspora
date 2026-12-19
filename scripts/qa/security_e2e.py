@@ -25,8 +25,10 @@ try:
     req('POST', '/rest/v1/teacher_private', {'id': ids['t'], 'payout_method': 'wave', 'payout_account': '+221770000000'})
     req('PATCH', f"/rest/v1/profiles?id=eq.{ids['t']}", {'phone': '+221771111111'})
     kid = req('GET', f"/rest/v1/children?parent_id=eq.{ids['s1']}&select=id")[0]['id']
-    st = (datetime.now(timezone.utc) + timedelta(days=3)).replace(microsecond=0).isoformat()
-    bk = req('POST', '/rest/v1/bookings', {'teacher_id': ids['t'], 'child_id': kid, 'parent_id': ids['s1'], 'starts_at': st, 'duration_min': 30, 'is_free': True}, prefer='return=representation')
+    d = (datetime.now(timezone.utc) + timedelta(days=3)).replace(hour=18, minute=0, second=0, microsecond=0); st = d.isoformat()
+    of = req('POST', '/rest/v1/offers', {'teacher_id': ids['t'], 'title': 'Sécurité (test)', 'level': 'lecture', 'audience': 'tous', 'gender': 'mixte', 'languages': ['Français'], 'free': True, 'price_hour': 0, 'duration_min': 30, 'visibility': 'private', 'slots': [{'weekday': (d.weekday() + 1) % 7, 'start_minute_utc': 18 * 60}], 'active': True}, prefer='return=representation')
+    oid = of[0]['id'] if isinstance(of, list) else None
+    bk = req('POST', '/rest/v1/bookings', {'offer_id': oid, 'teacher_id': ids['t'], 'child_id': kid, 'parent_id': ids['s1'], 'starts_at': st}, prefer='return=representation')
     bid = bk[0]['id'] if isinstance(bk, list) else None
     check('préparation : réservation de test créée', bid, bk)
     T, S1, S2 = login('t'), login('s1'), login('s2')
@@ -43,7 +45,7 @@ try:
     check('autre élève : ne voit pas le profil élève d\'Awa', empty(req('GET', f'/rest/v1/children?id=eq.{kid}&select=*', tok=S2)))
     r = req('PATCH', f'/rest/v1/bookings?id=eq.{bid}', {'status': 'cancelled'}, tok=S2, prefer='return=representation')
     check('autre élève : ne peut pas annuler le cours d\'Awa', empty(r), r)
-    r = req('POST', '/rest/v1/bookings', {'teacher_id': ids['t'], 'child_id': kid, 'parent_id': ids['s1'], 'starts_at': st}, tok=S2)
+    r = req('POST', '/rest/v1/bookings', {'offer_id': oid, 'teacher_id': ids['t'], 'child_id': kid, 'parent_id': ids['s1'], 'starts_at': (d + timedelta(days=7)).isoformat()}, tok=S2)
     check('autre élève : ne peut pas réserver au nom d\'Awa', denied(r), r)
     check('autre élève : ne lit pas le numéro de paiement de l\'enseignant', empty(req('GET', '/rest/v1/teacher_private?select=*', tok=S2)))
     check('autre élève : ne lit pas le téléphone de l\'enseignant', denied(req('GET', f"/rest/v1/profiles?id=eq.{ids['t']}&select=phone", tok=S2)))
@@ -79,7 +81,7 @@ try:
         br.close()
 finally:
     for i in ids.values():
-        req('DELETE', f'/rest/v1/reviews?or=(parent_id.eq.{i},teacher_id.eq.{i})'); req('DELETE', f'/rest/v1/bookings?or=(parent_id.eq.{i},teacher_id.eq.{i})')
+        req('DELETE', f'/rest/v1/reviews?or=(parent_id.eq.{i},teacher_id.eq.{i})'); req('DELETE', f'/rest/v1/bookings?or=(parent_id.eq.{i},teacher_id.eq.{i})'); req('DELETE', f'/rest/v1/offers?teacher_id=eq.{i}')
         req('DELETE', f'/auth/v1/admin/users/{i}')
     left = req('GET', '/auth/v1/admin/users?per_page=300')
     print('comptes de test restants :', sum(1 for u in left['users'] if u['email'].endswith('@alkabirou.test')))

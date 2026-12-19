@@ -1163,7 +1163,12 @@ a.small, .home-more a { display: inline-block; padding: 8px 0 }
 .auth-head h2 { margin: 0 }
 .auth-head p { margin: 4px 0 0 }
 /* Téléphone, visiteur : la barre du bas a déjà « Connexion » ; l'en-tête tient sur une ligne. */
-@media (max-width: 480px) { .g-login { display: none !important } }
+/* Téléphone, visiteur : « Connexion » et « S'inscrire » côte à côte ; le nom à côté du logo s'efface pour leur laisser la place. */
+@media (max-width: 480px) {
+  .topbar:has(.g-login) .logo span { display: none }
+  .topbar .g-login, .topbar:has(.g-login) .user .btn.acc { padding-inline: 12px; font-size: 14px }
+}
+@media (max-width: 340px) { .g-login { display: none !important } }
 
 /* ===== Fil « En direct » (façon TikTok) ===== */
 .fd-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--k-live, #d64545); box-shadow: 0 0 0 0 rgba(214, 69, 69, .6); animation: fdPulse 1.6s infinite; vertical-align: middle }

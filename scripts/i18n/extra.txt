@@ -634,3 +634,12 @@ En confiance|With confidence
 Sérieux, simple et juste|Serious, simple and fair
 Je vous suis ✔|I'm following you ✔
 Bravo, sourate récitée ✨|Well done, surah recited ✨
+Mot de passe oublié|Forgot password
+Indiquez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.|Enter your email: we'll send you a link to choose a new password.
+Recevoir le lien|Send me the link
+← Retour à la connexion|← Back to sign in
+Retour à la connexion|Back to sign in
+Vérifiez votre boîte mail|Check your inbox
+Se connecter avec Google|Sign in with Google
+Continuer avec Google|Continue with Google
+ou avec votre e-mail|or with your email

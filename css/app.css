@@ -1374,3 +1374,17 @@ body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom))
 @media (min-width: 900px) { .inst-nudge { left: auto; width: 420px; bottom: 20px } }
 /* Application installée sur iPhone : la barre verte passe sous l'heure et la batterie */
 .topbar { padding-top: env(safe-area-inset-top) }
+
+/* ---------- Chargeur unique : logo + anneau doré (démarrage, pages, écoute, réciter, classe) ---------- */
+.ak-load { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 0; color: var(--mut); font-size: 14px }
+.ak-ring { position: relative; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--gd); box-shadow: 0 6px 20px -8px #0e4d3c88 }
+.ak-ring::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid transparent; border-top-color: #e0a526; border-right-color: #e0a52655; animation: spin .9s linear infinite }
+.ak-ring img { width: 38px; height: auto; animation: akPulse 1.8s ease-in-out infinite }
+@keyframes akPulse { 50% { transform: scale(.9); opacity: .75 } }
+.ak-load.dark { color: #cfe6dd } .ak-load.dark .ak-ring { background: #ffffff12 }
+.spinner { border-color: color-mix(in srgb, var(--acc) 22%, transparent); border-top-color: var(--acc) }
+#boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #0e4d3c; transition: opacity .35s }
+#boot.out { opacity: 0; pointer-events: none }
+#boot .ak-load { color: #cfe6dd } #boot .ak-ring { width: 84px; height: 84px; background: #ffffff10 } #boot .ak-ring img { width: 52px }
+#boot b { display: block; color: #fff; font-size: 22px; letter-spacing: .02em; margin-top: 4px }
+@media (prefers-reduced-motion: reduce) { .ak-ring::before, .ak-ring img { animation-duration: 3s } }

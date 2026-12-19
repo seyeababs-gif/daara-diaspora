@@ -2,7 +2,7 @@
 // Reconnaissance : Tilawa (tilawa.dev, code MIT, modèle CC BY 4.0), entièrement sur l'appareil : la voix n'est envoyée nulle part.
 // Le modèle « lite » (25 Mo) n'est téléchargé qu'à la première utilisation, puis gardé par le navigateur.
 // La prononciation (tajwid) n'est pas jugée : nos essais montrent encore trop de fausses alertes ; c'est le rôle du professeur.
-import { $, $$, esc, toast, confetti } from '../lib/dom.js';
+import { $, $$, esc, toast, confetti, loader } from '../lib/dom.js';
 import { SURAHS, surah } from '../data/surahs.js';
 import { wordAudio, verseAudio, skeleton } from '../data/lessons.js';
 import { arabicDigits } from '../data/quran.js';
@@ -99,7 +99,7 @@ export default async function recite(el, ctx, params = []) {
       <label class="rm-hide"><input type="checkbox" id="rm-hide"${hide ? ' checked' : ''}> Cacher le texte</label>
       <label class="rm-hide"><input type="checkbox" id="rm-fix"${fixOn ? ' checked' : ''}> Le récitateur me corrige</label>
     </div>
-    <div class="card rm-page" id="rm-page" dir="rtl"><p class="mut" style="text-align:center">Chargement du texte…</p></div>
+    <div class="card rm-page" id="rm-page" dir="rtl">${loader('Chargement du texte…')}</div>
     <div class="rm-bar">
       <div class="rm-status" id="rm-status" aria-live="polite">Touchez le micro, puis récitez posément.</div>
       <div class="rm-prog" id="rm-prog" hidden><i></i></div>
@@ -125,7 +125,7 @@ export default async function recite(el, ctx, params = []) {
   fillRange();
 
   async function draw() {
-    page.innerHTML = '<p class="mut" style="text-align:center">Chargement du texte…</p>';
+    page.innerHTML = loader('Chargement du texte…');
     try { ayahs = await wordsOf(s); } catch (e) { page.innerHTML = '<p class="mut" style="text-align:center">Texte indisponible : vérifiez votre connexion.</p>'; return; }
     if (!alive) return;
     flat = []; idx = new Map();

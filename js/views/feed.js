@@ -2,7 +2,7 @@
 // Sur l'écran visible seulement : on entend la voix du professeur (jamais celle des élèves) et le verset
 // qu'il montre s'allume en direct. L'aperçu dure une minute ; pour continuer, on rejoint la salle.
 // Quand aucun cours n'est en direct, on montre les prochains directs.
-import { $, esc, toast, avatar } from '../lib/dom.js';
+import { $, esc, toast, avatar, loader } from '../lib/dom.js';
 import { fDay, fTime, guessTz, relative } from '../lib/time.js';
 import { surah } from '../data/surahs.js';
 import { getSurahText } from '../data/quran.js';
@@ -13,7 +13,7 @@ const PREVIEW_MS = 60000;   // durée de l'aperçu avant de proposer de rejoindr
 
 export default async function feed(el, ctx) {
   const api = ctx.api, tz = ctx.me?.timezone || guessTz();
-  el.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
+  el.innerHTML = loader('Recherche des cours en direct…');
   const [lives, teachers] = await Promise.all([api.liveNow().catch(() => []), api.teachers().catch(() => [])]);
 
   // Prochains directs (7 jours) : un par cours public.

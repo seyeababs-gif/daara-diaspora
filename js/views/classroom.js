@@ -1,6 +1,6 @@
 // Classe virtuelle : visio, mushaf partagé en temps réel, évaluation verset par verset,
 // écoute d'un récitateur, compte-rendu et clôture du cours.
-import { $, esc, toast, modal, avatar, empty, confetti, confirmBox } from '../lib/dom.js';
+import { $, esc, toast, modal, avatar, empty, confetti, confirmBox, loader } from '../lib/dom.js';
 import { fDay, fTime, DAKAR } from '../lib/time.js';
 import { SURAHS, surah, KIDS_PATH, JUZ_AMMA } from '../data/surahs.js';
 import { GOALS } from '../config.js';
@@ -409,7 +409,7 @@ export default async function classroom(el, ctx, params) {
     recNote();
     $sur.value = S.surah;
     try { drawLesBar(); } catch (e) { /* barre pas encore prête au tout premier chargement */ }
-    $('#mushaf', el).innerHTML = '<div class="spinner"></div>';
+    $('#mushaf', el).innerHTML = loader();
     if (isAkh) {
       const c = akhChapter(S.surah);
       S.ayahs = akhSegments(c); S.evals = {}; $('#basm', el).textContent = '';

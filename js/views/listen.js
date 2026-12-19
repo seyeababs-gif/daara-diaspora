@@ -4,7 +4,7 @@
 // - Enregistrement complet et minutage de chaque mot : API audio de quran.com (qdc), sans coupure entre versets.
 // - Mélodie : calculée à partir de l'enregistrement (scripts/pitch, YIN), en tons au-dessus de la note de base
 //   du récitateur (la note sur laquelle il termine ses phrases), fichiers JSON dans le stockage Supabase.
-import { $, esc, toast } from '../lib/dom.js';
+import { $, esc, toast, loader } from '../lib/dom.js';
 import { surah, SURAHS } from '../data/surahs.js';
 import { arabicDigits, loadToure, toureFullUrl, toureTiming, saveToureTiming, checkTourePin, BASMALA } from '../data/quran.js';
 import { LANG } from '../lib/i18n.js';
@@ -139,7 +139,7 @@ export default async function listen(el, ctx, params) {
       <div class="lx-by">Récitation : <span id="lx-by"></span></div>
       <i class="lx-rule"></i>
     </div>
-    <div class="lx-stage" id="lx-stage"><div class="spinner"></div></div>
+    <div class="lx-stage" id="lx-stage">${loader('', 'dark')}</div>
     <div class="lx-fr" id="lx-fr"></div>
     <div class="lx-pitch"><canvas id="lx-cv" aria-label="Mélodie de la voix"></canvas></div>
     <div class="lx-segs" id="lx-segs"></div>
@@ -246,7 +246,7 @@ export default async function listen(el, ctx, params) {
   }
 
   async function load() {
-    header(); stop(true); stage.innerHTML = '<div class="spinner"></div>'; pitch = null; tim = null; cur = 0;
+    header(); stop(true); stage.innerHTML = loader('', 'dark'); pitch = null; tim = null; cur = 0;
     try {
       [text, tim] = await Promise.all([loadText(n), loadTiming(n, rec)]);
     } catch (e) {

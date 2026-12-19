@@ -1,6 +1,6 @@
 // Point d'entrée : routeur, en-tête selon le rôle, contexte partagé entre les vues.
 import { api } from './store.js';
-import { $, esc, toast, avatar } from './lib/dom.js';
+import { $, esc, toast, avatar, loader } from './lib/dom.js';
 import { guessTz } from './lib/time.js';
 import { CONFIG, hasBackend, setDemo } from './config.js';
 import { applyBigText, showGlossary } from './lib/help.js';
@@ -154,7 +154,7 @@ async function route() {
   if (!ctx.me || !['parent', 'student'].includes(ctx.me.role)) setPath(null);
   renderChrome(key === 'cours' ? 'enseignants' : key);
   el.className = 'wrap';
-  el.innerHTML = '<div class="spinner" aria-label="Chargement"></div>';
+  el.innerHTML = loader();
   try {
     const mod = await ROUTES[key]();
     cleanup = (await mod.default(el, ctx, params, name)) || null;
@@ -164,7 +164,11 @@ async function route() {
     el.querySelector('#reload').addEventListener('click', () => location.reload());
   }
   window.scrollTo(0, 0);
+  bootDone();
 }
+// Écran de démarrage (même logo, même anneau que partout) : il s'efface dès que la première page est prête.
+function bootDone() { const b = document.getElementById('boot'); if (!b || b.dataset.out) return; b.dataset.out = '1'; b.classList.add('out'); setTimeout(() => b.remove(), 400); }
+setTimeout(bootDone, 10000);
 
 // Mise à jour discrète d'un tableau de bord : la page est refaite en coulisse, et ne remplace l'ancienne
 // que si quelque chose a changé — sans écran de chargement, sans remonter en haut de la page.

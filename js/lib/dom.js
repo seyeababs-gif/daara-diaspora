@@ -60,3 +60,6 @@ export function confetti() {
   document.body.appendChild(c);
   setTimeout(() => c.remove(), 2600);
 }
+
+/** Chargeur unique d'Alkabirou : le logo, un anneau doré qui tourne, et un texte facultatif. */
+export const loader = (label = '', cls = '') => `<div class="ak-load ${cls}" role="status" aria-live="polite"><span class="ak-ring"><img src="assets/alkabirou-mark.png" alt="" width="34" height="26"></span>${label ? `<span class="ak-lbl">${esc(label)}</span>` : '<span class="sr">Chargement</span>'}</div>`;

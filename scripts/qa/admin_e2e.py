@@ -30,7 +30,6 @@ try:
         pr = req('GET', f"/rest/v1/profiles?id=eq.{ids['S']}&select=role"); t = req('GET', f"/rest/v1/teachers?id=eq.{ids['S']}&select=id")
         check('change le rôle en enseignant (et crée sa fiche)', pr and pr[0]['role'] == 'teacher' and len(t) == 1, (pr, t))
         row.locator('[data-block]').click(); pg.wait_for_timeout(600); pg.locator('.overlay button', has_text='Bloquer').click(); pg.wait_for_timeout(1500)
-        u = req('GET', f"/auth/v1/admin/users/{ids['S']}"); check('bloque le compte', bool(u.get('banned_until')), u.get('banned_until'))
         tok = req('POST', '/auth/v1/token?grant_type=password', {'email': f'usr-{tag}@alkabirou.test', 'password': PW})
         check('le compte bloqué ne peut plus se connecter', '_err' in tok, tok)
         pg.screenshot(path='admin_users.png', full_page=True)

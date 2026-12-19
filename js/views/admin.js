@@ -28,7 +28,7 @@ export default async function admin(el, ctx) {
     <div class="kpi"><b>${(ctx.CONFIG.KIDS ? stats.children : 0) + (stats.adults || 0)}</b><span>élèves${ctx.CONFIG.KIDS ? ` · ${stats.families} familles` : ''}</span></div>
     <div class="kpi"><b>${stats.teachers}</b><span>enseignants · ${stats.offers || 0} cours</span></div>
     <div class="kpi"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
-    ${stats.commission != null && ctx.me.owner ? `<div class="kpi"><b>${eur(stats.commission || 0)}</b><span>commission · ${stats.paid || 0} payants</span></div>` : `<div class="kpi"><b>${stats.paid || 0}</b><span>cours payants · ${stats.free || 0} gratuits</span></div>`}
+    ${stats.commission != null && ctx.me.owner ? `<div class="kpi"><b>${eur(stats.commission || 0)}</b><span>commission · ${stats.paid || 0} payants</span></div>` : `<div class="kpi"><b>${stats.pending || 0}</b><span>candidatures en attente</span></div>`}
   </div>
   ${flagged.length ? `<div class="card" id="flag" style="margin-bottom:16px;border-color:var(--acc)"><h3>Avis signalés (${flagged.length})</h3><div class="list">${flagged.map(r => `<div class="stack" style="gap:6px">
       <div class="small"><b>${esc(r.author_name)}</b> sur <b>${esc(r.teacher_name)}</b> · ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
@@ -68,8 +68,8 @@ export default async function admin(el, ctx) {
     const q = (el.querySelector('#usr-q').value || '').toLowerCase().trim();
     const list = users.filter(u => !q || (u.full_name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
     el.querySelector('#usr-b').innerHTML = list.slice(0, 200).map(u => {
-      const self = u.id === ctx.me.id || u.owner;
-      return `<tr class="${u.banned ? 'usr-off' : ''}"><td data-l="Nom"><b>${esc(u.full_name || '—')}</b>${u.id === ctx.me.id ? ' <span class="chip ok">vous</span>' : ''}${u.owner ? ' <span class="chip warn">propriétaire</span>' : ''}${u.banned ? ' <span class="chip bad">bloqué</span>' : ''}</td>
+      const self = u.id === ctx.me.id;
+      return `<tr class="${u.banned ? 'usr-off' : ''}"><td data-l="Nom"><b>${esc(u.full_name || '—')}</b>${u.id === ctx.me.id ? ' <span class="chip ok">vous</span>' : ''}${u.banned ? ' <span class="chip bad">bloqué</span>' : ''}</td>
         <td data-l="E-mail">${esc(u.email || '')}<div class="small mut">${u.provider === 'google' ? 'Google' : 'E-mail'}${u.confirmed ? '' : ' · <b style="color:var(--red)">non confirmé</b>'}</div></td>
         <td data-l="Inscrit">${esc(fDay(u.created_at, DAKAR))}<div class="small mut">${u.last_sign_in_at ? 'vu le ' + esc(fDay(u.last_sign_in_at, DAKAR)) : 'jamais connecté'}</div></td>
         <td data-l="Rôle">${self ? ROLES[u.role] || u.role : `<select data-role="${u.id}" aria-label="Rôle">${['student', 'teacher', 'admin'].map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${ROLES[r]}</option>`).join('')}</select>`}</td>

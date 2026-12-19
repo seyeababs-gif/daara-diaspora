@@ -103,7 +103,7 @@ function renderChrome(active = '') {
   // Administrateur : il passe d'un espace à l'autre (administration, enseignant, élève).
   if (me?.admin && api.mode !== 'demo') {
     const SP = [['admin', '🛡️ Administration'], ['teacher', '🧑‍🏫 Enseignant'], ['student', '📖 Élève']];
-    $('#demo-bar').innerHTML = `<div class="space-bar" role="tablist" aria-label="Espace">${me.owner ? '<span class="chip ok sb-own">Propriétaire</span>' : ''}${SP.map(([k, l]) => `<button type="button" role="tab" data-space="${k}" class="${me.role === k ? 'on' : ''}" aria-selected="${me.role === k}">${l}</button>`).join('')}</div>`;
+    $('#demo-bar').innerHTML = `<div class="space-bar" role="tablist" aria-label="Espace">${SP.map(([k, l]) => `<button type="button" role="tab" data-space="${k}" class="${me.role === k ? 'on' : ''}" aria-selected="${me.role === k}">${l}</button>`).join('')}</div>`;
     $('#demo-bar').querySelectorAll('[data-space]').forEach(b => b.addEventListener('click', async () => {
       if (b.dataset.space === me.role) return;
       api.setSpace(b.dataset.space); ctx.me = await api.me(); ctx.go(HOME[ctx.me.role]); if (location.hash === '#/' + HOME[ctx.me.role]) route();

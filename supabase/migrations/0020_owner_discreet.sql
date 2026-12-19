@@ -1,0 +1,4 @@
+-- Propriétaire discret (appliquée en deux temps : 0020_owner_discreet puis 0021_owner_check_internal).
+-- owner_raw(uid) : contrôle interne non appelable depuis le site, utilisé par admin_set_role, admin_block,
+-- guard_privileges et owner_commission. is_owner() ne répond plus qu'à « suis-je propriétaire ? ».
+-- admin_users().owner n'est vrai que pour le propriétaire lui-même. Messages de refus neutres.

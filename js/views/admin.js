@@ -9,7 +9,7 @@ const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free 
 
 export default async function admin(el, ctx) {
   const api = ctx.api;
-  const [stats, teachers, payouts, safety, bookings, flagged] = await Promise.all([api.adminStats(), api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings(), api.flaggedReviews().catch(() => [])]);
+  const [stats, teachers, payouts, safety, bookings, flagged, users] = await Promise.all([api.adminStats(), api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings(), api.flaggedReviews().catch(() => []), api.adminUsers().catch(() => [])]);
   const pending = teachers.filter(t => !t.verified);
   const toPay = payouts.filter(p => p.status === 'requested');
   const openSafety = safety.filter(s => !s.resolved);
@@ -24,6 +24,7 @@ export default async function admin(el, ctx) {
     ${openSafety.length ? `<button type="button" class="td-pill bad" data-goto="safe">⚠️ <b>${openSafety.length}</b> signalement${openSafety.length > 1 ? 's' : ''}</button>` : ''}
     ${flagged.length ? `<button type="button" class="td-pill" data-goto="flag">⭐ <b>${flagged.length}</b> avis signalé${flagged.length > 1 ? 's' : ''}</button>` : ''}</div></div>` : '<div class="card todo-card ok"><span class="eyebrow">À traiter</span><p class="small" style="margin:6px 0 0">✅ Rien en attente.</p></div>'}
   <div class="kpis">
+    <div class="kpi"><b>${users.length}</b><span>comptes · ${users.filter(u => u.created_at > Date.now() - 7 * 864e5).length} cette semaine</span></div>
     <div class="kpi"><b>${(ctx.CONFIG.KIDS ? stats.children : 0) + (stats.adults || 0)}</b><span>élèves${ctx.CONFIG.KIDS ? ` · ${stats.families} familles` : ''}</span></div>
     <div class="kpi"><b>${stats.teachers}</b><span>enseignants · ${stats.offers || 0} cours</span></div>
     <div class="kpi"><b>${stats.upcoming}</b><span>cours à venir · ${stats.done} donnés</span></div>
@@ -54,7 +55,35 @@ export default async function admin(el, ctx) {
         <div class="list">${upcoming.length ? upcoming.map(b => `<div class="row between"><span><b>${esc(b.child_name)}</b> avec ${esc(b.teacher_name)}</span><span class="small mut">${esc(fDay(b.starts_at, DAKAR))} · ${esc(fTime(b.starts_at, DAKAR))} Dakar</span></div>`).join('') : empty('Aucun cours prévu', '')}</div>
       </div>
     </div>
+  </div>
+  <div class="card" id="users" style="margin-top:16px">
+    <div class="row between" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Tous les comptes <span class="chip line">${users.length}</span></h3>
+      <input id="usr-q" type="search" placeholder="Chercher un nom ou un e-mail" style="max-width:280px"></div>
+    <p class="small mut" style="margin:6px 0 10px">Changez un rôle, bloquez un compte ou confirmez une adresse e-mail. Un compte bloqué ne peut plus se connecter.</p>
+    <div class="table-wrap"><table class="stack-t users-t"><thead><tr><th>Nom</th><th>E-mail</th><th>Inscrit</th><th>Rôle</th><th></th></tr></thead><tbody id="usr-b"></tbody></table></div>
   </div>`;
+
+  const ROLES = { student: 'Élève', teacher: 'Enseignant', admin: 'Administrateur', parent: 'Parent' };
+  const drawUsers = () => {
+    const q = (el.querySelector('#usr-q').value || '').toLowerCase().trim();
+    const list = users.filter(u => !q || (u.full_name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
+    el.querySelector('#usr-b').innerHTML = list.slice(0, 200).map(u => {
+      const self = u.id === ctx.me.id;
+      return `<tr class="${u.banned ? 'usr-off' : ''}"><td data-l="Nom"><b>${esc(u.full_name || '—')}</b>${self ? ' <span class="chip ok">vous</span>' : ''}${u.banned ? ' <span class="chip bad">bloqué</span>' : ''}</td>
+        <td data-l="E-mail">${esc(u.email || '')}<div class="small mut">${u.provider === 'google' ? 'Google' : 'E-mail'}${u.confirmed ? '' : ' · <b style="color:var(--red)">non confirmé</b>'}</div></td>
+        <td data-l="Inscrit">${esc(fDay(u.created_at, DAKAR))}<div class="small mut">${u.last_sign_in_at ? 'vu le ' + esc(fDay(u.last_sign_in_at, DAKAR)) : 'jamais connecté'}</div></td>
+        <td data-l="Rôle">${self ? ROLES[u.role] || u.role : `<select data-role="${u.id}" aria-label="Rôle">${['student', 'teacher', 'admin'].map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${ROLES[r]}</option>`).join('')}</select>`}</td>
+        <td data-l="">${self ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap">${u.confirmed ? '' : `<button class="btn ghost sm" data-confirm="${u.id}">Confirmer l'e-mail</button>`}<button class="btn ${u.banned ? '' : 'ghost'} sm" data-block="${u.id}" data-on="${u.banned ? 0 : 1}">${u.banned ? 'Débloquer' : 'Bloquer'}</button></div>`}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="mut">Aucun compte trouvé.</td></tr>';
+  };
+  drawUsers();
+  el.querySelector('#usr-q').addEventListener('input', drawUsers);
+  el.addEventListener('change', async e => {
+    const r = e.target.closest('[data-role]'); if (!r) return;
+    const u = users.find(x => x.id === r.dataset.role), to = r.value;
+    if (!(await confirmBox(`Passer ${u.full_name || u.email} en « ${ROLES[to]} » ?`, to === 'admin' ? 'Un administrateur peut tout voir et tout faire sur Alkabirou.' : 'Son espace changera à sa prochaine visite.', 'Changer le rôle', to === 'admin'))) { r.value = u.role; return; }
+    try { await api.adminSetRole(u.id, to); u.role = to; toast('Rôle changé.', 'good'); } catch (x) { toast(x.message, 'bad'); r.value = u.role; }
+  });
 
   el.addEventListener('click', async e => {
     const go = e.target.closest('[data-goto]'); if (go) { el.querySelector('#' + go.dataset.goto)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -63,6 +92,13 @@ export default async function admin(el, ctx) {
     const ok = e.target.closest('[data-ok]'); if (ok) { await api.verifyTeacher(ok.dataset.ok, true); toast('Enseignant validé : il est maintenant visible des familles.', 'good'); return ctx.go('admin'); }
     const ko = e.target.closest('[data-ko]'); if (ko) { if (await confirmBox('Suspendre ce profil ?', 'Il ne sera plus visible des familles. Les cours déjà réservés restent à gérer.', 'Suspendre', true)) { await api.verifyTeacher(ko.dataset.ko, false); toast('Profil suspendu.'); ctx.go('admin'); } return; }
     const p = e.target.closest('[data-pay]'); if (p) { if (await confirmBox('Confirmer le versement ?', 'À faire après avoir envoyé l\'argent par le moyen choisi.', 'C\'est versé')) { await api.markPaid(p.dataset.pay); toast('Versement enregistré.', 'good'); ctx.go('admin'); } return; }
+    const bl = e.target.closest('[data-block]'); if (bl) {
+      const u = users.find(x => x.id === bl.dataset.block), on = bl.dataset.on === '1';
+      if (on && !(await confirmBox(`Bloquer ${u.full_name || u.email} ?`, 'Il ne pourra plus se connecter. Vous pourrez le débloquer à tout moment.', 'Bloquer', true))) return;
+      try { await api.adminBlock(u.id, on); u.banned = on; drawUsers(); toast(on ? 'Compte bloqué.' : 'Compte débloqué.', 'good'); } catch (x) { toast(x.message, 'bad'); }
+      return;
+    }
+    const cf = e.target.closest('[data-confirm]'); if (cf) { const u = users.find(x => x.id === cf.dataset.confirm); try { await api.adminConfirmEmail(u.id); u.confirmed = true; drawUsers(); toast('Adresse confirmée.', 'good'); } catch (x) { toast(x.message, 'bad'); } return; }
     const s = e.target.closest('[data-safe]'); if (s) { await api.resolveSafety(s.dataset.safe); toast('Signalement traité.'); ctx.go('admin'); }
   });
 }

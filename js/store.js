@@ -433,6 +433,10 @@ const demo = {
   async safetyReport(booking_id, body) { D.safety.push({ id: uid(), reporter_id: session, booking_id, body, resolved: false, created_at: Date.now() }); persist(); },
   async safetyReports() { return D.safety.map(s => ({ ...s, reporter_name: prof(s.reporter_id)?.full_name })).sort((a, b) => b.created_at - a.created_at); },
   async resolveSafety(id) { D.safety.find(s => s.id === id).resolved = true; persist(); },
+  async adminUsers() { return D.profiles.map(p => ({ id: p.id, email: p.email || `${p.role}@demo.sn`, full_name: p.full_name, role: p.role, provider: 'email', created_at: p.created_at || Date.now(), last_sign_in_at: null, banned: !!p.banned, confirmed: true })); },
+  async adminSetRole(id, role) { if (id === session) throw new Error('Vous ne pouvez pas changer votre propre rôle.'); prof(id).role = role; persist(); },
+  async adminBlock(id, b) { if (id === session) throw new Error('Vous ne pouvez pas bloquer votre propre compte.'); prof(id).banned = b; persist(); },
+  async adminConfirmEmail() {},
   async adminStats() {
     const now = Date.now();
     return { families: D.profiles.filter(p => p.role === 'parent').length, adults: D.profiles.filter(p => p.role === 'student').length, children: D.children.filter(c => !c.is_adult).length, teachers: D.teachers.filter(t => t.verified).length, volunteers: D.teachers.filter(t => t.verified && t.volunteer).length, pending: D.teachers.filter(t => !t.verified).length,
@@ -692,6 +696,10 @@ const supa = {
   async safetyReport(booking_id, body) { const m = await this.me(); ok(await sb.from('safety_reports').insert({ reporter_id: m.id, booking_id, body })); },
   async safetyReports() { return ok(await sb.from('safety_reports').select('*, profiles(full_name)').order('created_at', { ascending: false })).map(s => ({ ...s, created_at: ms(s.created_at), reporter_name: s.profiles?.full_name })); },
   async resolveSafety(id) { ok(await sb.from('safety_reports').update({ resolved: true }).eq('id', id)); },
+  async adminUsers() { return (ok(await sb.rpc('admin_users')) || []).map(u => ({ ...u, created_at: ms(u.created_at), last_sign_in_at: u.last_sign_in_at ? ms(u.last_sign_in_at) : null })); },
+  async adminSetRole(uid, role) { ok(await sb.rpc('admin_set_role', { uid, new_role: role })); },
+  async adminBlock(uid, blocked) { ok(await sb.rpc('admin_block', { uid, blocked })); },
+  async adminConfirmEmail(uid) { ok(await sb.rpc('admin_confirm_email', { uid })); },
   async adminStats() {
     const c = async (t, f) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); if (f) q = f(q); const { count } = await q; return count || 0; };
     return { families: await c('profiles', q => q.eq('role', 'parent')), adults: await c('profiles', q => q.eq('role', 'student')), children: await c('children', q => q.eq('is_adult', false)), teachers: await c('teachers', q => q.eq('verified', true)), volunteers: await c('teachers', q => q.eq('verified', true).eq('volunteer', true)), pending: await c('teachers', q => q.eq('verified', false)),

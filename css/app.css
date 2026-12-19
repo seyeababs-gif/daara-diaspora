@@ -1355,3 +1355,4 @@ body.seo .topbar .user .btn { min-height: 40px }
 .or-line { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; margin: 14px 0 6px }
 .or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--line) }
 .seo-legal { max-width: 760px } .seo-legal section { margin: 22px 0 } .seo-legal h2 { font-size: 21px } .seo-legal li { margin: 6px 0 }
+.users-t select { min-width: 140px } .usr-off td { opacity: .6 } .table-wrap { overflow-x: auto }

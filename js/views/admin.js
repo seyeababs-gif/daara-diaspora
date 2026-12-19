@@ -11,7 +11,7 @@ const ROLES = { student: 'Élève', teacher: 'Enseignant', admin: 'Administrateu
 
 export default async function admin(el, ctx) {
   const api = ctx.api, TZ = ctx.me.timezone || DAKAR, owner = !!ctx.me.owner, now = Date.now();
-  const [stats, teachers, payouts, safety, bookings, flagged, users] = await Promise.all([api.adminStats(), api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings(), api.flaggedReviews().catch(() => []), api.adminUsers().catch(() => [])]);
+  const [stats, teachers, payouts, safety, bookings, flagged, users] = await Promise.all([owner ? api.ownerCommission().catch(() => ({ commission: null })) : { commission: null }, api.teachers({ all: true }), api.payouts(), api.safetyReports(), api.bookings(), api.flaggedReviews().catch(() => []), api.adminUsers().catch(() => [])]);
 
   // Tout est calculé à partir des listes réelles, pour que chaque chiffre corresponde à ce qu'on voit en cliquant.
   const roleOf = new Map(users.map(u => [u.id, u.role]));

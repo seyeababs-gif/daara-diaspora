@@ -94,7 +94,7 @@ def footer(up):
     <div><b>Cours</b><a href="{up}cours-de-coran-gratuit/">Cours de Coran gratuits</a><a href="{up}#/enseignants">Nos enseignants</a><a href="{up}#/direct">Lives en direct</a><a href="{up}devenir-enseignant-de-coran/">Devenir enseignant</a></div>
     <div><b>Sourates</b><a href="{up}sourate/1-al-fatiha/">Al-Fatiha</a><a href="{up}sourate/36-ya-sin/">Ya-Sin</a><a href="{up}sourate/67-al-mulk/">Al-Mulk</a><a href="{up}sourate/18-al-kahf/">Al-Kahf</a><a href="{up}sourate/">Les 114 sourates</a></div>
   </div>
-  <p class="small">© {date.today().year} Alkabirou · Texte coranique : alquran.cloud · Récitations : everyayah.com</p>
+  <p class="small">© {date.today().year} Alkabirou · <a href="{up}confidentialite/" style="color:inherit">Confidentialité</a> · <a href="mailto:contact@alkabirou.com" style="color:inherit">contact@alkabirou.com</a> · Texte coranique : alquran.cloud · Récitations : everyayah.com</p>
 </div></footer>'''
 
 
@@ -236,6 +236,11 @@ page('akhdari/', 'L\'Akhdari : fiqh malikite de la purification et de la prière
 <div class="row"><a class="btn acc" href="{{up}}#/akhdari">Lire l'Akhdari</a><a class="btn ghost" href="{{up}}#/enseignants">Trouver un enseignant</a></div></header>
 <h2>Les chapitres du traité</h2><div class="seo-blocks">{parts}</div>
 {faq_html(akh_faq)}{cta()}''', [crumbs(('Accueil', ''), ('L\'Akhdari', 'akhdari/')), faq_ld(akh_faq)], '0.8')
+
+# ---------- Politique de confidentialité ----------
+import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import legal
+legal.build(page, crumbs, e, date.today().strftime('%d/%m/%Y'))
 
 # ---------- Sitemap et robots ----------
 with open('sitemap.xml', 'w') as f:

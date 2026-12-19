@@ -6,6 +6,7 @@ import { CONFIG, hasBackend, setDemo } from './config.js';
 import { applyBigText, showGlossary } from './lib/help.js';
 import { setPath, restorePath } from './lib/path.js';
 import { startI18n, LANG, setLang } from './lib/i18n.js';
+import { nudge } from './lib/install.js';
 
 const ROUTES = {
   '': () => import('./views/home.js'),
@@ -149,6 +150,7 @@ async function route() {
     return ctx.go(HOME[ctx.me.role]);
   }
   if (key === '' && ctx.me) return ctx.go(HOME[ctx.me.role]);
+  if (ctx.me && !CONFIG.DESIGN_MODE) setTimeout(nudge, 4000);
   if (!ctx.me || !['parent', 'student'].includes(ctx.me.role)) setPath(null);
   renderChrome(key === 'cours' ? 'enseignants' : key);
   el.className = 'wrap';

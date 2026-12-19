@@ -667,3 +667,12 @@ compte|account
 cette semaine|this week
 cours à venir|upcoming lessons
 heure de Dakar|Dakar time
+📲 Installer l'application|📲 Install the app
+📲 Installer Alkabirou|📲 Install Alkabirou
+Installer|Install
+Compris|Got it
+📲 Mettez Alkabirou sur votre écran d'accueil|📲 Put Alkabirou on your home screen
+Application sur mon téléphone|App on my phone
+Ajoutez Alkabirou à votre écran d'accueil : il s'ouvre en plein écran, comme une application, et vous restez connecté.|Add Alkabirou to your home screen: it opens full screen, like an app, and you stay signed in.
+✅ Vous utilisez l'application installée.|✅ You are using the installed app.
+Gratuit, sans passer par l'App Store ni Google Play. Vous restez connecté, et les mises à jour arrivent toutes seules.|Free, without the App Store or Google Play. You stay signed in, and updates arrive on their own.

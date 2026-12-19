@@ -5,6 +5,7 @@ import { eur } from '../lib/offers.js';
 import { addChildDialog } from './parent.js';
 import { getBigText, applyBigText, maybeTour } from '../lib/help.js';
 import { LANG, setLang } from '../lib/i18n.js';
+import { installButton, isInstalled } from '../lib/install.js';
 
 export default async function account(el, ctx) {
   const api = ctx.api, me = ctx.me, tz = ctx.tz;
@@ -23,6 +24,7 @@ export default async function account(el, ctx) {
         ${me.email ? `<p class="small mut" style="margin-top:12px">E-mail : ${esc(me.email)}</p>` : ''}
         <button class="btn" type="submit" style="margin-top:14px">Enregistrer</button>
       </form>
+      <div class="card"><h3>Application sur mon téléphone</h3>${isInstalled() ? '<p class="small mut" style="margin:0">✅ Vous utilisez l\'application installée.</p>' : `<p class="small mut">Ajoutez Alkabirou à votre écran d'accueil : il s'ouvre en plein écran, comme une application, et vous restez connecté.</p>${installButton('btn soft')}`}</div>
       ${api.mode === 'supabase' ? `<form class="card" id="pwf" ${sessionStorage.getItem('daara.recovery') ? 'style="border:2px solid var(--acc)"' : ''}>
         <h3>${sessionStorage.getItem('daara.recovery') ? 'Choisissez un nouveau mot de passe' : 'Mot de passe'}</h3>
         <label class="f" for="np">Nouveau mot de passe (8 caractères minimum)</label><input id="np" type="password" autocomplete="new-password" minlength="8">

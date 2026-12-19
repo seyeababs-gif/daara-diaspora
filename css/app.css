@@ -1367,3 +1367,10 @@ body.seo .topbar .user .btn { min-height: 40px }
 @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 /* Connecté : pied de page réduit à une ligne (les liens de découverte sont pour les visiteurs) */
 body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom)) } body.authed .seo-foot .seo-cols { display: none }
+.hx-inst { margin-top: 12px; color: #fff; border-color: #ffffff55 }
+.inst-steps { padding-left: 22px; margin: 8px 0 } .inst-steps li { margin: 10px 0; line-height: 1.5 }
+.inst-nudge { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--gd); color: #fff; border-radius: 16px; padding: 10px 10px 10px 14px; box-shadow: 0 10px 30px #0006; font-size: 14px; animation: lxIn .35s ease }
+.inst-nudge span { flex: 1 } .inst-x { background: none; border: 0; color: #fff; font-size: 22px; width: 36px; height: 36px; cursor: pointer }
+@media (min-width: 900px) { .inst-nudge { left: auto; width: 420px; bottom: 20px } }
+/* Application installée sur iPhone : la barre verte passe sous l'heure et la batterie */
+.topbar { padding-top: env(safe-area-inset-top) }

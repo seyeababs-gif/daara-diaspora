@@ -1,4 +1,5 @@
 // Page d'accueil publique : ce que fait le site, pour qui, et comment commencer.
+import { installButton } from '../lib/install.js';
 import { livePill } from '../lib/livepill.js';
 import { esc } from '../lib/dom.js';
 import { goalList } from '../lib/path.js';
@@ -114,6 +115,7 @@ export default async function home(el, ctx) {
         <a class="btn acc hx-cta" href="#/inscription/adulte">Commencer gratuitement</a>
         <a class="btn ghost" href="#/enseignants" style="color:#fff;border-color:#ffffff55">Trouver un enseignant</a>
       </div>
+      ${installButton('btn ghost sm hx-inst')}
       ${pill ? `<div style="margin-top:16px">${pill}</div>` : ''}
       <ul class="hx-proof"><li><b>114</b> sourates</li><li><b>6 236</b> versets</li><li><b>0 €</b> pour apprendre</li><li><b>90 %</b> pour l'enseignant</li></ul>
     </div>

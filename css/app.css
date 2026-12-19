@@ -1360,3 +1360,8 @@ body.seo .topbar .user .btn { min-height: 40px }
 .space-bar button { border: 1px solid #ffffff33; background: transparent; color: #e6f2ec; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 36px }
 .space-bar button.on { background: #e0a526; color: #1d1508; border-color: #e0a526; font-weight: 600 }
 .sb-own { margin-right: 4px }
+.kpis:has(> :nth-child(5)) { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) }
+.kpi-btn { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .2s, transform .2s }
+.kpi-btn:hover { border-color: var(--g); transform: translateY(-2px) }
+.kpi-btn::after { content: 'Voir →'; display: block; font-size: 12px; color: var(--g); margin-top: 4px; font-weight: 600 }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } }

@@ -1,0 +1,2 @@
+-- Un enseignant repassé élève n'apparaît plus dans la liste publique des enseignants ; ses offres sont mises en pause.
+-- (admin_set_role : en plus de 0021, si new_role = 'student' → teachers.verified = false, offers.active = false)

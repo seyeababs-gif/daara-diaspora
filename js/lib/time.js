@@ -40,5 +40,37 @@ export function upcomingSlots(availability, days = 14, minLeadMs = 3 * 36e5) {
   return out.sort((a, b) => a - b);
 }
 
-export const todayKey = (tz) => fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }, tz).format(new Date()).split('/').reverse().join('-');
+// AAAA-MM-JJ dans le fuseau donné (indépendant de la langue d'affichage)
+export const todayKey = (tz) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+
+/* ---------- Horaires hebdomadaires des enseignants ----------
+   Les créneaux sont enregistrés en UTC (jour + minute), ce qui est aussi l'heure de Dakar. Un enseignant qui vit
+   ailleurs les saisit et les lit dans SON fuseau : la conversion utilise le décalage du jour (heure d'été comprise). */
+const WD = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+function wall(t, tz) {   // heure « murale » d'un instant dans un fuseau
+  const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+    .formatToParts(new Date(t)).forEach(x => { p[x.type] = x.value; });
+  return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute, wd: WD[p.weekday] };
+}
+export const tzOffsetMin = (tz, t = Date.now()) => { const w = wall(t, tz); return Math.round((Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi) - Math.floor(t / 6e4) * 6e4) / 6e4); };
+/** Créneau UTC → jour et minute dans le fuseau tz (pour la semaine à venir). */
+export function slotIn(s, tz) {
+  if (!tz || tz === DAKAR) return { weekday: s.weekday, minute: s.start_minute_utc };
+  const base = new Date(); base.setUTCHours(0, 0, 0, 0);
+  let t = base.getTime() + s.start_minute_utc * 6e4; while (new Date(t).getUTCDay() !== s.weekday) t += DAY;
+  const w = wall(t, tz); return { weekday: w.wd, minute: w.h * 60 + w.mi };
+}
+/** Jour et heure saisis dans le fuseau tz → créneau UTC (au décalage de la semaine à venir). */
+export function slotFrom(weekday, minute, tz) {
+  if (!tz || tz === DAKAR) return { weekday, start_minute_utc: minute };
+  const now = Date.now();
+  for (let i = 0; i < 8; i++) {
+    const w = wall(now + i * DAY, tz); if (w.wd !== weekday) continue;
+    let t = Date.UTC(w.y, w.mo - 1, w.d, Math.floor(minute / 60), minute % 60);
+    t -= tzOffsetMin(tz, t) * 6e4; t = Date.UTC(w.y, w.mo - 1, w.d, Math.floor(minute / 60), minute % 60) - tzOffsetMin(tz, t) * 6e4;
+    const u = new Date(t); return { weekday: u.getUTCDay(), start_minute_utc: u.getUTCHours() * 60 + u.getUTCMinutes() };
+  }
+  return { weekday, start_minute_utc: minute };
+}
+export const tzName = tz => tz === DAKAR ? 'heure de Dakar' : `heure locale (${(TIMEZONES.find(z => z[0] === tz) || [0, String(tz || '').split('/').pop().replace(/_/g, ' ')])[1]})`;
 export const startOfWeek = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };

@@ -1,5 +1,6 @@
 // Espace enseignant : mes cours proposés (gratuits ou payants), ma présentation et mes versements.
 import { t as tt } from '../lib/i18n.js';
+import { slotIn, slotFrom, tzName, DAKAR } from '../lib/time.js';
 import { $, $$, esc, toast, modal, confirmBox, empty } from '../lib/dom.js';
 import { SPEC } from './teachers.js';
 import { LEVELS, AUDIENCES, GENDERS, LANGS, DURATIONS, COMMISSION, MAX_GROUP, GROUP_SIZES, PRICE_MIN, PRICE_MAX, CANCEL_HOURS,
@@ -9,10 +10,10 @@ const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'S
 const COLORS = ['#0e4d3c', '#c8553d', '#6b4fa0', '#2c6e91', '#8a5a2b', '#b07a00'];
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const dayName = d => tt(DAYS.find(x => x[0] === d)[1]);
-export const slotsText = o => o.slots.map(s => `${dayName(s.weekday)} ${hm(s.start_minute_utc)}`).join(' · ');
+export const slotsText = (o, tz) => o.slots.map(s => { const l = slotIn(s, tz); return `${dayName(l.weekday)} ${hm(l.minute)}`; }).join(' · ');
 
 export default async function teacherProfile(el, ctx) {
-  const api = ctx.api;
+  const api = ctx.api, TZ = ctx.me.timezone || DAKAR;
   const [t, bookings] = await Promise.all([api.myTeacher(), api.bookings()]);
   let offers = await api.myOffers();
   const now = Date.now();
@@ -22,7 +23,7 @@ export default async function teacherProfile(el, ctx) {
       <div class="row between" style="align-items:flex-start;gap:8px"><b class="of-t">${esc(offerTitle(o))}</b>${o.active ? '' : '<span class="chip warn">En pause</span>'}</div>
       <div class="chips">${badges(o)}</div>
       <div class="small mut">🗣 ${o.languages.map(l => esc(tt(l))).join(', ')} · ${esc(AUDIENCES[o.audience])}${o.gender !== 'mixte' ? ' · ' + esc(GENDERS[o.gender]) : ''}</div>
-      <div class="small">🕒 ${esc(slotsText(o))} <span class="mut">(heure de Dakar)</span></div>
+      <div class="small">🕒 ${esc(slotsText(o, TZ))} <span class="mut">(${esc(tzName(TZ))})</span></div>
       ${o.free ? '' : `<div class="small mut">Séance : ${eur(sessionPrice(o))} · vous recevez ${eur(split(sessionPrice(o)).net)} (≈ ${fcfa(toFcfa(split(sessionPrice(o)).net))})</div>`}
       <div class="small mut">${upcomingOf(o.id)} réservation${upcomingOf(o.id) > 1 ? 's' : ''} à venir</div>
       <div class="row" style="gap:8px"><button class="btn soft sm" type="button" data-edit="${o.id}">Modifier</button>
@@ -97,7 +98,7 @@ export default async function teacherProfile(el, ctx) {
           <div><label class="f" for="oe-a">Pour qui</label><select id="oe-a">${Object.entries(AUDIENCES).map(([k, l]) => `<option value="${k}" ${draft.audience === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
         </div>
         <label class="f" for="oe-g">Qui peut s'inscrire</label><select id="oe-g">${Object.entries(GENDERS).map(([k, l]) => `<option value="${k}" ${draft.gender === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
-        <label class="f">Horaires chaque semaine <span class="mut">(heure de Dakar)</span></label>
+        <label class="f">Horaires chaque semaine <span class="mut">(${esc(tzName(TZ))})</span></label>
         <div class="chips" id="oe-sl"></div>
         <div class="row" style="gap:8px;margin-top:6px"><select id="oe-wd" style="width:auto">${DAYS.map(([d, l]) => `<option value="${d}">${l}</option>`).join('')}</select><input id="oe-hm" type="time" value="18:00" step="900" style="width:auto"><button class="btn soft sm" type="button" id="oe-add">+ Ajouter</button></div>
         <label class="f" for="oe-de">Description (facultatif)</label><textarea id="oe-de" rows="3" maxlength="300" placeholder="Niveau attendu, méthode, ce que l'élève doit préparer…">${esc(draft.description || '')}</textarea>
@@ -107,11 +108,11 @@ export default async function teacherProfile(el, ctx) {
         const q = s => ov.querySelector(s);
         const calc = () => { const p = split(sessionPrice({ free: false, price_hour: +q('#oe-p').value || 0, duration_min: +q('#oe-d').value }));
           q('#oe-calc').textContent = `Séance de ${q('#oe-d').value} min : l'élève paie ${eur(p.price)}, vous recevez ${eur(p.net)} (≈ ${fcfa(toFcfa(p.net))}), commission de la plateforme ${Math.round(COMMISSION * 100)} % : ${eur(p.fee)}.`; };
-        const drawSl = () => { q('#oe-sl').innerHTML = draft.slots.length ? draft.slots.map((s, i) => `<span class="chip">${dayName(s.weekday)} ${hm(s.start_minute_utc)} <button type="button" class="x" data-rm="${i}" aria-label="Retirer">×</button></span>`).join('') : '<span class="small mut">Aucun horaire pour l\'instant.</span>'; };
+        const drawSl = () => { q('#oe-sl').innerHTML = draft.slots.length ? draft.slots.map((s, i) => { const l = slotIn(s, TZ); return `<span class="chip">${dayName(l.weekday)} ${hm(l.minute)} <button type="button" class="x" data-rm="${i}" aria-label="Retirer">×</button></span>`; }).join('') : '<span class="small mut">Aucun horaire pour l\'instant.</span>'; };
         q('#oe-pay').addEventListener('click', e => { const b = e.target.closest('[data-free]'); if (!b) return; draft.free = b.dataset.free === '1'; q('#oe-pay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); q('#oe-paid').hidden = draft.free; q('#oe-freeopt').hidden = !draft.free; });
         q('#oe-vis').addEventListener('click', e => { const b = e.target.closest('[data-vis]'); if (!b) return; draft.visibility = b.dataset.vis; q('#oe-vis').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); q('#oe-cap').hidden = draft.visibility !== 'public'; });
         q('#oe-p').addEventListener('input', calc); q('#oe-d').addEventListener('change', calc);
-        q('#oe-add').addEventListener('click', () => { const [h, m] = (q('#oe-hm').value || '18:00').split(':').map(Number); const s = { weekday: +q('#oe-wd').value, start_minute_utc: h * 60 + m };
+        q('#oe-add').addEventListener('click', () => { const [h, m] = (q('#oe-hm').value || '18:00').split(':').map(Number); const s = slotFrom(+q('#oe-wd').value, h * 60 + m, TZ);
           if (!draft.slots.some(x => x.weekday === s.weekday && x.start_minute_utc === s.start_minute_utc)) draft.slots = normalize({ ...draft, slots: [...draft.slots, s] }).slots; drawSl(); });
         q('#oe-sl').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { draft.slots.splice(+b.dataset.rm, 1); drawSl(); } });
         calc(); drawSl();

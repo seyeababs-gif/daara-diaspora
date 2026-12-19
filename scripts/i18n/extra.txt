@@ -653,3 +653,10 @@ Chercher un nom ou un e-mail|Search a name or email
 Bloquer|Block
 Débloquer|Unblock
 Confirmer l'e-mail|Confirm email
+Voir →|See →
+Comptes|Accounts
+Cours|Lessons
+Administrateurs|Admins
+Bloqués|Blocked
+E-mail non confirmé|Email not confirmed
+Enseignants validés|Approved teachers

@@ -18,7 +18,22 @@ try:
         br = p.chromium.launch(); pg = br.new_page(viewport={'width': 1280, 'height': 900}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(B + '#/connexion'); pg.wait_for_selector('#em'); pg.fill('#em', f'adm-{tag}@alkabirou.test'); pg.fill('#pw', PW); pg.click('#f [type=submit]')
         pg.wait_for_function("location.hash === '#/admin'", timeout=20000); pg.wait_for_selector('#usr-b tr', timeout=20000)
-        pg.fill('#usr-q', 'Eleve Test' + tag); pg.wait_for_timeout(400)
+        # chiffres = base de données, et un clic montre les personnes concernées
+        allu = req('GET', '/auth/v1/admin/users?per_page=1000')['users']
+        nb = len(allu); prof = req('GET', '/rest/v1/profiles?select=id,role'); nst = sum(1 for x in prof if x['role'] == 'student')
+        k = pg.locator('[data-kpi="users:all"] b').inner_text(); k2 = pg.locator('[data-kpi="users:student"] b').inner_text()
+        check(f'indicateur « comptes » exact ({nb})', k == str(nb), k)
+        check(f'indicateur « élèves » exact ({nst})', k2 == str(nst), k2)
+        pg.click('[data-kpi="users:student"]'); pg.wait_for_timeout(500)
+        rows = pg.locator('#usr-b tr').count()
+        check('clic sur « élèves » : la liste montre exactement ces élèves', rows == nst, rows)
+        tv = req('GET', '/rest/v1/teachers?select=id,verified,bio'); roles = {x['id']: x['role'] for x in prof}
+        pend = sum(1 for t in tv if not t['verified'] and (roles.get(t['id']) == 'teacher' or (roles.get(t['id']) == 'admin' and t['bio'])))
+        kc = pg.locator('[data-kpi="teachers"] span').inner_text()
+        check(f'candidatures exactes ({pend})', (f'{pend} candidature' in kc), kc)
+        pg.click('[data-kpi="courses:upcoming"]'); pg.wait_for_timeout(400)
+        check('clic sur « cours » : la liste des cours s\'ouvre', pg.locator('#crs-f [data-cf=upcoming].on').count() == 1)
+        pg.fill('#usr-q', 'Eleve Test' + tag); pg.click('#usr-f [data-uf=all]'); pg.wait_for_timeout(400)
         row = pg.locator('#usr-b tr').first
         check('voit le compte élève, avec son e-mail', f'usr-{tag}@alkabirou.test' in row.inner_text(), row.inner_text())
         check('voit « non confirmé »', 'non confirmé' in row.inner_text())

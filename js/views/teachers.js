@@ -104,7 +104,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
     const res = await modal({
       title: o.free ? 'Réserver ce cours gratuit' : 'Réserver ce cours',
       body: `<div class="row" style="margin-bottom:10px">${avatar(t.full_name, t.color, 44)}<div><b>${esc(t.full_name)}</b><div class="small mut">${esc(offerTitle(o))}</div></div></div>
-        <div class="notice"><b>${esc(fLong(at, tz))} à ${esc(fTime(at, tz))}</b><br>${esc(fTime(at, DAKAR))} à Dakar pour l'enseignant · ${o.duration_min} minutes<br>
+        <div class="notice"><b>${esc(fLong(at, tz))} à ${esc(fTime(at, tz))}</b><br>${tz !== DAKAR ? `${esc(fTime(at, DAKAR))} à Dakar · ` : ''}${o.duration_min} minutes · heure de votre fuseau (${esc((TIMEZONES.find(z => z[0] === tz) || [0, tz])[1])})<br>
           ${group ? `👥 Cours de groupe gratuit · ${cap - n} place${cap - n > 1 ? 's' : ''} libre${cap - n > 1 ? 's' : ''} sur ${cap}` : '👤 Cours en tête-à-tête : vous seul avec l\'enseignant'}<br>🗣 ${o.languages.map(l => esc(tt(l))).join(', ')}</div>
         ${o.free ? '' : `<div class="bill"><div class="row between"><span>Prix de la séance (${eur(o.price_hour)} / h × ${o.duration_min} min)</span><b>${eur(pr.price)}</b></div>
           <div class="small mut">Vous payez ${eur(pr.price)} ; l'enseignant reçoit ${eur(pr.net)} et ${Math.round(COMMISSION * 100)} % (${eur(pr.fee)}) font vivre la plateforme.</div>

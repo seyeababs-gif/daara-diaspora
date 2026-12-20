@@ -47,6 +47,14 @@ export default async function teachers(el, ctx, params = [], name = '') {
 
   const fits = o => (!f.level || o.level === f.level) && (!f.price || (f.price === 'free') === o.free) && (!f.format || (f.format === 'group') === isGroup(o))
     && (!f.lang || o.languages.includes(f.lang)) && (!f.aud || o.audience === 'tous' || o.audience === f.aud);
+  // « Chaque dimanche et lundi à 19:00 » : les jours choisis par l'enseignant reviennent chaque semaine.
+  const weekly = o => {
+    const ds = [...new Set(o.slots.map(x => x.weekday))], all = nextSessions(o, 14);
+    const at = o.slots.map(x => all.find(t => new Date(t).getUTCDay() === x.weekday && new Date(t).getUTCHours() * 60 + new Date(t).getUTCMinutes() === x.start_minute_utc)).filter(Boolean);
+    const days = [...new Set(at.map(x => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone: tz }).format(x)))];
+    const hours = [...new Set(at.map(x => fTime(x, tz)))];
+    return ds.length && days.length ? `Chaque ${days.join(days.length > 2 ? ', ' : ' et ')}${hours.length === 1 ? ' à ' + hours[0] : ''}` : '';
+  };
   const offerHTML = (t, o) => {
     const ses = nextSessions(o, 14).slice(0, 10), cap = seats(o);
     return `<div class="offer ${kindClass(o)}">
@@ -54,6 +62,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
       <div class="chips">${badges(o)}</div>
       <div class="small mut">🗣 ${o.languages.map(l => esc(tt(l))).join(', ')} · ${esc(AUDIENCES[o.audience])}${o.gender !== 'mixte' ? ' · ' + esc(GENDERS[o.gender]) : ''}</div>
       ${o.description ? `<p class="small" style="margin:0">${esc(o.description)}</p>` : ''}
+      ${ses.length ? `<p class="small" style="margin:6px 0 0"><b>${esc(weekly(o))}</b> · prochaines séances :</p>` : ''}
       <div class="slots">${ses.length ? ses.map(s => {
         const k = o.id + '|' + s, n = taken[k] || 0, mine = mineAt.has(k), full = n >= cap;
         const left = isGroup(o) ? `<small>${full ? 'Complet' : cap - n === 1 ? '1 place' : (cap - n) + ' places'}</small>` : `<small>${esc(fTime(s, DAKAR))} Dakar</small>`;

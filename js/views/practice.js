@@ -51,7 +51,7 @@ export default async function practice(el, ctx) {
     <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/eleve">← Accueil</a><span class="small mut">${lessons.length} leçon${lessons.length > 1 ? 's' : ''} à travailler</span></div>
     <div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">5 minutes par jour</span><h2 style="margin:2px 0 6px">S'entraîner</h2>
       <p style="margin:0;opacity:.92">Des questions mélangées de vos leçons réussies : lire, écouter, reconnaître. Ce que vous ratez revient demain, puis de moins en moins souvent.</p></div>
-    <div class="card lesson" id="stage" style="margin-top:12px"></div></div>`;
+    <div class="card lesson alluwa" id="stage" style="margin-top:12px"></div></div>`;
   const stage = $('#stage', el);
 
   if (!lessons.length) {

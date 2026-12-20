@@ -27,7 +27,7 @@ export default async function lesson(el, ctx, params) {
     <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/parcours">← Parcours</a><span class="small mut">${esc(course.name)} · leçon ${idx + 1} sur ${course.lessons.length}</span></div>
     <div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">${esc(L.unit)}</span><h2 style="margin:2px 0 6px">${esc(L.title)}</h2><p style="margin:0;opacity:.92">${esc(L.intro)}</p></div>
     <div class="steps-bar" id="sb"></div>
-    <div class="card lesson" id="stage" style="margin-top:12px"></div></div>`;
+    <div class="card lesson alluwa" id="stage" style="margin-top:12px"></div></div>`;
   const stage = $('#stage', el);
   const steps = L.read ? ['Lire'] : ['Découvrir', 'S\'exercer', 'Résultat'];
   const setStep = i => {

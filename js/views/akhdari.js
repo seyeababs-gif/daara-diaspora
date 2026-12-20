@@ -21,7 +21,7 @@ export default async function akhdari(el, ctx, params) {
     <div class="page-head"><div><h2>Al-Akhdari</h2><p class="mut">Le fiqh malikite de base : la purification puis la prière, chapitre par chapitre.</p></div>
       <a class="btn ghost" href="#/parcours">Mon parcours</a></div>
     ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
-    <div class="next-card" style="margin-bottom:16px">
+    <div class="next-card alluwa" style="margin-bottom:16px">
       <span style="opacity:.85">${studied} chapitre${studied > 1 ? 's' : ''} étudié${studied > 1 ? 's' : ''} sur ${AKH_CHAPTERS.length}</span>
       ${nx ? `<div class="big">${esc(nx.title)}</div><div style="opacity:.92">${esc(AKH_PARTS[nx.part])} · pages ${esc(nx.pages)} du livre</div>
         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/akhdari/${nx.n}">${studied ? 'Continuer' : 'Commencer'}</a></div>`
@@ -46,7 +46,7 @@ export default async function akhdari(el, ctx, params) {
     <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/akhdari">← Sommaire</a><span class="small mut">${esc(AKH_PARTS[c.part])} · chapitre ${c.n || 'd\'introduction'}</span></div>
     <div class="card path-head" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Al-Akhdari · pages ${esc(c.pages)} du livre</span><h2 style="margin:2px 0 0">${esc(c.title)}</h2></div>
     ${hasText(c) ? `
-      <div class="board" style="margin-top:12px">
+      <div class="board alluwa" style="margin-top:12px">
         <div class="mushaf ar akh-text" id="tx">${akhSegments(c).map((s, i) => {
           const h = (c.heads || []).find(x => x[0] === i);
           return `${h ? `<div class="akh-h"><span>${esc(h[1])}</span><small>${esc(h[2])}</small></div>` : ''}<span class="ay" data-i="${i}">${ayahWords(s)} ${ayahNum((c.from || 1) + i)}</span>`;

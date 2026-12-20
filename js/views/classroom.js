@@ -300,7 +300,7 @@ export default async function classroom(el, ctx, params) {
       <button class="btn ghost sm" id="leave">Quitter la classe</button></div></div>
   <div class="room">
     <div class="stack">
-      <div class="board" id="board">
+      <div class="board alluwa" id="board">
         <div class="row" style="margin-bottom:10px;position:relative"><span id="live" class="chip warn" role="status">● Connexion en direct…</span>
           <span class="chip line who"><i class="dot t"></i>Enseignant <i class="dot p"></i>Élève</span>
           ${isTeacher ? '<div class="seg" id="modes" role="group" aria-label="Soulignage"><button type="button" data-mode="ayah">Verset</button><button type="button" data-mode="word">Mot</button><button type="button" data-mode="letter">Lettre</button></div>' : ''}</div>

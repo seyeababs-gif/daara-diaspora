@@ -32,7 +32,7 @@ export default async function games(el, ctx, params) {
     <div class="row between" style="margin-bottom:14px"><a class="btn ghost sm" href="#/${ctx.me.role === 'student' ? 'eleve' : 'enfant'}">← Mon espace</a>
       <select id="pick" style="width:auto" aria-label="Sourate">${choices.map(x => `<option value="${x}" ${x === n ? 'selected' : ''}>${esc(surah(x).name)}</option>`).join('')}</select></div>
     <div class="card" style="background:${game.color};color:#fff;border:0"><h2 style="margin:0">${esc(ctx.me.role === 'student' ? ADULT_TITLES[game.id][0] : game.title)}</h2><p style="margin:4px 0 0;opacity:.9">${esc(ctx.me.role === 'student' ? ADULT_TITLES[game.id][1] : game.desc)}</p></div>
-    <div class="card" id="g" style="margin-top:14px"></div></div>`;
+    <div class="card alluwa" id="g" style="margin-top:14px"></div></div>`;
   $('#pick', el).onchange = e => ctx.go(`jeu/${game.id}/${e.target.value}`);
   const g = $('#g', el);
 

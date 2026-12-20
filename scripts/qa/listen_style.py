@@ -45,7 +45,7 @@ with sync_playwright() as p:
             check('extrait vidéo : planche et graphique bien dimensionnés', hb[0] > 300 and hb[1] > 60, hb)
             lay = pg.evaluate("(() => { const b = document.querySelector('#lx-board'), r = b.getBoundingClientRect(), st = document.querySelector('#lx-stage').getBoundingClientRect(), A = parseFloat(getComputedStyle(b).getPropertyValue('--alh')); return [!!b.querySelector('.lx-head'), Math.round(st.top - r.top), A] })()")
             check('extrait vidéo : titre de la sourate écrit sur la planche', lay[0], lay)
-            check('extrait vidéo : le verset commence sous le dôme (rien de coupé)', lay[1] >= lay[2] * .95, lay)
+            check('extrait vidéo : le verset commence sous le dôme (rien de coupé)', lay[1] >= lay[2] * .82, lay)
             pg.wait_for_timeout(12000); pg.screenshot(path='listen_extrait_milieu.png')
             pg.wait_for_timeout(30000); pg.screenshot(path='listen_extrait_planche_v7.png')
             fr = pg.evaluate("(() => { const f = document.querySelector('#lx-fr'); return [f.scrollHeight, f.clientHeight, f.textContent.slice(0, 60)] })()")

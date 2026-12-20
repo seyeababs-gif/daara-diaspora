@@ -4,7 +4,7 @@ import { $, esc, toast, modal, avatar, empty, confirmBox } from '../lib/dom.js';
 import { fDay, fTime, fLong, relative, DAKAR, DAY, tzName } from '../lib/time.js';
 import { surah } from '../data/surahs.js';
 import { maybeTour } from '../lib/help.js';
-import { eur, toFcfa, offerTitle, COMMISSION } from '../lib/offers.js';
+import { eur, toFcfa, offerTitle, COMMISSION, nextSessions, isGroup, shareOffer } from '../lib/offers.js';
 import { summarize, starsHTML, avg1, reviewItem, MIN_SHOWN, REPLY_MAX } from '../lib/reviews.js';
 
 const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement bancaire' };
@@ -28,6 +28,11 @@ export default async function teacher(el, ctx) {
   const todayKey = fDay(now, TZ);
   // Une séance de groupe = plusieurs réservations dans la même salle : on l'affiche une seule fois.
   const sessions = [...upcoming.reduce((m, b) => { const k = b.is_group ? b.room : b.id; const x = m.get(k); if (x) x.people.push(b); else m.set(k, { ...b, people: [b] }); return m; }, new Map()).values()];
+  // Séances de groupe déjà planifiées mais encore sans inscrit : elles apparaissent aussi dans le planning.
+  const have = new Set(sessions.map(b => b.offer_id + '|' + b.starts_at));
+  if (t?.verified) for (const o of offers.filter(o => o.active && isGroup(o)))
+    for (const at of nextSessions(o, 14, 0)) if (!have.has(o.id + '|' + at)) sessions.push({ pending: true, offer: o, offer_id: o.id, starts_at: at, duration_min: o.duration_min, people: [] });
+  sessions.sort((a, b) => a.starts_at - b.starts_at);
   const groups = {};
   sessions.forEach(b => { const k = fDay(b.starts_at, TZ); (groups[k] = groups[k] || []).push(b); });
 
@@ -92,8 +97,10 @@ export default async function teacher(el, ctx) {
   <div class="grid g2">
     <div class="card">
       <h3>Mon planning</h3>
-      ${upcoming.length ? Object.entries(groups).map(([d, list]) => `<div class="small mut" style="margin:12px 0 4px;font-weight:600">${d === todayKey ? 'Aujourd\'hui' : esc(d)}</div>
-        <div class="sched list">${list.map(b => `<div><span class="h">${esc(fTime(b.starts_at, TZ))}</span>
+      ${sessions.length ? Object.entries(groups).map(([d, list]) => `<div class="small mut" style="margin:12px 0 4px;font-weight:600">${d === todayKey ? 'Aujourd\'hui' : esc(d)}</div>
+        <div class="sched list">${list.map(b => b.pending ? `<div><span class="h">${esc(fTime(b.starts_at, TZ))}</span>
+          <div class="row"><span class="grp-av">👥</span><div><b>${esc(offerTitle(b.offer))}</b> <span class="chip">0 inscrit</span><div class="small mut">La salle s'ouvre ici dès la première inscription : partagez le lien de votre cours.</div></div>
+          <button class="btn sm ghost" type="button" data-share="${b.offer.id}">Partager</button></div></div>` : `<div><span class="h">${esc(fTime(b.starts_at, TZ))}</span>
           <div class="row">${b.is_group ? `<span class="grp-av">👥</span><div><b>${esc(b.offer ? offerTitle(b.offer) : 'Cours de groupe')}</b> <span class="chip k-live">● ${b.people.length} inscrit${b.people.length > 1 ? 's' : ''}</span><div class="small mut">${b.people.map(p => esc(p.child_name)).join(', ')} · ${esc(relative(b.starts_at))}</div></div></div>` : `${avatar(b.child_name, b.child_color, 36)}<div><b>${esc(b.child_name)}</b>${b.is_free ? ' <span class="chip ok">Gratuit</span>' : b.price_eur ? ` <span class="chip k-paid">${eur(b.price_eur)}</span>` : ''}${b.child_is_adult ? ' <span class="chip line">Adulte</span>' : b.child_birth_year ? `<span class="small mut">, ${new Date().getFullYear() - b.child_birth_year} ans</span>` : ''}<div class="small mut">${b.subject === 'akhdari' ? 'Al-Akhdari · ' : b.focus_surah ? esc(surah(b.focus_surah).name) + ' · ' : ''}${esc(relative(b.starts_at))}</div></div></div>`}
           <a class="btn sm" href="#/classe/${b.id}">Entrer</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Créez un cours (gratuit ou payant) pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes cours</a>')}
     </div>
@@ -125,6 +132,7 @@ export default async function teacher(el, ctx) {
   drawRev();
   maybeTour('teacher');
   el.addEventListener('click', async e => {
+    const sh = e.target.closest('[data-share]'); if (sh) return shareOffer(offers.find(o => o.id === sh.dataset.share), ctx.me.full_name, toast);
     if (e.target.closest('[data-allrev]')) { allRev = true; drawRev(); return; }
     const rp = e.target.closest('[data-reply]');
     if (rp) {

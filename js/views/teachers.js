@@ -1,7 +1,7 @@
 // Catalogue des enseignants et de leurs cours (gratuits ou payants, en tête-à-tête ou en groupe), et réservation.
 import { t as tt } from '../lib/i18n.js';
 import { $, esc, toast, modal, avatar, empty, confetti } from '../lib/dom.js';
-import { fDay, fTime, fLong, DAKAR, TIMEZONES } from '../lib/time.js';
+import { fDay, fTime, fLong, DAKAR, TIMEZONES, tzName } from '../lib/time.js';
 import { SURAHS, KIDS_PATH } from '../data/surahs.js';
 import { addChildDialog } from './parent.js';
 import { ratingLine, reviewsDialog, reviewDialog } from '../lib/reviews.js';
@@ -59,6 +59,7 @@ export default async function teachers(el, ctx, params = [], name = '') {
         const left = isGroup(o) ? `<small>${full ? 'Complet' : cap - n === 1 ? '1 place' : (cap - n) + ' places'}</small>` : `<small>${esc(fTime(s, DAKAR))} Dakar</small>`;
         return `<button class="slot ${full || mine ? 'taken' : ''} ${mine ? 'mine' : ''}" ${full || mine ? `disabled aria-label="${mine ? 'Déjà inscrit' : 'Déjà réservé'}"` : ''} data-o="${o.id}" data-t="${t.id}" data-at="${s}"><small>${esc(fDay(s, tz))}</small><b>${esc(fTime(s, tz))}</b>${mine ? '<small>Inscrit ✓</small>' : left}</button>`;
       }).join('') : '<span class="mut small">Pas de séance ces deux prochaines semaines.</span>'}</div>
+      ${ses.length && fTime(ses[0], tz) !== fTime(ses[0], DAKAR) ? `<p class="small mut" style="margin:4px 0 0">Heures affichées en ${esc(tzName(tz))}. L'enseignant les a fixées à l'heure de Dakar (${esc(fTime(ses[0], DAKAR))} là-bas).</p>` : ''}
     </div>`;
   };
   const draw = () => {

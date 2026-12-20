@@ -33,8 +33,10 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_selector('.lx-w', timeout=40000)
         check(f'[{scheme}] choix mémorisé', pg.locator('.lx-board.alluwa').count() == 1)
         if scheme == 'dark':
-            pg.click('#lx-clip'); pg.wait_for_timeout(1500)
-            if pg.locator('#lx-cover:not([hidden])').count(): pg.click('#lx-cover'); pg.wait_for_timeout(6000)
+            pg.click('#lx-clip'); pg.wait_for_timeout(1200)
+            pg.get_by_role('button', name="Préparer l'extrait").click(); pg.wait_for_timeout(2500)
+            if pg.locator('#lx-cover:not([hidden])').count(): pg.click('#lx-cover'); pg.wait_for_timeout(9000)
+            check('extrait vidéo en cours', pg.evaluate("document.body.classList.contains('lx-clip')"))
             pg.screenshot(path='listen_extrait_planche.png')
             hb = pg.evaluate("(() => { const b = document.querySelector('#lx-board').getBoundingClientRect(), p = document.querySelector('.lx-pitch').getBoundingClientRect(); return [b.height, p.height] })()")
             check('extrait vidéo : planche et graphique bien dimensionnés', hb[0] > 300 and hb[1] > 60, hb)

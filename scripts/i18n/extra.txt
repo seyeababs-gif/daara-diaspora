@@ -709,3 +709,19 @@ Copier le lien|Copy link
 Vous gagnez le duel !|You win the duel!
 Égalité parfaite !|Perfect tie!
 Touchez « Relever le défi » quand vous êtes prêt.|Tap “Take the challenge” when you are ready.
+1 · Où vous tester ?|1 · Where to test yourself?
+2 · Difficulté|2 · Difficulty
+3 · Manches|3 · Rounds
+Facile|Easy
+Moyen|Medium
+Difficile|Hard
+Expert|Expert
+▶ Jouer|▶ Play
+Une sourate|One surah
+au choix|your choice
+🎬 Partager sur TikTok|🎬 Share on TikTok
+Score à battre|Score to beat
+🏆 Nouveau record|🏆 New record
+Bien joué !|Well done!
+Courage, continuez !|Keep going!
+Aucune erreur|No mistakes

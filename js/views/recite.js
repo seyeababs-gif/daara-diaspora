@@ -479,36 +479,46 @@ export default async function recite(el, ctx, params = []) {
   const gbox = $('#rm-game', el);
   const scopeName = g => g.scopeLabel || (g.scope === 'one' ? `Sourate ${surah(g.one).name}` : SCOPES[g.scope][0]);
   const myName = () => (ctx.me?.full_name || loadG().name || '').trim().split(/\s+/)[0] || '';
+  const ayahCount = k => (k === 'one' ? [surah(G.one)] : SURAHS.filter(x => x.num >= SCOPES[k][1] && x.num <= SCOPES[k][2])).reduce((n, x) => n + x.ayahs, 0);
+  const MEDAL = v => v >= 90 ? '🥇' : v >= 75 ? '🥈' : v >= 55 ? '🥉' : '📖';
+  const dots = () => `<div class="rm-dots" aria-label="Manche ${G.round} sur ${G.rounds}">${Array.from({ length: G.rounds }, (_, i) => { const r = G.results[i]; return `<i class="${r ? (r.score >= 75 ? 'ok' : r.score >= 50 ? 'mid' : 'low') : i === G.round - 1 ? 'now' : ''}"></i>`; }).join('')}</div>`;
+  // compteur animé (score qui monte, anneau qui se remplit)
+  const countUp = (node, to, ms = 1100) => { if (!node) return; const t0 = performance.now(); const tick = t => { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); node.textContent = v; node.closest('.rm-ring')?.style.setProperty('--p', v); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
   function setupGame() {
     G.cur = null; G.round = 0; G.results = [];
+    page.innerHTML = ''; page.hidden = true; errsBox.innerHTML = ''; micBtn.disabled = false;
     if (DUEL?.r?.length) {   // un ami nous défie : mêmes versets, on compare à la fin
-      page.innerHTML = ''; page.hidden = true; micBtn.disabled = false;
-      gbox.innerHTML = `<div class="card rm-duel"><span style="font-size:40px">⚔️</span><b>${esc(DUEL.n || 'Un ami')} vous défie !</b>
-        <span class="mut">${esc(DUEL.sc || '')} · ${DUEL.r.length} manches · ${DUEL.k || 3} verset${(DUEL.k || 3) > 1 ? 's' : ''} à réciter</span>
-        <span>Son score : <b>${DUEL.t}/100</b>. Mêmes versets pour vous : ferez-vous mieux ?</span>
-        <label class="rm-hide"><input type="checkbox" id="g-fix"${fixOn ? ' checked' : ''}> Le récitateur me corrige</label>
-        <button class="btn acc block" id="g-go">⚔️ Relever le défi</button></div>`;
+      gbox.innerHTML = `<div class="card rm-duel"><div class="rm-duel-ic">⚔️</div><b class="rm-duel-t">${esc(DUEL.n || 'Un ami')} vous défie !</b>
+        <div class="rm-duel-sc"><span>Score à battre</span><b>${DUEL.t}<small>/100</small></b></div>
+        <div class="rm-chips-ro"><span>📖 ${esc(DUEL.sc || '')}</span><span>🎯 ${DUEL.r.length} manches</span><span>🔢 ${DUEL.k || 3} verset${(DUEL.k || 3) > 1 ? 's' : ''}</span></div>
+        <p class="small mut" style="margin:0">Mêmes versets que ${esc(DUEL.n || 'votre ami')} : ferez-vous mieux ?</p>
+        <label class="rm-tog"><input type="checkbox" id="g-fix"${fixOn ? ' checked' : ''}><span></span> Le récitateur me corrige</label>
+        <button class="btn acc block rm-play" id="g-go">⚔️ Relever le défi</button></div>`;
       setStatus('Touchez « Relever le défi » quand vous êtes prêt.'); return;
     }
     const best = loadG().best || {};
-    page.innerHTML = ''; page.hidden = true; errsBox.innerHTML = ''; micBtn.disabled = false;
-    gbox.innerHTML = `<div class="card rm-gset">
-      <label class="rm-f"><span class="small mut">Sur quelle partie du Coran ?</span><select id="g-scope">${Object.entries(SCOPES).map(([k, [l]]) => `<option value="${k}"${G.scope === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}<option value="one"${G.scope === 'one' ? ' selected' : ''}>Une seule sourate…</option></select></label>
-      <label class="rm-f" id="g-one-w"${G.scope === 'one' ? '' : ' hidden'}><span class="small mut">Sourate</span><select id="g-one">${SURAHS.filter(x => x.ayahs >= 3).map(x => `<option value="${x.num}"${x.num === G.one ? ' selected' : ''}>${x.num} · ${esc(x.name)}</option>`).join('')}</select></label>
-      <label class="rm-f sm"><span class="small mut">Versets à réciter</span><select id="g-n">${[1, 2, 3, 5].map(v => `<option${v === G.n ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="rm-f sm"><span class="small mut">Manches</span><select id="g-r">${[3, 5, 10].map(v => `<option${v === G.rounds ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="rm-hide"><input type="checkbox" id="g-fix"${fixOn ? ' checked' : ''}> Le récitateur me corrige</label>
-      <button class="btn acc block" id="g-go">▶ Commencer le défi</button>
-      ${Object.keys(best).length ? `<p class="small mut" style="margin:0">Meilleurs scores : ${Object.entries(best).map(([k, v]) => `${esc(k)} ${v}/100`).join(' · ')}</p>` : ''}</div>`;
-    setStatus('Choisissez votre défi, puis touchez « Commencer ».');
+    const tiles = [...Object.entries(SCOPES).map(([k, [l, a, b]]) => [k, l.replace(/ \(.*\)/, ''), k === 'all' ? '114 sourates' : `sourates ${a} à ${b}`]), ['one', 'Une sourate', 'au choix']];
+    gbox.innerHTML = `<div class="card rm-lobby">
+      <span class="rm-lab">1 · Où vous tester ?</span>
+      <div class="rm-tiles">${tiles.map(([k, l, sub]) => `<button type="button" class="rm-tile${G.scope === k ? ' on' : ''}" data-scope="${k}"><b>${esc(l)}</b><small>${esc(sub)}</small>${best[k === 'one' ? `Sourate ${surah(G.one).name}` : SCOPES[k]?.[0]] != null ? `<em>🏆 ${best[k === 'one' ? `Sourate ${surah(G.one).name}` : SCOPES[k][0]]}</em>` : ''}</button>`).join('')}</div>
+      <label class="rm-f" id="g-one-w"${G.scope === 'one' ? '' : ' hidden'}><select id="g-one" aria-label="Sourate">${SURAHS.filter(x => x.ayahs >= 3).map(x => `<option value="${x.num}"${x.num === G.one ? ' selected' : ''}>${x.num} · ${esc(x.name)}</option>`).join('')}</select></label>
+      <span class="rm-lab">2 · Difficulté</span>
+      <div class="rm-seg">${[[1, 'Facile', '1 verset'], [2, 'Moyen', '2 versets'], [3, 'Difficile', '3 versets'], [5, 'Expert', '5 versets']].map(([v, l, sub]) => `<button type="button" data-n="${v}" class="${G.n === v ? 'on' : ''}"><b>${l}</b><small>${sub}</small></button>`).join('')}</div>
+      <span class="rm-lab">3 · Manches</span>
+      <div class="rm-seg sm">${[3, 5, 10].map(v => `<button type="button" data-r="${v}" class="${G.rounds === v ? 'on' : ''}"><b>${v}</b></button>`).join('')}</div>
+      <label class="rm-tog"><input type="checkbox" id="g-fix"${fixOn ? ' checked' : ''}><span></span> Le récitateur me corrige</label>
+      <button class="btn acc block rm-play" id="g-go">▶ Jouer</button>
+      <p class="small mut" style="margin:0;text-align:center">${ayahCount(G.scope).toLocaleString('fr')} versets possibles · tirage au hasard</p></div>`;
+    setStatus('Choisissez votre défi, puis touchez « Jouer ».');
   }
   gbox.addEventListener('change', e => {
-    if (e.target.id === 'g-scope') { G.scope = e.target.value; $('#g-one-w', el).hidden = G.scope !== 'one'; }
-    if (e.target.id === 'g-one') G.one = +e.target.value;
-    if (e.target.id === 'g-n') G.n = +e.target.value;
-    if (e.target.id === 'g-r') G.rounds = +e.target.value;
+    if (e.target.id === 'g-one') { G.one = +e.target.value; saveG({ ...loadG(), set: { scope: G.scope, one: G.one, n: G.n, rounds: G.rounds } }); setupGame(); }
     if (e.target.id === 'g-fix') { fixOn = e.target.checked; savePref({ ...loadPref(), fix: fixOn }); }
-    saveG({ ...loadG(), set: { scope: G.scope, one: G.one, n: G.n, rounds: G.rounds } });
+  });
+  gbox.addEventListener('click', e => {
+    const t = e.target.closest('[data-scope],[data-n],[data-r]'); if (!t || mic) return;
+    if (t.dataset.scope) G.scope = t.dataset.scope; else if (t.dataset.n) G.n = +t.dataset.n; else G.rounds = +t.dataset.r;
+    saveG({ ...loadG(), set: { scope: G.scope, one: G.one, n: G.n, rounds: G.rounds } }); setupGame();
   });
   gbox.addEventListener('click', e => {
     if (e.target.closest('#g-duel')) return shareDuel();
@@ -561,10 +571,11 @@ export default async function recite(el, ctx, params = []) {
     // micro ouvert tout de suite (toucher), le texte se charge pendant ce temps
     const ready = draw(); start(ready);
     const words = (await wordsOf(su))[a - 1] || [];
-    gbox.innerHTML = `<div class="card rm-gq"><div class="row between"><span class="small mut">Manche ${G.round}/${G.rounds} · ${esc(scopeName(G))}</span><button class="btn ghost sm" id="g-replay">🔊 Réécouter</button></div>
-      <div class="small"><b>Sourate ${esc(surah(su).name)}</b>, verset ${a}</div>
-      <div class="ar rm-gverse" dir="rtl">${words.map(esc).join(' ')} <span class="rm-end">${arabicDigits(a)}</span></div>
-      <p class="small" style="margin:0">Récitez la suite : <b>${to - a} verset${to - a > 1 ? 's' : ''}</b> (${from === to ? `verset ${from}` : `versets ${from} à ${to}`}).</p></div>`;
+    gbox.innerHTML = `<div class="card rm-gq">
+      <div class="row between" style="align-items:center"><span class="rm-lab" style="margin:0">Manche ${G.round} / ${G.rounds}</span>${dots()}</div>
+      <div class="rm-gverse-w"><div class="rm-gmeta"><span>Sourate <b>${esc(surah(su).name)}</b> · verset ${a}</span><button class="rm-replay" id="g-replay" aria-label="Réécouter le verset">🔊</button></div>
+        <div class="ar rm-gverse" dir="rtl">${words.map(esc).join(' ')} <span class="rm-end">${arabicDigits(a)}</span></div></div>
+      <div class="rm-gask">🎙️ Récitez la suite de mémoire : <b>${to - a} verset${to - a > 1 ? 's' : ''}</b> <span class="mut">(${from === to ? `verset ${from}` : `versets ${from} à ${to}`})</span></div></div>`;
     hints = 0;
   }
   function endRound() {
@@ -580,7 +591,8 @@ export default async function recite(el, ctx, params = []) {
     const last = G.round >= G.rounds;
     if (!last) {
       setStatus(`Manche ${G.round} : ${score}/100${errs ? ` · ${errs} erreur${errs > 1 ? 's' : ''}` : ''}.`, score >= 75 ? 'good' : 'warn');
-      gbox.insertAdjacentHTML('beforeend', `<div class="card rm-gend"><b>${score >= 90 ? 'Macha Allah !' : score >= 60 ? 'Bien !' : 'Continuez !'}</b> ${score}/100 sur cette manche.<button class="btn acc" id="g-next">Manche suivante →</button></div>`);
+      gbox.insertAdjacentHTML('beforeend', `<div class="card rm-gend"><div class="rm-ring sm" style="--p:0"><b class="rm-cnt">0</b></div><div><b>${score >= 90 ? 'Macha Allah !' : score >= 60 ? 'Bien joué !' : 'Courage, continuez !'}</b><div class="small mut">${errs ? `${errs} erreur${errs > 1 ? 's' : ''}` : 'Aucune erreur'}${said.size + hints ? ` · ${said.size + hints} aide${said.size + hints > 1 ? 's' : ''}` : ''}</div></div><button class="btn acc" id="g-next">Manche suivante →</button></div>`);
+      countUp(gbox.querySelector('.rm-gend .rm-cnt'), score, 800);
       micBtn.disabled = true; setTimeout(() => { micBtn.disabled = false; }, 400);
       G.cur = null; return;
     }
@@ -591,13 +603,17 @@ export default async function recite(el, ctx, params = []) {
     if (record) { best[key] = avg; saveG({ ...st, best }); }
     if (avg >= 80) confetti();
     G.cur = null;
-    gbox.innerHTML = `<div class="card rm-gsum"><span class="small mut">${esc(key)} · ${G.results.length} manches</span>
-      <div class="rm-gscore"><b>${avg}</b><span>/100</span></div><div class="rm-glvl">${esc(lvl)}${record ? ' · 🏆 nouveau record' : ''}</div>
-      <ol class="rm-glist">${G.results.map(r => `<li><span>${esc(surah(r.s).name)} ${r.to > r.a + 1 ? `${r.a + 1} à ${r.to}` : r.a + 1}</span><span class="mut small">${r.errs ? `${r.errs} erreur${r.errs > 1 ? 's' : ''}` : 'sans erreur'}${r.help ? ` · ${r.help} aide${r.help > 1 ? 's' : ''}` : ''}</span><b>${r.score}</b>${r.score < 75 ? ` <a class="small" href="#/reciter/${r.s}">réviser</a>` : ''}</li>`).join('')}</ol>
-      ${DUEL?.r ? (() => { const win = avg > DUEL.t, tie = avg === DUEL.t; return `<div class="rm-vs"><div><b>${avg}</b><span>Vous</span></div><i>${win ? '🏆' : tie ? '🤝' : '⚔️'}</i><div><b>${DUEL.t}</b><span>${esc(DUEL.n || 'Votre ami')}</span></div></div>
-        <p style="margin:6px 0 12px"><b>${win ? 'Vous gagnez le duel !' : tie ? 'Égalité parfaite !' : `${esc(DUEL.n || 'Votre ami')} gagne… cette fois !`}</b></p>`; })() : ''}
-      <div class="rm-share"><button class="btn acc" id="g-duel">⚔️ ${DUEL?.r ? 'Renvoyer le défi' : 'Défier un ami'}</button><button class="btn soft" id="g-img">🎬 Image pour TikTok / statut</button></div>
-      <div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn ghost" id="g-again">↻ Rejouer</button><button class="btn ghost" id="g-menu">Changer de défi</button></div></div>`;
+    const duelBox = DUEL?.r ? (() => { const win = avg > DUEL.t, tie = avg === DUEL.t; return `<div class="rm-vs ${win ? 'win' : tie ? 'tie' : 'lose'}"><div class="me"><b>${avg}</b><span>Vous</span></div><i>${win ? '🏆' : tie ? '🤝' : '⚔️'}</i><div><b>${DUEL.t}</b><span>${esc(DUEL.n || 'Votre ami')}</span></div></div>
+        <p class="rm-vs-t">${win ? 'Vous gagnez le duel !' : tie ? 'Égalité parfaite !' : `${esc(DUEL.n || 'Votre ami')} gagne… cette fois !`}</p>`; })() : '';
+    gbox.innerHTML = `<div class="card rm-gsum">
+      <span class="rm-lab" style="text-align:center">${esc(key)} · ${G.results.length} manche${G.results.length > 1 ? 's' : ''}</span>
+      <div class="rm-ring" style="--p:0"><div class="rm-gscore"><b class="rm-cnt">0</b><span>/100</span></div></div>
+      <div class="rm-glvl"><span class="rm-medal">${MEDAL(avg)}</span> ${esc(lvl)}</div>${record ? '<div class="rm-record">🏆 Nouveau record</div>' : ''}
+      ${duelBox}
+      <ol class="rm-glist">${G.results.map((r, i) => `<li><span class="rm-gi">${i + 1}</span><span class="rm-gn">${esc(surah(r.s).name)} <small>${r.to > r.a + 1 ? `${r.a + 1}–${r.to}` : r.a + 1}</small>${r.score < 75 ? ` <a class="small" href="#/reciter/${r.s}">réviser</a>` : ''}</span><span class="rm-gbar"><i style="width:${r.score}%" class="${r.score >= 75 ? 'ok' : r.score >= 50 ? 'mid' : 'low'}"></i></span><b>${r.score}</b></li>`).join('')}</ol>
+      <div class="rm-share"><button class="btn rm-wa" id="g-duel">⚔️ ${DUEL?.r ? 'Renvoyer le défi' : 'Défier un ami'}</button><button class="btn rm-tt" id="g-img">🎬 Partager sur TikTok</button></div>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:4px"><button class="btn ghost" id="g-again">↻ Rejouer</button><button class="btn ghost" id="g-menu">Changer de défi</button></div></div>`;
+    countUp(gbox.querySelector('.rm-gsum .rm-cnt'), avg);
     G.last = { avg, lvl, scope: key, rounds: G.results.length };
     setStatus(`Défi terminé : ${avg}/100 · ${lvl}.`, avg >= 75 ? 'good' : 'warn');
     page.innerHTML = ''; page.hidden = true; errsBox.innerHTML = '';

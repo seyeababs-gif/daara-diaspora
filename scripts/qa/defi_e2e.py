@@ -38,7 +38,7 @@ with sync_playwright() as p:
         try: pg.wait_for_selector('.rm-gsum', timeout=60000)
         except Exception:
             pg.click('#rm-mic'); pg.wait_for_selector('.rm-gsum', timeout=20000)
-        sm = pg.inner_text('.rm-gsum'); score = int(pg.inner_text('.rm-gscore b'))
+        pg.wait_for_timeout(1600); sm = pg.inner_text('.rm-gsum'); score = int(pg.inner_text('.rm-gscore b'))
         pg.screenshot(path=f'defi_{name[:6]}_2.png', full_page=True)
         print(f'  [{name}] score {score} · ', sm.replace('\n', ' | ')[:200])
         if clean: check(f'[{name}] bon score (≥ 80) et aucune erreur', score >= 80 and 'sans erreur' in sm, sm)

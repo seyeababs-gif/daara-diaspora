@@ -156,7 +156,7 @@ export default async function recite(el, ctx, params = []) {
       <label class="rm-hide"><input type="checkbox" id="rm-hide"${hide ? ' checked' : ''}> Cacher le texte</label>
       <label class="rm-hide"><input type="checkbox" id="rm-fix"${fixOn ? ' checked' : ''}> Le récitateur me corrige</label>
     </div>
-    <div class="card rm-page" id="rm-page" dir="rtl">${loader('Chargement du texte…')}</div>
+    <div class="card rm-page alluwa" id="rm-page" dir="rtl">${loader('Chargement du texte…')}</div>
     <div class="rm-bar">
       <div class="rm-status" id="rm-status" aria-live="polite">Touchez le micro, puis récitez posément.</div>
       <div class="rm-prog" id="rm-prog" hidden><i></i></div>
@@ -610,7 +610,7 @@ export default async function recite(el, ctx, params = []) {
     G.cur = null;
     const duelBox = DUEL?.r ? (() => { const win = avg > DUEL.t, tie = avg === DUEL.t; return `<div class="rm-vs ${win ? 'win' : tie ? 'tie' : 'lose'}"><div class="me"><b>${avg}</b><span>Vous</span></div><i>${win ? '🏆' : tie ? '🤝' : '⚔️'}</i><div><b>${DUEL.t}</b><span>${esc(DUEL.n || 'Votre ami')}</span></div></div>
         <p class="rm-vs-t">${win ? 'Vous gagnez le duel !' : tie ? 'Égalité parfaite !' : `${esc(DUEL.n || 'Votre ami')} gagne… cette fois !`}</p>`; })() : '';
-    gbox.innerHTML = `<div class="card rm-gsum">
+    gbox.innerHTML = `<div class="card rm-gsum alluwa">
       <span class="rm-lab" style="text-align:center">${esc(key)} · ${G.results.length} manche${G.results.length > 1 ? 's' : ''}</span>
       <div class="rm-ring" style="--p:0"><div class="rm-gscore"><b class="rm-cnt">0</b><span>/100</span></div></div>
       <div class="rm-glvl"><span class="rm-medal">${MEDAL(avg)}</span> ${esc(lvl)}</div>${record && (hadBest || avg >= 55) ? '<div class="rm-record">🏆 Nouveau record</div>' : ''}

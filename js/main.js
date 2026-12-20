@@ -7,6 +7,7 @@ import { applyBigText, showGlossary } from './lib/help.js';
 import { setPath, restorePath } from './lib/path.js';
 import { startI18n, LANG, setLang } from './lib/i18n.js';
 import { nudge, guestNudge } from './lib/install.js';
+import { startAlluwa } from './lib/alluwa.js';
 
 const ROUTES = {
   '': () => import('./views/home.js'),
@@ -207,6 +208,7 @@ addEventListener('error', e => { if (e.error) oops(e.error); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-term]'); if (t) { e.preventDefault(); showGlossary(t.dataset.term); } });
 
 (async () => {
+  startAlluwa();
   await startI18n();
   try {
     await api.init(); ctx.me = await api.me();

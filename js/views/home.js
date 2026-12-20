@@ -56,7 +56,7 @@ function classPreview() {
 const DEMO = [['قُلْ', 'هُوَ', 'ٱللَّهُ', 'أَحَدٌ'], ['ٱللَّهُ', 'ٱلصَّمَدُ'], ['لَمْ', 'يَلِدْ', 'وَلَمْ', 'يُولَدْ'], ['وَلَمْ', 'يَكُن', 'لَّهُۥ', 'كُفُوًا', 'أَحَدٌۢ']];
 const NUM = ['١', '٢', '٣', '٤'];
 function reciteDemo() {
-  return `<div class="hd-phone" aria-hidden="true">
+  return `<div class="hd-phone alluwa" aria-hidden="true">
     <div class="hd-top"><span class="hd-dot"></span> Réciter · Al-Ikhlas</div>
     <div class="hd-text ar">${DEMO.map((v, a) => `<span class="hd-ay">${v.map(w => `<span class="hd-w">${w}</span>`).join(' ')} <span class="hd-n">${NUM[a]}</span></span>`).join(' ')}</div>
     <div class="hd-bubble"><span>🔊</span> <b class="ar">ٱلصَّمَدُ</b></div>

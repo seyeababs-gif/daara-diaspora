@@ -47,6 +47,8 @@ try:
         check('aucune mention « propriétaire » (discrétion)', 'propriétaire' not in pg.inner_text('body').lower())
         pg.screenshot(path='owner_admin.png', full_page=True)
         pg.click('.space-bar [data-space=teacher]'); pg.wait_for_function("location.hash === '#/enseignant'", timeout=15000); pg.wait_for_timeout(2500)
+        try: pg.wait_for_function("!document.querySelector('#app .spinner, #app .ak-load')", timeout=20000)
+        except Exception: pass
         check('espace enseignant ouvert', pg.locator('#app .spinner').count() == 0 and len(pg.inner_text('#app')) > 50, pg.inner_text('#app')[:200])
         pg.screenshot(path='owner_teacher.png', full_page=True)
         pg.goto(B + '#/profil-enseignant'); pg.wait_for_timeout(2500)

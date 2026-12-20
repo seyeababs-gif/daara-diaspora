@@ -20,6 +20,8 @@ with sync_playwright() as p:
         inside = pg.evaluate("['#lx-stage','#lx-fr','.lx-pitch','#lx-segs'].every(q => document.querySelector('#lx-board').contains(document.querySelector(q)))")
         check(f'[{scheme}] graphique du ton sur la planche', inside)
         pg.evaluate("scrollTo(0, 120)"); pg.wait_for_timeout(500); pg.screenshot(path=f'listen_planche_bas_{scheme}.png'); pg.evaluate("scrollTo(0, 0)")
+        try: pg.wait_for_selector('.lx-v.on .lx-w.past', timeout=25000)
+        except Exception: pass
         info = pg.evaluate("(() => { const p = document.querySelector('.lx-v.on .lx-w.past .lx-a'); return p ? [getComputedStyle(p).color, getComputedStyle(p.closest('.lx-w')).opacity, document.querySelectorAll('.lx-v.on .lx-w.past').length] : null })()")
         print('   mots déjà récités :', info)
         check(f'[{scheme}] mots récités à l\'encre noire', info and info[0].replace(' ', '') == 'rgb(28,20,12)' and float(info[1]) > .9, info)

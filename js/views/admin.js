@@ -15,8 +15,9 @@ export default async function admin(el, ctx) {
 
   // Tout est calculé à partir des listes réelles, pour que chaque chiffre corresponde à ce qu'on voit en cliquant.
   const roleOf = new Map(users.map(u => [u.id, u.role]));
-  // Les administrateurs ont une fiche enseignant : elle n'apparaît en candidature que s'ils l'ont remplie.
-  const isT = t => roleOf.get(t.id) === 'teacher' || (roleOf.get(t.id) === 'admin' && (t.bio || t.verified));
+  // Les administrateurs ont une fiche enseignant : elle n'apparaît en candidature que s'ils l'ont remplie
+  // ou s'ils ont publié un cours (sinon ce cours resterait invisible pour les élèves sans que personne ne le voie).
+  const isT = t => roleOf.get(t.id) === 'teacher' || (roleOf.get(t.id) === 'admin' && (t.bio || t.verified || (t.offers || []).length));
   const pending = teachers.filter(t => !t.verified && isT(t));
   const active = teachers.filter(t => t.verified && isT(t));
   const toPay = payouts.filter(p => p.status === 'requested');

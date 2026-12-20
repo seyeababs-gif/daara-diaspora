@@ -1540,3 +1540,14 @@ body.lx-zen .lx-pl .lx-stage.alluwa { max-height: calc(46vh + 70px) }
 .lx-pl .lx-stage .spinner { border-color: #1c140c22; border-top-color: #0e4d3c }
 @media (max-width: 640px) { .lx-ctrl { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; padding: 6px 0 } body.lx-zen .lx-ctrl, body.lx-clip .lx-ctrl { position: static } }
 body.lx-zen .lx-sty, body.lx-clip .lx-sty { display: none }
+/* Planche plus longue, comme une vraie alluwa, et des tons d'encre lisibles sur le bois */
+.lx-pl .lx-stage.alluwa { min-height: min(430px, 54vh); max-height: calc(46vh + 70px); padding-bottom: 26px !important }
+body.lx-zen .lx-pl .lx-stage.alluwa { max-height: calc(58vh + 70px) }
+.lx-pl .lx-final p { color: #5a4228; font-weight: 500 }
+.lx-pl .lx-final .lx-pill:not(.gold) { background: #faf1dccc; color: #1c140c; border-color: #5a3a1a59 }
+.lx-pl .lx-final .lx-pill.gold { background: #0e4d3c; color: #fff }
+.lx-pl .lx-sadaq.lx-l { color: #1c140c }
+.lx-pl .lx-v.next .lx-w .ar, .lx-pl .lx-v.next .lx-l { color: #1c140c59 }
+.lx-pl .lx-stage.alluwa { display: flex; flex-direction: column }
+.lx-pl .lx-stage.alluwa > :first-child { margin-top: auto }
+.lx-pl .lx-stage.alluwa > :last-child { margin-bottom: auto }

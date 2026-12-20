@@ -26,7 +26,7 @@ export function plank(el) {
     w.className = 'alluwa-w';
     el.before(w); w.append(el);
   }
-  if (ro) ro.observe(el); else shape(el);
+  if (ro) ro.observe(el, { box: 'border-box' }); else shape(el);
 }
 export function startAlluwa() {
   const scan = () => document.querySelectorAll('.alluwa:not([data-al])').forEach(plank);

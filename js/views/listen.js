@@ -4,6 +4,7 @@
 // - Enregistrement complet et minutage de chaque mot : API audio de quran.com (qdc), sans coupure entre versets.
 // - Mélodie : calculée à partir de l'enregistrement (scripts/pitch, YIN), en tons au-dessus de la note de base
 //   du récitateur (la note sur laquelle il termine ses phrases), fichiers JSON dans le stockage Supabase.
+import { plank } from '../lib/alluwa.js';
 import { $, esc, toast, loader } from '../lib/dom.js';
 import { surah, SURAHS } from '../data/surahs.js';
 import { arabicDigits, loadToure, toureFullUrl, toureTiming, saveToureTiming, checkTourePin, BASMALA } from '../data/quran.js';
@@ -121,25 +122,28 @@ export default async function listen(el, ctx, params) {
   // Écriture affichée : 'both' (arabe + latin), 'ar' (arabe seul) ou 'lat' (latin seul, pour qui ne lit pas encore l'arabe)
   let scr = (() => { try { return localStorage.getItem('daara.listen.scr') || (localStorage.getItem('daara.listen.tr') === '0' ? 'ar' : 'both'); } catch (e) { return 'both'; } })();
   let showTr = scr === 'both', repeat = false;
+  // Style : 'pl' (le verset s'écrit sur une alluwa) ou 'nuit' (lumière dorée sur fond sombre)
+  let sty = (() => { try { return localStorage.getItem('daara.listen.sty') || 'pl'; } catch (e) { return 'pl'; } })();
   const SCR = [['both', 'Arabe + latin'], ['ar', 'Arabe seul'], ['lat', 'Latin seul']];
   const BASMALA_LAT = 'bismi llāhi r-raḥmāni r-raḥīm';
   const remember = () => { try { localStorage.setItem('daara.listen.last', `${n}/${from}-${to}`); } catch (e) { /* */ } };
   if (!liveCode) remember();
 
   el.className = 'lx-page';
-  el.innerHTML = `<div class="lx" id="lx">
+  el.innerHTML = `<div class="lx${sty === 'pl' ? ' lx-pl' : ''}" id="lx">
     <canvas class="lx-amb" id="lx-amb" aria-hidden="true"></canvas>
     <div class="lx-glow" id="lx-glow"></div>
     ${ROSE}
     <div class="lx-sparks" id="lx-sparks" aria-hidden="true"></div>
     <div class="lx-head">
       <button class="lx-back" id="lx-back" aria-label="Retour">←</button>
+      <button class="lx-sty" id="lx-sty" type="button" aria-label="Style : planche ou nuit" title="Style : planche ou nuit">${sty === 'pl' ? '🌙' : '🪵'}</button>
       <div class="lx-title">SOURATE ${esc(S.name.toUpperCase())} · <span id="lx-range"></span></div>
       <div class="lx-ar ar">سورة ${esc(S.ar)}</div>
       <div class="lx-by">Récitation : <span id="lx-by"></span></div>
       <i class="lx-rule"></i>
     </div>
-    <div class="lx-stage" id="lx-stage">${loader('', 'dark')}</div>
+    <div class="lx-stage${sty === 'pl' ? ' alluwa' : ''}" id="lx-stage">${loader('', 'dark')}</div>
     <div class="lx-fr" id="lx-fr"></div>
     <div class="lx-pitch"><canvas id="lx-cv" aria-label="Mélodie de la voix"></canvas></div>
     <div class="lx-segs" id="lx-segs"></div>
@@ -717,6 +721,14 @@ export default async function listen(el, ctx, params) {
     if (intro) { intro = false; showIntro(); } else if (cur) { const c = cur; cur = 0; showVerse(c, true); }
   }
   $('#lx-scr', el).onchange = e => setScr(e.target.value);
+  function setSty(k) {
+    sty = k; try { localStorage.setItem('daara.listen.sty', k); } catch (x) { /* */ }
+    const on = k === 'pl';
+    $('#lx', el).classList.toggle('lx-pl', on); stage.classList.toggle('alluwa', on);
+    if (on) plank(stage); else { stage.style.clipPath = ''; stage._w = 0; }
+    $('#lx-sty', el).textContent = on ? '🌙' : '🪵';
+  }
+  $('#lx-sty', el).onclick = () => setSty(sty === 'pl' ? 'nuit' : 'pl');
   $('#lx-rep', el).onchange = e => { repeat = e.target.checked; };
   // Plein écran : rien que le texte, la rosace et la mélodie.
   const zen = on => {

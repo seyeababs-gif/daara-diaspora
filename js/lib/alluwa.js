@@ -5,14 +5,15 @@ function pathFor(W, H, sm) {
   return `M0,${HH + r} Q0,${HH} ${r},${HH} L${a - f},${HH} Q${a},${HH} ${a},${y1} A${hw / 2},${y1} 0 0 1 ${b},${y1} Q${b},${HH} ${b + f},${HH} L${W - r},${HH} Q${W},${HH} ${W},${HH + r} L${W},${H - rb} Q${W},${H} ${W - rb},${H} L${rb},${H} Q0,${H} 0,${H - rb} Z`;
 }
 function shape(el) {
+  if (!el.classList.contains('alluwa')) return;
   const W = el.offsetWidth, H = el.offsetHeight;
   if (!W || !H || (el._w === W && el._h === H)) return;
   el._w = W; el._h = H;
   el.style.clipPath = `path('${pathFor(W, H, el.classList.contains('alluwa-sm'))}')`;
 }
 const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => shape(e.target))) : null;
-function plank(el) {
-  if (el.dataset.al) return;
+export function plank(el) {
+  if (el.dataset.al) { el._w = 0; shape(el); return; }
   el.dataset.al = '1';
   // l'ombre portée se met sur une enveloppe : l'ombre de l'élément lui-même serait coupée par sa forme
   if (!el.parentElement?.classList.contains('alluwa-w')) {

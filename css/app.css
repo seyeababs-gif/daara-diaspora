@@ -1480,7 +1480,7 @@ body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom))
 .rw.aided { color: var(--acc) !important; border-bottom: 2px dotted var(--acc) }
 
 /* ——— Alluwa : la natte et la planche du daara ——— */
-.alluwa-w { filter: drop-shadow(0 0 .6px #4a2a0ccc) drop-shadow(0 2px 1px #46280e55) drop-shadow(0 12px 14px #2a170638) }
+.alluwa-w:has(> .alluwa) { filter: drop-shadow(0 0 .6px #4a2a0ccc) drop-shadow(0 2px 1px #46280e55) drop-shadow(0 12px 14px #2a170638) }
 .alluwa {
   --card: #f4e6c6; --gl: #d8c194; --ink: #1c140c; --mut: #5a4228; --line: #5a3a1a40; --g: #0e4d3c;
   position: relative; color: #1c140c; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
@@ -1521,3 +1521,22 @@ body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom))
 .alluwa .steps-bar span:not(.on) { background: #faf1dc99; color: #3a2412 }
 .alluwa { --sand: #e2ca97; --bg: #efe0bf; --accl: #f3e0b0; --woodline: #7a4a1c }
 .alluwa select, .alluwa input:not([type=checkbox]):not([type=radio]), .alluwa textarea, .alluwa .board-top select { background: #faf1dc; color: #1c140c; border-color: #5a3a1a59 }
+
+/* ——— Écoute animée : le verset s'écrit sur une alluwa, dans la lumière de la nuit ——— */
+.lx-sty { position: absolute; right: 0; top: 0; z-index: 3; width: 40px; height: 40px; padding: 0; font-size: 18px !important; border-radius: 12px; background: #ffffff12; color: #fff; border: 1px solid #ffffff22; font: 600 13px Outfit, system-ui, sans-serif; cursor: pointer }
+.lx-pl .lx-stage.alluwa { max-height: calc(34vh + 70px); padding: 70px 14px 18px !important; -webkit-mask-image: none; mask-image: none; overflow: hidden }
+body.lx-zen .lx-pl .lx-stage.alluwa { max-height: calc(46vh + 70px) }
+.alluwa-w:has(> .lx-stage) { position: relative; z-index: 1; filter: drop-shadow(0 0 .6px #4a2a0ccc) drop-shadow(0 0 40px #e0a52640) drop-shadow(0 16px 18px #0008) }
+.lx-pl .lx-w .ar, .lx-pl .lx-l { color: #1c140c4d; text-shadow: none }
+.lx-pl .lx-f, .lx-pl .lx-v.on .lx-w.past .lx-f { color: #1c140c; text-shadow: 0 0 .6px #1c140ccc, .4px .3px 1.4px #1c140c59 }
+.lx-pl .lx-v.on .lx-w.past .lx-a { color: #1c140c }
+.lx-pl .lx-w small { color: #5a4228 }
+.lx-pl .lx-v.on .lx-w.cur small { color: #0e4d3c }
+.lx-pl .lx-hl { background: #0e4d3c14; border-color: #0e4d3c80; box-shadow: none }
+.lx-pl .lx-num svg { fill: #e9d3a6; stroke: #7a4a1c }
+.lx-pl .lx-num svg circle { fill: #f0dcb2 }
+.lx-pl .lx-num b { color: #1c140c }
+.lx-pl .lx-basmala .lx-w .ar, .lx-pl .lx-basmala .lx-l, .lx-pl .lx-sadaq { color: #1c140c; text-shadow: 0 0 .6px #1c140ccc }
+.lx-pl .lx-stage .spinner { border-color: #1c140c22; border-top-color: #0e4d3c }
+@media (max-width: 640px) { .lx-ctrl { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; padding: 6px 0 } body.lx-zen .lx-ctrl, body.lx-clip .lx-ctrl { position: static } }
+body.lx-zen .lx-sty, body.lx-clip .lx-sty { display: none }

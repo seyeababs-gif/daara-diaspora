@@ -1,0 +1,30 @@
+# Écoute animée : style « planche » (alluwa) et style « nuit », sur téléphone. Captures pendant la lecture.
+from playwright.sync_api import sync_playwright
+B = 'http://localhost:8765/'
+ok = True
+def check(n, c, d=''):
+    global ok; ok = ok and bool(c); print(('✅ ' if c else '❌ ') + n, '' if c else d)
+with sync_playwright() as p:
+    br = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    for scheme in ['dark', 'light']:
+        c = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, color_scheme=scheme); pg = c.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(B + '#/ecoute/1'); pg.wait_for_selector('.lx-w', timeout=40000); pg.wait_for_timeout(1500)
+        check(f'[{scheme}] planche par défaut', pg.locator('.lx-stage.alluwa').count() == 1)
+        clip = pg.evaluate("getComputedStyle(document.querySelector('#lx-stage')).clipPath")
+        check(f'[{scheme}] forme de la planche (tête arrondie)', clip.startswith('path('), clip[:40])
+        pg.click('#lx-play'); pg.wait_for_timeout(9000)
+        pg.screenshot(path=f'listen_planche_{scheme}.png')
+        r = pg.evaluate("(() => { const b = document.querySelector('#lx-play').getBoundingClientRect(); return b.bottom <= innerHeight - 70 })()")
+        check(f'[{scheme}] bouton lecture visible au-dessus de la barre', r)
+        pg.click('#lx-sty'); pg.wait_for_timeout(1500)
+        check(f'[{scheme}] style nuit', pg.locator('.lx-stage.alluwa').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#lx-stage')).clipPath") in ('none', ''))
+        pg.screenshot(path=f'listen_nuit_{scheme}.png')
+        pg.click('#lx-sty'); pg.wait_for_timeout(800)
+        check(f'[{scheme}] retour à la planche', pg.locator('.lx-stage.alluwa').count() == 1)
+        pg.reload(); pg.wait_for_selector('.lx-w', timeout=40000)
+        check(f'[{scheme}] choix mémorisé', pg.locator('.lx-stage.alluwa').count() == 1)
+        check(f'[{scheme}] aucune erreur JavaScript', not errs, errs[:3])
+        c.close()
+    br.close()
+print('RÉSULTAT', 'OK' if ok else 'ÉCHEC')

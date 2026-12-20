@@ -324,6 +324,11 @@ export default async function recite(el, ctx, params = []) {
       await new Promise(res => { const done = () => { audio.removeEventListener('ended', done); res(); }; audio.addEventListener('ended', done); setTimeout(done, r.word ? 4000 : 12000); });
     } catch (e) { /* son indisponible : on continue sans */ }
     audio.pause(); sp?.classList.remove('peek');
+    if (why === 'stuck' && sp && i > maxDone) {   // mot soufflé : il reste affiché (en doré), et on passe au suivant
+      sp.classList.remove('hid'); sp.classList.add('aided');
+      maxDone = i; const nx = flat[i + 1]; setCur(nx ? `${nx.a}:${nx.w}` : '');
+      if (GAME && mic && !roundEnding && maxDone >= flat.length - 1) { roundEnding = true; setTimeout(() => { if (mic) stop(); }, 1800); }
+    }
     await new Promise(r => setTimeout(r, 250));   // la fin du son ne doit pas être entendue par le micro
     if (!promptOn) hush(false); fixing = false; lastMove = Date.now(); calmUntil = Date.now() + 3000;
     if (mic) setStatus(why === 'stuck' ? 'À vous : continuez.' : 'À vous : reprenez à partir de ce mot.', 'good');
@@ -341,11 +346,11 @@ export default async function recite(el, ctx, params = []) {
   const watchStuck = () => {
     clearInterval(stuckT);
     stuckT = setInterval(() => {
-      if (!mic || !fixOn || fixing || maxDone < 0) return;
+      if (!mic || !fixOn || fixing || promptOn || (maxDone < 0 && !GAME)) return;
       const next = maxDone + 1;
       const idle = Date.now() - lastMove, lost = lostAt && Date.now() - lostAt > 2500;
       // délai avant de souffler : plus long en début de verset (on y respire), et jamais plus court que les pauses de l'élève
-      const wait = Math.min(15000, Math.max(flat[next]?.w === 1 ? 9000 : 5000, maxGap * 1.4));
+      const wait = GAME && next === 0 ? 6000 : Math.min(15000, Math.max(flat[next]?.w === 1 ? 9000 : 5000, maxGap * 1.4));
       if (next >= flat.length || hinted === next || (idle < wait && !lost) || Date.now() - heardAt < 2500) return;
       hinted = next; sayWord(next, 'stuck');
     }, 700);

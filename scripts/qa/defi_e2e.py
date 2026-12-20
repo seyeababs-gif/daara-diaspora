@@ -12,13 +12,13 @@ def mp3(a):
 def wav2(name, verses):   # plus simple : 7 s de silence puis les versets
     out = f'/tmp/defi_{name}.wav'; lst = f'/tmp/defi_{name}.txt'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono', '-t', '7', '/tmp/sil.wav'], check=True)
-    parts = ['/tmp/sil.wav']
+    parts = ['/tmp/sil.wav'] + (['/tmp/sil.wav', '/tmp/sil.wav', '/tmp/sil.wav', '/tmp/sil.wav'] if not verses else [])
     for a in verses:
         w = f'/tmp/v112_{a}.wav'; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', mp3(a), '-ar', '16000', '-ac', '1', w], check=True); parts.append(w)
     open(lst, 'w').write(''.join(f"file '{p}'\n" for p in parts))
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', out], check=True)
     return out
-CASES = [('exacte', [2, 3, 4], True), ('verset 3 oublié', [2, 4], False)]
+CASES = [('exacte', [2, 3, 4], True), ('verset 3 oublié', [2, 4], False), ('muet', [], 'mute'), ('mauvais verset', [4], 'wrong')]
 DUEL_LINK = None
 with sync_playwright() as p:
     for name, verses, clean in CASES:
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone']).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(B + '#/connexion'); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800); pg.click('[data-demo=student]'); pg.wait_for_timeout(1000)
         pg.evaluate("""() => { localStorage.setItem('daara.recite.tier', 'lite');
-          localStorage.setItem('alk.recite.test', JSON.stringify({ auto: true, tune: { tier: 'lite', autoFix: true }, defi: { s: 112, a: 1, set: { scope: 'one', one: 112, n: 3, rounds: 1 } } })); }""")
+          localStorage.setItem('alk.recite.test', JSON.stringify({ auto: true, tune: { tier: 'lite', autoFix: true }, defi: { s: 112, a: 1, set: { scope: 'one', one: 112, n: N, rounds: 1 } } })); }""".replace('N', '1' if clean in ('mute', 'wrong') else '3'))
         pg.goto(B + '#/reciter/defi'); pg.wait_for_selector('#g-go', timeout=20000)
         pg.wait_for_function("/Prêt/.test(document.querySelector('#rm-status')?.textContent || '') || !!window.__defi", timeout=240000); pg.wait_for_timeout(1500)
         pg.click('#g-go')
@@ -41,9 +41,13 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1600); sm = pg.inner_text('.rm-gsum'); score = int(pg.inner_text('.rm-gscore b'))
         pg.screenshot(path=f'defi_{name[:6]}_2.png', full_page=True)
         print(f'  [{name}] score {score} · ', sm.replace('\n', ' | ')[:200])
-        if clean: check(f'[{name}] bon score (≥ 80)', score >= 80, sm)
+        fx = pg.evaluate("(window.__recite && window.__recite.fixes) || []")
+        print(f'  [{name}] corrections du récitateur :', fx)
+        if clean == 'mute': check('[élève bloqué dès le premier mot] le récitateur souffle et la manche se termine', len(fx) >= 1 and score < 50, (fx, score))
+        elif clean == 'wrong': check('[mauvais verset récité] le récitateur corrige', len(fx) >= 1, fx)
+        elif clean: check(f'[{name}] bon score (≥ 80)', score >= 80, sm)
         else: check(f'[{name}] score plus bas (< 80)', score < 80, score)
-        if clean:
+        if clean is True:
             pg.click('#g-duel'); pg.wait_for_selector('.overlay a[href*="wa.me"]', timeout=10000)
             href = pg.get_attribute('.overlay a[href*="wa.me"]', 'href')
             import urllib.parse

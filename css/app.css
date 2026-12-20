@@ -1477,3 +1477,4 @@ body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom))
 .rm-chips-ro { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px } .rm-chips-ro span { background: var(--gl); border-radius: 99px; padding: 4px 10px; font-size: 13px }
 .rm-duel .btn.block { width: 100% }
 .rm-tile[data-scope="one"] { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center } .rm-tile[data-scope="one"] small { grid-row: 2 }
+.rw.aided { color: var(--acc) !important; border-bottom: 2px dotted var(--acc) }

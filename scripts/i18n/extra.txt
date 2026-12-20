@@ -676,3 +676,26 @@ Application sur mon téléphone|App on my phone
 Ajoutez Alkabirou à votre écran d'accueil : il s'ouvre en plein écran, comme une application, et vous restez connecté.|Add Alkabirou to your home screen: it opens full screen, like an app, and you stay signed in.
 ✅ Vous utilisez l'application installée.|✅ You are using the installed app.
 Gratuit, sans passer par l'App Store ni Google Play. Vous restez connecté, et les mises à jour arrivent toutes seules.|Free, without the App Store or Google Play. You stay signed in, and updates arrive on their own.
+🎲 Défi mémorisation|🎲 Memorisation challenge
+Défi mémorisation|Memorisation challenge
+Un verset au hasard, vous récitez la suite : testez-vous comme dans un jeu.|A random verse, you recite what comes next: test yourself like a game.
+Jouer →|Play →
+Jeu · testez votre mémorisation|Game · test your memorisation
+Un verset est tiré au hasard : vous l'entendez et le lisez, puis vous récitez la suite de mémoire. Le récitateur vous corrige, et chaque manche est notée.|A verse is picked at random: you hear and read it, then recite what follows from memory. The reciter corrects you, and each round is scored.
+Sur quelle partie du Coran ?|Which part of the Quran?
+Une seule sourate…|One surah…
+Versets à réciter|Verses to recite
+Manches|Rounds
+▶ Commencer le défi|▶ Start the challenge
+🔊 Réécouter|🔊 Listen again
+⏭ Je ne sais plus|⏭ I'm stuck
+Manche suivante →|Next round →
+↻ Rejouer|↻ Play again
+Changer de défi|Change challenge
+🔊 Écoutez le verset…|🔊 Listen to the verse…
+À vous : récitez la suite de mémoire.|Your turn: recite what follows from memory.
+Choisissez votre défi, puis touchez « Commencer ».|Choose your challenge, then tap “Start”.
+Hafiz confirmé ✨|Confirmed hafiz ✨
+Très solide|Very solid
+En bonne voie|On the right track
+À réviser|Needs review

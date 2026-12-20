@@ -452,7 +452,7 @@ export default async function recite(el, ctx, params = []) {
   function setupGame() {
     G.cur = null; G.round = 0; G.results = [];
     const best = loadG().best || {};
-    page.innerHTML = ''; errsBox.innerHTML = ''; micBtn.disabled = false;
+    page.innerHTML = ''; page.hidden = true; errsBox.innerHTML = ''; micBtn.disabled = false;
     gbox.innerHTML = `<div class="card rm-gset">
       <label class="rm-f"><span class="small mut">Sur quelle partie du Coran ?</span><select id="g-scope">${Object.entries(SCOPES).map(([k, [l]]) => `<option value="${k}"${G.scope === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}<option value="one"${G.scope === 'one' ? ' selected' : ''}>Une seule sourate…</option></select></label>
       <label class="rm-f" id="g-one-w"${G.scope === 'one' ? '' : ' hidden'}><span class="small mut">Sourate</span><select id="g-one">${SURAHS.filter(x => x.ayahs >= 3).map(x => `<option value="${x.num}"${x.num === G.one ? ' selected' : ''}>${x.num} · ${esc(x.name)}</option>`).join('')}</select></label>
@@ -484,7 +484,7 @@ export default async function recite(el, ctx, params = []) {
   async function playRound(fresh) {
     if (fresh) { G.round++; G.cur = TEST?.defi ? { s: TEST.defi.s, a: TEST.defi.a } : pickStart(G); }
     const { s: su, a } = G.cur;
-    s = su; from = a + 1; to = Math.min(a + G.n, surah(su).ayahs);
+    s = su; from = a + 1; to = Math.min(a + G.n, surah(su).ayahs); page.hidden = false;
     // le son du verset est lancé DANS le toucher (sinon l'iPhone le bloque)
     promptOn = true; audio.src = promptAudio(su, a); audio.currentTime = 0;
     const done = () => { promptOn = false; if (mic) { hush(false); setStatus('À vous : récitez la suite de mémoire.', 'good'); lastMove = Date.now(); } };
@@ -504,7 +504,8 @@ export default async function recite(el, ctx, params = []) {
     flat.forEach((f, i) => { const w = wordEl(`${f.a}:${f.w}`); if (w && w.classList.contains('ok') && !said.has(i) && !w.dataset.hint) good++; });
     const errs = [...marks.values()].filter(x => x.state === 'confirmed').length;
     const score = Math.max(0, Math.round(100 * good / total));
-    G.results.push({ s, a: G.cur.a, score, errs, help: said.size + hints });
+    G.results.push({ s, a: G.cur.a, to, score, errs, help: said.size + hints });
+    $('#rm-reset', el).disabled = true;
     $$('.rw.hid', page).forEach(x => x.classList.remove('hid'));
     drawErrors(true);
     const last = G.round >= G.rounds;
@@ -523,10 +524,10 @@ export default async function recite(el, ctx, params = []) {
     G.cur = null;
     gbox.innerHTML = `<div class="card rm-gsum"><span class="small mut">${esc(key)} · ${G.results.length} manches</span>
       <div class="rm-gscore"><b>${avg}</b><span>/100</span></div><div class="rm-glvl">${esc(lvl)}${record ? ' · 🏆 nouveau record' : ''}</div>
-      <ol class="rm-glist">${G.results.map(r => `<li><span>${esc(surah(r.s).name)} ${r.a + 1}${r.s === s && false ? '' : ''}</span><span class="mut small">${r.errs ? `${r.errs} erreur${r.errs > 1 ? 's' : ''}` : 'sans erreur'}${r.help ? ` · ${r.help} aide${r.help > 1 ? 's' : ''}` : ''}</span><b>${r.score}</b>${r.score < 75 ? ` <a class="small" href="#/reciter/${r.s}">réviser</a>` : ''}</li>`).join('')}</ol>
+      <ol class="rm-glist">${G.results.map(r => `<li><span>${esc(surah(r.s).name)} ${r.to > r.a + 1 ? `${r.a + 1} à ${r.to}` : r.a + 1}</span><span class="mut small">${r.errs ? `${r.errs} erreur${r.errs > 1 ? 's' : ''}` : 'sans erreur'}${r.help ? ` · ${r.help} aide${r.help > 1 ? 's' : ''}` : ''}</span><b>${r.score}</b>${r.score < 75 ? ` <a class="small" href="#/reciter/${r.s}">réviser</a>` : ''}</li>`).join('')}</ol>
       <div class="row" style="justify-content:center;gap:8px"><button class="btn acc" id="g-again">↻ Rejouer</button><button class="btn ghost" id="g-menu">Changer de défi</button></div></div>`;
     setStatus(`Défi terminé : ${avg}/100 · ${lvl}.`, avg >= 75 ? 'good' : 'warn');
-    page.innerHTML = ''; errsBox.innerHTML = '';
+    page.innerHTML = ''; page.hidden = true; errsBox.innerHTML = '';
     gbox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 

@@ -1512,3 +1512,4 @@ body { background-image: var(--mat) }
 .hd-phone.alluwa .hd-foot { border-top-color: #3a241233 }
 .hd-phone.alluwa .hd-status, .hd-phone.alluwa .hd-status.warn, .hd-phone.alluwa .hd-status.good { color: #1f5a43; font-weight: 600 }
 .hd-phone.alluwa .hd-mic i { background: #1f5a43 }
+.alluwa .rm-record { background: #1f5a43; color: #f4ead5 } .alluwa .rm-glvl { color: #1f5a43 }

@@ -136,6 +136,7 @@ export default async function listen(el, ctx, params) {
     <div class="lx-glow" id="lx-glow"></div>
     ${ROSE}
     <div class="lx-sparks" id="lx-sparks" aria-hidden="true"></div>
+    <div class="lx-pen" id="lx-pen" aria-hidden="true"><svg width="1" height="1" overflow="visible"><defs><linearGradient id="lxReed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcb57b"/><stop offset=".45" stop-color="#b8874a"/><stop offset="1" stop-color="#76491d"/></linearGradient></defs><g transform="rotate(-58)"><path d="M0,0 L24,-5 L210,-7 Q219,-7 219,0 Q219,7 210,7 L24,5 Z" fill="url(#lxReed)"/><path d="M24,-5 L210,-7 Q219,-7 219,0" fill="none" stroke="#fff3d0" stroke-opacity=".5" stroke-width="1.1"/><g stroke="#5a3410" stroke-opacity=".55" stroke-width="1.5"><line x1="84" y1="-6" x2="84" y2="6"/><line x1="152" y1="-6.6" x2="152" y2="6.6"/></g><g stroke="#3a1e08" stroke-opacity=".18" stroke-width=".7"><line x1="28" y1="-2" x2="214" y2="-3"/><line x1="36" y1="2.4" x2="212" y2="3"/></g><path d="M0,0 L24,-5 L24,5 Z" fill="#c9a56e"/><path d="M0,0 L13,-2.8 L13,2.8 Z" fill="#120904"/><path d="M0,0 L24,-5 L24,0 Z" fill="#fff0cc" opacity=".35"/></g><circle r="2.6" fill="#0d0703"/></svg></div>
     <div class="lx-head">
       <button class="lx-back" id="lx-back" aria-label="Retour">←</button>
       <button class="lx-sty" id="lx-sty" type="button" aria-label="Style : planche ou nuit" title="Style : planche ou nuit">${sty === 'pl' ? '🌙' : '🪵'}</button>
@@ -344,6 +345,14 @@ export default async function listen(el, ctx, params) {
     $('#lx-fr', el).innerHTML = '';
     $('#lx-again', el).onclick = () => { lx.classList.remove('lx-end'); audio.currentTime = tStart(); cur = 0; showVerse(from, true); start(); };
   }
+  // Le calame en bois : sa pointe suit l'encre qui remplit le mot récité (de droite à gauche en arabe).
+  function pen(w, frac) {
+    const pn = $('#lx-pen', el); if (!pn) return;
+    if (!PL() || !w) { pn.classList.remove('on'); return; }
+    const a = w.firstElementChild.getBoundingClientRect(), L = lx.getBoundingClientRect(), f = Math.max(0, Math.min(1, frac || 0));
+    const x = (scr === 'lat' ? a.left + f * a.width : a.right - f * a.width) - L.left, y = a.top + a.height * (scr === 'lat' ? .78 : .7) - L.top;
+    pn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; pn.classList.add('on');
+  }
   function moveHighlight(k, frac) {
     const box = $('#lx-cur', el), hl = $('#lx-hl', el); if (!box || !hl) return;
     const ws = box.querySelectorAll('.lx-w');
@@ -355,6 +364,7 @@ export default async function listen(el, ctx, params) {
     if (k !== lastSpark) { if (lastSpark >= 0 && k > lastSpark) spark(ws[lastSpark]); lastSpark = k; }
     if (k === ws.length - 1 && frac > 0.85 && !box.classList.contains('done')) box.classList.add('done');
     const w = ws[k];
+    pen(w, frac);
     if (!w) { hl.style.opacity = 0; return; }
     // verset long : la zone de texte défile toute seule pour garder la ligne récitée au centre
     if (w.offsetTop !== lastLine) {

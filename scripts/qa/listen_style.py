@@ -24,6 +24,10 @@ with sync_playwright() as p:
         except Exception: pass
         info = pg.evaluate("(() => { const p = document.querySelector('.lx-v.on .lx-w.past .lx-a'); return p ? [getComputedStyle(p).color, getComputedStyle(p.closest('.lx-w')).opacity, document.querySelectorAll('.lx-v.on .lx-w.past').length] : null })()")
         print('   mots déjà récités :', info)
+        pz = pg.evaluate("(() => { const p = document.querySelector('#lx-pen'), c = document.querySelector('.lx-w.cur .lx-a'); if (!p || !c) return null; const m = new DOMMatrix(getComputedStyle(p).transform), L = document.querySelector('#lx').getBoundingClientRect(), r = c.getBoundingClientRect(); return [p.classList.contains('on'), Math.round(m.e + L.left), Math.round(m.f + L.top), Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom)] })()")
+        print('   calame :', pz)
+        check(f'[{scheme}] le calame écrit sur le mot récité', pz and pz[0] and pz[3] - 6 <= pz[1] <= pz[4] + 6 and pz[5] - 6 <= pz[2] <= pz[6] + 6, pz)
+        pg.screenshot(path=f'listen_calame_{scheme}.png')
         check(f'[{scheme}] mots récités à l\'encre noire', info and info[0].replace(' ', '') == 'rgb(28,20,12)' and float(info[1]) > .9, info)
         r = pg.evaluate("(() => { const b = document.querySelector('#lx-play').getBoundingClientRect(); return b.bottom <= innerHeight - 70 })()")
         check(f'[{scheme}] bouton lecture visible au-dessus de la barre', r)

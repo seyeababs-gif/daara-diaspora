@@ -1575,3 +1575,9 @@ body.lx-clip .lx-pl .lx-pitch { flex: 0 0 22% }
 .lx-board > .lx-head .lx-by { color: #5a4228 }
 .lx-board > .lx-head .lx-rule { display: block !important; background: #0e4d3c; margin-top: 6px }
 body.lx-clip .lx-board.alluwa:has(> .lx-head) { padding-top: calc(var(--alh, 200px) * .42) !important }
+
+/* Le calame (xalima) en bois qui écrit le verset sur l'alluwa */
+.lx > .lx-pen { position: absolute; left: 0; top: 0; z-index: 6; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .4s, transform .09s linear; filter: drop-shadow(-7px 12px 5px #0006) }
+.lx > .lx-pen.on { opacity: 1 }
+.lx:not(.lx-pl) > .lx-pen, .lx.lx-end > .lx-pen { display: none }
+@media (prefers-reduced-motion: reduce) { .lx > .lx-pen { transition: opacity .2s } }

@@ -59,7 +59,7 @@ export default async function kids(el, ctx) {
       <div class="row between"><h3 style="margin:0">Mes quêtes du jour</h3><span class="chip ${doneCount === quests.length ? 'ok' : ''}">${doneCount}/${quests.length}</span></div>
       <div class="quests" style="margin-top:12px">${quests.map(x => { const dn = q[x.k] || (x.k === 'lecon' && Object.values(lessons).some(l => new Date(l.completed_at).toDateString() === new Date().toDateString())); return `<a class="quest ${dn ? 'done' : ''}" href="${x.href}" style="text-decoration:none;color:inherit"><span class="chk">${dn ? '✓' : ''}</span><span>${esc(x.t)}</span></a>`; }).join('')}</div>
     </div>
-    <div class="card alluwa">
+    <div class="card">
       <h3>Ma sourate du moment</h3>
       <div class="ar" style="font-size:44px;line-height:1.4;color:var(--g)">${surah(current).ar}</div>
       <p><b>${esc(surah(current).name)}</b> <span class="mut">· ${surah(current).ayahs} versets</span></p>

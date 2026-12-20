@@ -21,7 +21,7 @@ export default async function akhdari(el, ctx, params) {
     <div class="page-head"><div><h2>Al-Akhdari</h2><p class="mut">Le fiqh malikite de base : la purification puis la prière, chapitre par chapitre.</p></div>
       <a class="btn ghost" href="#/parcours">Mon parcours</a></div>
     ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
-    <div class="next-card alluwa" style="margin-bottom:16px">
+    <div class="next-card" style="margin-bottom:16px">
       <span style="opacity:.85">${studied} chapitre${studied > 1 ? 's' : ''} étudié${studied > 1 ? 's' : ''} sur ${AKH_CHAPTERS.length}</span>
       ${nx ? `<div class="big">${esc(nx.title)}</div><div style="opacity:.92">${esc(AKH_PARTS[nx.part])} · pages ${esc(nx.pages)} du livre</div>
         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/akhdari/${nx.n}">${studied ? 'Continuer' : 'Commencer'}</a></div>`

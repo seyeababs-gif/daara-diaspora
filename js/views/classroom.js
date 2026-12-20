@@ -30,7 +30,10 @@ export default async function classroom(el, ctx, params) {
     b = bookings.filter(x => x.status === 'booked' && x.starts_at + x.duration_min * 6e4 > now)[0];
     if (!b) { el.innerHTML = `<div class="card" style="margin-top:20px">${empty('Aucun cours en vue', 'Réservez un cours pour ouvrir une salle de classe.', me.role === 'parent' ? '<a class="btn" href="#/enseignants">Réserver</a>' : '')}</div>`; return; }
   }
-  const isTeacher = me.role === 'teacher' && b.teacher_id === me.id;
+  // Le professeur de la séance est celui du cours, quel que soit l'espace d'où il entre (un administrateur qui enseigne
+  // peut entrer depuis l'espace administration) ; tous les autres participants sont des élèves (ou le parent).
+  const isTeacher = b.teacher_id === me.id;
+  const myRole = isTeacher ? 'teacher' : me.role === 'parent' ? 'parent' : 'student';
   // Cours de groupe : tous les inscrits partagent la même salle ; l'enseignant les voit tous.
   const isGrp = !!b.is_group;
   const people = isGrp ? bookings.filter(x => x.room === b.room && x.status !== 'cancelled') : [b];
@@ -125,7 +128,7 @@ export default async function classroom(el, ctx, params) {
       const dk = $('#dkst', el); if (dk) { dk.className = 'dk-st ' + (ok.length ? 'ok' : peers.some(p => p.state === 'echec') ? 'bad' : 'warn'); dk.title = ok.length ? 'En ligne' : 'En attente / connexion'; }
       st.textContent = ok.length ? `● En ligne (${ok.length + 1})` : peers.length ? 'Connexion…' : (isTeacher ? 'En attente de l\'élève' : 'En attente de l\'enseignant');
       el.querySelectorAll('#tiles .vid').forEach(t => {
-        const role = t.dataset.role, mine = roleOf(me.role) === role;
+        const role = t.dataset.role, mine = roleOf(myRole) === role;
         const p = peers.find(x => roleOf(x.role) === role);
         t.querySelector('.st').textContent = mine ? (micError ? 'Micro indisponible' : muted ? 'Vous · micro coupé' : 'Vous') : p ? ({ ok: 'En ligne', connexion: 'Connexion…', coupe: 'Connexion perdue…', echec: 'Appel bloqué par le réseau' })[p.state] : 'En attente';
       });
@@ -138,7 +141,7 @@ export default async function classroom(el, ctx, params) {
     },
     level(who, v) {
       let tile = null;
-      if (who === 'me') tile = el.querySelector(`#tiles .vid[data-role="${roleOf(me.role)}"]`);
+      if (who === 'me') tile = el.querySelector(`#tiles .vid[data-role="${roleOf(myRole)}"]`);
       else { const p = callPeers().find(x => x.id === who); if (p) tile = el.querySelector(`#tiles .vid[data-role="${roleOf(p.role)}"]`); }
       tile?.style.setProperty('--lv', Math.min(1, v * 2.2).toFixed(2));
       tile?.classList.toggle('speaking', v > 0.06);
@@ -148,7 +151,7 @@ export default async function classroom(el, ctx, params) {
     // Petite vidéo ronde dans la bulle du participant (à la place de ses initiales)
     video(who, ms) {
       let tile = null;
-      if (who === 'me') tile = el.querySelector(`#tiles .vid[data-role="${roleOf(me.role)}"]`);
+      if (who === 'me') tile = el.querySelector(`#tiles .vid[data-role="${roleOf(myRole)}"]`);
       else { const p = callPeers().find(x => x.id === who); if (p) tile = el.querySelector(`#tiles .vid[data-role="${roleOf(p.role)}"]`); else { setTimeout(() => callUI.video(who, ms), 800); return; } }
       const v = tile?.querySelector('.mini-v'); if (!v) return;
       const dv = el.querySelector(`#dock .dk-b[data-role="${tile.dataset.role}"] .dk-v`);
@@ -269,7 +272,7 @@ export default async function classroom(el, ctx, params) {
   if (b.status !== 'done' && window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia) {
     // Relais TURN : identifiants temporaires fournis par la fonction « turn » du serveur (si elle est configurée).
     const turn = ctx.CONFIG.SUPABASE_URL ? { url: ctx.CONFIG.SUPABASE_URL + '/functions/v1/turn', headers: { apikey: ctx.CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + ctx.CONFIG.SUPABASE_ANON_KEY } } : null;
-    const who = { name: me.role === 'teacher' ? b.teacher_name : me.role === 'parent' ? me.full_name : b.child_name, role: me.role };
+    const who = { name: myRole === 'teacher' ? b.teacher_name : myRole === 'parent' ? me.full_name : b.child_name, role: myRole };
     const sfuCfg = ctx.CONFIG.SUPABASE_URL ? { url: ctx.CONFIG.SUPABASE_URL + '/functions/v1/sfu', headers: { apikey: ctx.CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + ctx.CONFIG.SUPABASE_ANON_KEY } } : null;
     // Cours public : mode « direct » (professeur entendu par tous, 5 intervenants au plus) par le serveur de diffusion.
     // S'il n'est pas configuré, on garde l'appel direct entre participants (8 personnes au plus).
@@ -294,7 +297,7 @@ export default async function classroom(el, ctx, params) {
   const jitsiUrl = () => `https://${ctx.CONFIG.JITSI_DOMAIN}/${ctx.CONFIG.ROOM_PREFIX}-${b.room}#config.prejoinPageEnabled=false&config.startWithVideoMuted=false&config.defaultLanguage=%22fr%22&config.disableDeepLinking=true&lang=fr&userInfo.displayName=${encodeURIComponent('"' + (isTeacher ? me.full_name : b.child_name) + '"')}`;
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>${isGrp ? (isTeacher ? 'Cours de groupe · ' + esc(b.offer ? offerTitle(b.offer) : '') : 'Ma classe · cours de groupe') : me.role === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${isAkh ? ' · Al-Akhdari' : ''}${b.child_is_adult && me.role !== 'student' && !isGrp ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
+  <div class="page-head"><div><h2>${isGrp ? (isTeacher ? 'Cours de groupe · ' + esc(b.offer ? offerTitle(b.offer) : '') : 'Ma classe · cours de groupe') : myRole === 'student' ? 'Ma classe' : 'Classe de ' + esc(b.child_name)}${isAkh ? ' · Al-Akhdari' : ''}${b.child_is_adult && myRole !== 'student' && !isGrp ? ' <span class="chip line" style="vertical-align:middle">Adulte</span>' : ''}</h2>
     <p class="mut">${esc(fDay(b.starts_at, tz))} · ${esc(fTime(b.starts_at, tz))}${tz !== DAKAR ? ` (${esc(fTime(b.starts_at, DAKAR))} à Dakar)` : ''} · avec ${esc(b.teacher_name)}</p></div>
     <div class="row" style="gap:8px"><span class="chip ${b.status === 'done' ? 'ok' : 'warn'}">${b.status === 'done' ? 'Cours terminé' : 'Cours prévu'}</span>
       <button class="btn ghost sm" id="leave">Quitter la classe</button></div></div>
@@ -380,7 +383,7 @@ export default async function classroom(el, ctx, params) {
           <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" id="nohear" title="Relance le son et la connexion des deux côtés">🔈 Je n'entends pas</button></div>
           <div id="video"><button class="btn ghost sm" id="join" style="margin-top:8px">Visio de secours (Jitsi)</button></div>
         </details></div>
-        <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : me.role === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
+        <p class="small mut" style="margin:10px 0 0">${ctx.CONFIG.RECORDING ? 'Séance enregistrée pour la sécurité de l\'enfant. ' : ''}${isTeacher ? (b.child_is_adult ? '' : 'Le parent peut rejoindre à tout moment.') : myRole === 'student' ? '' : 'Vous pouvez rester à côté de votre enfant pendant le cours.'}</p>
       </div>
       <div class="card row between">
         <div><div class="small mut">Durée</div><div class="timer" id="timer">00:00</div></div>
@@ -395,7 +398,7 @@ export default async function classroom(el, ctx, params) {
         <label class="f ${isAkh || isGrp ? 'hidden' : ''}" for="rs">Sourate travaillée</label>
         <select id="rs" class="${isAkh || isGrp ? 'hidden' : ''}"><option value="learning">En cours d'apprentissage</option><option value="memorized">Mémorisée, à mettre en révision</option><option value="none">Ne pas changer la progression</option></select>
         <button class="btn block" id="finish" style="margin-top:14px">Envoyer et terminer le cours</button>
-      </div>` : (me.role === 'student' ? `<div class="card"><h3>Entre deux cours</h3><p class="small mut">Enregistrez votre récitation : votre enseignant l'écoute et vous répond.</p>${isAkh ? '<a class="btn soft block" href="#/akhdari">Revoir les chapitres</a>' : `<a class="btn soft block" href="#/jeu/enregistre/${S.surah}">M'enregistrer</a>`}</div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`)}
+      </div>` : (myRole === 'student' ? `<div class="card"><h3>Entre deux cours</h3><p class="small mut">Enregistrez votre récitation : votre enseignant l'écoute et vous répond.</p>${isAkh ? '<a class="btn soft block" href="#/akhdari">Revoir les chapitres</a>' : `<a class="btn soft block" href="#/jeu/enregistre/${S.surah}">M'enregistrer</a>`}</div>` : `<div class="card"><h3>Enregistrer une récitation</h3><p class="small mut">À la maison, ${esc(b.child_name)} peut s'enregistrer pour que l'enseignant corrige entre deux cours.</p><a class="btn soft block" href="#/enfant">Aller dans l'espace enfant</a></div>`)}
     </div>
   </div>`;
 

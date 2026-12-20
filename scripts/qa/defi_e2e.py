@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone']).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(B + '#/connexion'); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800); pg.click('[data-demo=student]'); pg.wait_for_timeout(1000)
         pg.evaluate("""() => { localStorage.setItem('daara.recite.tier', 'lite');
-          localStorage.setItem('alk.recite.test', JSON.stringify({ auto: true, tune: { tier: 'lite', autoFix: true }, defi: { s: 112, a: 1, set: { scope: 'one', one: 112, n: N, rounds: 1 } } })); }""".replace('N', '1' if clean in ('mute', 'wrong') else '3'))
+          localStorage.setItem('alk.recite.test', JSON.stringify({ auto: true, tune: { tier: 'lite', autoFix: true }, defi: { s: 112, a: 1, set: { scope: 'one', one: 112, n: __N__, rounds: 1 } } })); }""".replace('__N__', '1' if clean in ('mute', 'wrong') else '3'))
         pg.goto(B + '#/reciter/defi'); pg.wait_for_selector('#g-go', timeout=20000)
         pg.wait_for_function("/Prêt/.test(document.querySelector('#rm-status')?.textContent || '') || !!window.__defi", timeout=240000); pg.wait_for_timeout(1500)
         pg.click('#g-go')

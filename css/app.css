@@ -1524,9 +1524,6 @@ body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom))
 
 /* ——— Écoute animée : le verset s'écrit sur une alluwa, dans la lumière de la nuit ——— */
 .lx-sty { position: absolute; right: 0; top: 0; z-index: 3; width: 40px; height: 40px; padding: 0; font-size: 18px !important; border-radius: 12px; background: #ffffff12; color: #fff; border: 1px solid #ffffff22; font: 600 13px Outfit, system-ui, sans-serif; cursor: pointer }
-.lx-pl .lx-stage.alluwa { max-height: calc(34vh + 70px); padding: 70px 14px 18px !important; -webkit-mask-image: none; mask-image: none; overflow: hidden }
-body.lx-zen .lx-pl .lx-stage.alluwa { max-height: calc(46vh + 70px) }
-.alluwa-w:has(> .lx-stage) { position: relative; z-index: 1; filter: drop-shadow(0 0 .6px #4a2a0ccc) drop-shadow(0 0 40px #e0a52640) drop-shadow(0 16px 18px #0008) }
 .lx-pl .lx-w .ar, .lx-pl .lx-l { color: #1c140c4d; text-shadow: none }
 .lx-pl .lx-f, .lx-pl .lx-v.on .lx-w.past .lx-f { color: #1c140c; text-shadow: 0 0 .6px #1c140ccc, .4px .3px 1.4px #1c140c59 }
 .lx-pl .lx-v.on .lx-w.past .lx-a { color: #1c140c }
@@ -1541,15 +1538,29 @@ body.lx-zen .lx-pl .lx-stage.alluwa { max-height: calc(46vh + 70px) }
 @media (max-width: 640px) { .lx-ctrl { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; padding: 6px 0 } body.lx-zen .lx-ctrl, body.lx-clip .lx-ctrl { position: static } }
 body.lx-zen .lx-sty, body.lx-clip .lx-sty { display: none }
 /* Planche plus longue, comme une vraie alluwa, et des tons d'encre lisibles sur le bois */
-.lx-pl .lx-stage.alluwa { min-height: min(430px, 54vh); max-height: calc(46vh + 70px); padding-bottom: 26px !important }
-body.lx-zen .lx-pl .lx-stage.alluwa { max-height: calc(58vh + 70px) }
 .lx-pl .lx-final p { color: #5a4228; font-weight: 500 }
 .lx-pl .lx-final .lx-pill:not(.gold) { background: #faf1dccc; color: #1c140c; border-color: #5a3a1a59 }
 .lx-pl .lx-final .lx-pill.gold { background: #0e4d3c; color: #fff }
 .lx-pl .lx-sadaq.lx-l { color: #1c140c }
 .lx-pl .lx-v.next .lx-w .ar, .lx-pl .lx-v.next .lx-l { color: #1c140c59 }
-.lx-pl .lx-stage.alluwa { display: flex; flex-direction: column }
-.lx-pl .lx-stage.alluwa > :first-child { margin-top: auto }
-.lx-pl .lx-stage.alluwa > :last-child { margin-bottom: auto }
 @media (max-width: 640px) { .lx-ctrl { margin-inline: -16px; padding: 14px 16px 8px; background: linear-gradient(#0a231c00, #0a231ce6 35%, #0a231c) } }
 .lx-pl .lx-v.on .lx-w { --o: 1; opacity: 1 }
+
+/* Écoute animée : une seule longue alluwa porte le verset, la traduction et la mélodie */
+.alluwa-w:not(:has(> .alluwa)) { display: contents }
+.lx-board:not(.alluwa) { display: contents }
+.lx-board.alluwa { display: flex; flex-direction: column; gap: 12px; padding: 72px 14px 18px !important }
+.alluwa-w:has(> .lx-board) { position: relative; z-index: 1; filter: drop-shadow(0 0 .6px #4a2a0ccc) drop-shadow(0 0 40px #e0a52640) drop-shadow(0 16px 18px #0008) }
+.lx-pl .lx-stage { -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent); min-height: min(300px, 36vh); max-height: 40vh; display: flex; flex-direction: column; padding: 6px 0 }
+.lx-pl .lx-stage > :first-child { margin-top: auto }
+.lx-pl .lx-stage > :last-child { margin-bottom: auto }
+body.lx-zen .lx-pl .lx-stage { max-height: 50vh }
+.lx-pl .lx-fr { color: #2b1d0f; border-top: 1px solid #5a3a1a33; padding-top: 10px }
+.lx-pl .lx-fr small { color: #5a4228 }
+.lx-pl .lx-pitch { background: #faf1dc33; border: 1px solid #5a3a1a33; box-shadow: inset 0 1px 6px #6e421c26 }
+.lx-pl .lx-segs span { background: #1c140c1c } .lx-pl .lx-segs span.on { background: #1c140c2e; box-shadow: none }
+.lx-pl .lx-segs i { background: linear-gradient(90deg, #0e4d3c, #1c140c) }
+body.lx-clip .alluwa-w:has(> .lx-board) { flex: 1; min-height: 0; display: flex }
+body.lx-clip .lx-board.alluwa { flex: 1; min-height: 0; padding: 64px 4% 4% !important }
+body.lx-clip .lx-pl .lx-stage { flex: 1 1 auto; min-height: 0; max-height: none }
+body.lx-clip .lx-pl .lx-pitch { height: auto; flex: 0 0 26% }

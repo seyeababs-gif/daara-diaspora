@@ -123,6 +123,7 @@ export default async function listen(el, ctx, params) {
   let scr = (() => { try { return localStorage.getItem('daara.listen.scr') || (localStorage.getItem('daara.listen.tr') === '0' ? 'ar' : 'both'); } catch (e) { return 'both'; } })();
   let showTr = scr === 'both', repeat = false;
   // Style : 'pl' (le verset s'écrit sur une alluwa) ou 'nuit' (lumière dorée sur fond sombre)
+  const PL = () => sty === 'pl';
   let sty = (() => { try { return localStorage.getItem('daara.listen.sty') || 'pl'; } catch (e) { return 'pl'; } })();
   const SCR = [['both', 'Arabe + latin'], ['ar', 'Arabe seul'], ['lat', 'Latin seul']];
   const BASMALA_LAT = 'bismi llāhi r-raḥmāni r-raḥīm';
@@ -143,10 +144,12 @@ export default async function listen(el, ctx, params) {
       <div class="lx-by">Récitation : <span id="lx-by"></span></div>
       <i class="lx-rule"></i>
     </div>
-    <div class="lx-stage${sty === 'pl' ? ' alluwa' : ''}" id="lx-stage">${loader('', 'dark')}</div>
+    <div class="lx-board${sty === 'pl' ? ' alluwa' : ''}" id="lx-board">
+    <div class="lx-stage" id="lx-stage">${loader('', 'dark')}</div>
     <div class="lx-fr" id="lx-fr"></div>
     <div class="lx-pitch"><canvas id="lx-cv" aria-label="Mélodie de la voix"></canvas></div>
     <div class="lx-segs" id="lx-segs"></div>
+    </div>
     <div class="lx-ctrl">
       <button class="lx-btn lx-sm" id="lx-zen" aria-label="Plein écran" title="Plein écran">⛶</button>
       <button class="lx-btn" id="lx-prev" aria-label="Verset précédent">⏮</button>
@@ -461,9 +464,9 @@ export default async function listen(el, ctx, params) {
     const top = 16, bottom = H - 28, lo = -1, hi = Math.max(5, pitch?.hi || 0), y = tn => bottom - ((Math.max(lo, Math.min(hi, tn)) - lo) / (hi - lo)) * (bottom - top);
     g.font = '10px system-ui, sans-serif'; g.textBaseline = 'middle';
     for (let tn = 0; tn <= hi - 1; tn++) {
-      g.strokeStyle = tn ? '#ffffff12' : '#e0a52680'; g.setLineDash(tn ? [] : [5, 5]); g.lineWidth = 1;
+      g.strokeStyle = tn ? (PL() ? '#1c140c1c' : '#ffffff12') : (PL() ? '#7a4a1c99' : '#e0a52680'); g.setLineDash(tn ? [] : [5, 5]); g.lineWidth = 1;
       g.beginPath(); g.moveTo(0, y(tn)); g.lineTo(W, y(tn)); g.stroke();
-      g.fillStyle = tn ? '#ffffff80' : '#e0a526cc';
+      g.fillStyle = tn ? (PL() ? '#3a2412b3' : '#ffffff80') : (PL() ? '#7a4a1c' : '#e0a526cc');
       g.fillText(tn ? `+${tn} ton${tn > 1 ? 's' : ''}` : 'Note de base', 6, y(tn) - 7);
     }
     g.setLineDash([]);
@@ -476,12 +479,12 @@ export default async function listen(el, ctx, params) {
         const sg = t.seg[w.pos]; if (!sg) return;
         const x = px((sg[0] + sg[1]) / 2000); if (x < 24 || x > W - 24) return;
         if (Math.abs(x - lastX) < 56 && j !== wordIx) return; lastX = x;
-        g.fillStyle = j === wordIx ? '#e0a526' : '#ffffff70'; g.font = j === wordIx ? '600 11px system-ui, sans-serif' : '11px system-ui, sans-serif';
+        g.fillStyle = j === wordIx ? (PL() ? '#0e4d3c' : '#e0a526') : (PL() ? '#3a24129e' : '#ffffff70'); g.font = j === wordIx ? '600 11px system-ui, sans-serif' : '11px system-ui, sans-serif';
         g.fillText(w.tr, x, H - 11);
       });
       g.textAlign = 'left'; g.font = '10px system-ui, sans-serif';
     }
-    g.strokeStyle = '#ffffff40'; g.beginPath(); g.moveTo(cx, top - 8); g.lineTo(cx, bottom + 6); g.stroke();
+    g.strokeStyle = PL() ? '#1c140c40' : '#ffffff40'; g.beginPath(); g.moveTo(cx, top - 8); g.lineTo(cx, bottom + 6); g.stroke();
     if (!pitch) return;
     const st = pitch.step, a = Math.max(0, Math.floor((now - span / 2 - 0.5) / st)), b = Math.min(pitch.t.length, Math.ceil((now + span / 2 + 0.5) / st));
     const curve = (past) => {
@@ -509,12 +512,12 @@ export default async function listen(el, ctx, params) {
       }
       close();
     };
-    const fillG = g.createLinearGradient(0, top, 0, bottom); fillG.addColorStop(0, '#e0a52655'); fillG.addColorStop(1, '#e0a52600');
+    const fillG = g.createLinearGradient(0, top, 0, bottom); fillG.addColorStop(0, PL() ? '#0e4d3c40' : '#e0a52655'); fillG.addColorStop(1, PL() ? '#0e4d3c00' : '#e0a52600');
     g.fillStyle = fillG; area();
     g.lineJoin = 'round'; g.lineCap = 'round';
-    g.strokeStyle = '#ffffff38'; g.lineWidth = 1.6; g.setLineDash([2, 5]); curve(false); g.setLineDash([]);
-    const lineG = g.createLinearGradient(0, 0, cx, 0); lineG.addColorStop(0, '#e0a52600'); lineG.addColorStop(0.35, '#e0a526'); lineG.addColorStop(1, '#ffe7a3');
-    g.strokeStyle = lineG; g.lineWidth = 3.5; g.shadowColor = '#e0a526'; g.shadowBlur = 14; curve(true); g.shadowBlur = 0; g.lineWidth = 1;
+    g.strokeStyle = PL() ? '#1c140c3d' : '#ffffff38'; g.lineWidth = 1.6; g.setLineDash([2, 5]); curve(false); g.setLineDash([]);
+    const lineG = g.createLinearGradient(0, 0, cx, 0); if (PL()) { lineG.addColorStop(0, '#0e4d3c00'); lineG.addColorStop(0.35, '#0e4d3c'); lineG.addColorStop(1, '#1c140c'); } else { lineG.addColorStop(0, '#e0a52600'); lineG.addColorStop(0.35, '#e0a526'); lineG.addColorStop(1, '#ffe7a3'); }
+    g.strokeStyle = lineG; g.lineWidth = 3.5; g.shadowColor = PL() ? '#0e4d3c' : '#e0a526'; g.shadowBlur = PL() ? 0 : 14; curve(true); g.shadowBlur = 0; g.lineWidth = 1;
     const fi = Math.round(now / st), here = pitch.t[fi] ?? pitch.t[fi - 1] ?? pitch.t[fi - 2];
     const glow = $('#lx-glow', el);
     const target = here != null && playing ? 0.35 + Math.max(0, Math.min(1, here / 20 / Math.max(3, hi - 1))) * 0.65 : 0;
@@ -523,9 +526,9 @@ export default async function listen(el, ctx, params) {
     if (here != null) {
       // tête lumineuse avec halo qui pulse sur la voix
       const hy = y(here / 20), rg = g.createRadialGradient(cx, hy, 0, cx, hy, 22);
-      rg.addColorStop(0, '#fff3c4cc'); rg.addColorStop(1, '#e0a52600');
+      rg.addColorStop(0, PL() ? '#0e4d3c55' : '#fff3c4cc'); rg.addColorStop(1, PL() ? '#0e4d3c00' : '#e0a52600');
       g.fillStyle = rg; g.beginPath(); g.arc(cx, hy, 22, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fff8e1'; g.shadowColor = '#e0a526'; g.shadowBlur = 18;
+      g.fillStyle = PL() ? '#0e4d3c' : '#fff8e1'; g.shadowColor = '#e0a526'; g.shadowBlur = PL() ? 0 : 18;
       g.beginPath(); g.arc(cx, hy, 5.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
       if (glow) glow.style.opacity = playing ? String(0.35 + breath * 0.5) : '0.25';
     } else if (glow) glow.style.opacity = '0.2';
@@ -724,8 +727,10 @@ export default async function listen(el, ctx, params) {
   function setSty(k) {
     sty = k; try { localStorage.setItem('daara.listen.sty', k); } catch (x) { /* */ }
     const on = k === 'pl';
-    $('#lx', el).classList.toggle('lx-pl', on); stage.classList.toggle('alluwa', on);
-    if (on) plank(stage); else { stage.style.clipPath = ''; stage._w = 0; }
+    const bd = $('#lx-board', el);
+    $('#lx', el).classList.toggle('lx-pl', on); bd.classList.toggle('alluwa', on);
+    if (on) plank(bd); else { bd.style.clipPath = ''; bd._w = 0; }
+    paint();
     $('#lx-sty', el).textContent = on ? '🌙' : '🪵';
   }
   $('#lx-sty', el).onclick = () => setSty(sty === 'pl' ? 'nuit' : 'pl');

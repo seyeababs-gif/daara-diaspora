@@ -16,7 +16,8 @@ function shape(el) {
   el.style.setProperty('--alh', dims(W, sm).A + 'px');
   el.style.clipPath = `path('${pathFor(W, H, sm)}')`;
 }
-const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => shape(e.target))) : null;
+// la forme est appliquée à l'image suivante : la changer pendant l'observation relancerait l'observateur en boucle
+const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => requestAnimationFrame(() => es.forEach(e => shape(e.target)))) : null;
 export function plank(el) {
   if (el.dataset.al) { el._w = 0; shape(el); return; }
   el.dataset.al = '1';

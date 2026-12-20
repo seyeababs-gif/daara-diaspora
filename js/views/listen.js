@@ -538,11 +538,18 @@ export default async function listen(el, ctx, params) {
   let clip = false, coverT = 0;
   const cover = $('#lx-cover', el);
   const showCover = (html, cls = '') => { cover.className = 'lx-cover ' + cls; cover.innerHTML = html; cover.hidden = false; };
+  // En extrait vidéo, le titre de la sourate s'écrit sur la planche : l'alluwa prend toute la hauteur.
+  function headIn() {
+    const hd = $('.lx-head', el), bd = $('#lx-board', el); if (!hd || !bd) return;
+    const anchor = bd.parentElement?.classList.contains('alluwa-w') ? bd.parentElement : bd;
+    if (PL() && document.body.classList.contains('lx-clip')) { if (hd.parentElement !== bd) bd.prepend(hd); }
+    else if (hd.parentElement === bd) anchor.before(hd);
+  }
   function clipOn(a, b, opt) {
     clip = true; modeWake ||= keepAwake();
     $('#lx-from', el).value = a; $('#lx-to', el).value = b; setRange();
     if (opt.scr && opt.scr !== scr) setScr(opt.scr, false);
-    document.body.classList.add('lx-clip'); lx.classList.toggle('lx-nofr', !opt.fr);
+    document.body.classList.add('lx-clip'); lx.classList.toggle('lx-nofr', !opt.fr); headIn();
     try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) { /* iPhone */ }
     setTimeout(onResize, 300);
     showCover(`<div class="lx-cover-in"><b>Prêt à filmer</b>
@@ -551,7 +558,7 @@ export default async function listen(el, ctx, params) {
   }
   function clipOff() {
     clip = false; if (!liveCode) { modeWake?.(); modeWake = null; } clearTimeout(coverT); cover.hidden = true; stop(true);
-    document.body.classList.remove('lx-clip'); lx.classList.remove('lx-nofr', 'lx-end');
+    document.body.classList.remove('lx-clip'); lx.classList.remove('lx-nofr', 'lx-end'); headIn();
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* */ }
     cur = 0; showVerse(from, true); progress(T(from)?.from ?? 0); setTimeout(onResize, 300);
   }
@@ -629,7 +636,7 @@ export default async function listen(el, ctx, params) {
     if (m.t === 'stop') { stop(); liveState(); }
   }
   if (liveCode) {
-    document.body.classList.add('lx-clip', 'lx-live');
+    document.body.classList.add('lx-clip', 'lx-live'); setTimeout(headIn);
     // Le navigateur de l'ordinateur n'autorise le son qu'après un clic : on le demande une fois.
     showCover(`<div class="lx-cover-in"><b>Tableau du live</b>
       <div class="lx-code">${esc(liveCode)}</div>
@@ -731,7 +738,7 @@ export default async function listen(el, ctx, params) {
     $('#lx', el).classList.toggle('lx-pl', on); bd.classList.toggle('alluwa', on);
     if (on) plank(bd); else { bd.style.clipPath = ''; bd._w = 0; }
     paint();
-    $('#lx-sty', el).textContent = on ? '🌙' : '🪵';
+    $('#lx-sty', el).textContent = on ? '🌙' : '🪵'; headIn();
   }
   $('#lx-sty', el).onclick = () => setSty(sty === 'pl' ? 'nuit' : 'pl');
   $('#lx-rep', el).onchange = e => { repeat = e.target.checked; };

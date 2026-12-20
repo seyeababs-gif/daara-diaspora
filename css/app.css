@@ -1567,3 +1567,11 @@ body.lx-clip .lx-pl .lx-pitch { height: auto; flex: 0 0 26% }
 /* La traduction ne se fait jamais écraser par la planche : elle garde sa hauteur entière */
 .lx-pl .lx-fr, .lx-pl .lx-segs { flex: none }
 body.lx-clip .lx-pl .lx-pitch { flex: 0 0 22% }
+
+/* Extrait vidéo : le titre de la sourate est écrit sur la planche, sous la tête percée */
+.lx-board > .lx-head { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: calc(var(--alh, 200px) * -.04) }
+.lx-board > .lx-head .lx-ar { order: -1; color: #1c140c; text-shadow: 0 0 .6px #1c140ccc; font-size: clamp(26px, 6.5vw, 34px); line-height: 1.4 }
+.lx-board > .lx-head .lx-title { color: #7a4a1c; padding: 0 }
+.lx-board > .lx-head .lx-by { color: #5a4228 }
+.lx-board > .lx-head .lx-rule { display: block !important; background: #0e4d3c; margin-top: 6px }
+body.lx-clip .lx-board.alluwa:has(> .lx-head) { padding-top: calc(var(--alh, 200px) * .42) !important }

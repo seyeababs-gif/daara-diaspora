@@ -1564,3 +1564,6 @@ body.lx-clip .alluwa-w:has(> .lx-board) { flex: 1; min-height: 0; display: flex 
 body.lx-clip .lx-board.alluwa { flex: 1; min-height: 0; padding: 64px 4% 4% !important }
 body.lx-clip .lx-pl .lx-stage { flex: 1 1 auto; min-height: 0; max-height: none }
 body.lx-clip .lx-pl .lx-pitch { height: auto; flex: 0 0 26% }
+/* La traduction ne se fait jamais écraser par la planche : elle garde sa hauteur entière */
+.lx-pl .lx-fr, .lx-pl .lx-segs { flex: none }
+body.lx-clip .lx-pl .lx-pitch { flex: 0 0 22% }

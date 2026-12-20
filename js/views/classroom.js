@@ -283,7 +283,7 @@ export default async function classroom(el, ctx, params) {
         // Dans une grande salle, le professeur doit reconnaître chacun : « Prénom N. » et le pays.
         const full = (me.full_name || '').trim().split(/\s+/);
         const sw = isTeacher ? who : { ...who, name: authorName(b.child_is_adult ? full[0] : b.child_name, full.slice(1).join(' ')), place: me.country || '' };
-        call = ok ? stage(chan, sw, callUI, { isTeacher, sfu: sfuCfg, turn, cap: b.offer?.capacity || 0 }) : audioCall(chan, who, callUI, { turn });
+        call = ok ? stage(chan, sw, callUI, { isTeacher, sfu: sfuCfg, turn, cap: b.offer?.capacity || 0, report: (why, lines) => api.reportCall?.(b.room, why, lines) }) : audioCall(chan, who, callUI, { turn });
         if (ok) el.classList.add('is-stage');
       })();
     } else call = audioCall(chan, who, callUI, { turn });

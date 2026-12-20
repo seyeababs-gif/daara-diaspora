@@ -62,7 +62,12 @@ export function stage(chan, me, ui, opts) {
     if (!r.ok || j.errorCode) throw new Error(j.errorDescription || j.errorCode || 'sfu ' + r.status);
     return j;
   }
-  let state = 'connexion';
+  let state = 'connexion', reports = 0, lastReport = 0;
+  const report = why => {
+    if (!opts.report || reports >= 4 || Date.now() - lastReport < 20000) return;
+    reports++; lastReport = Date.now();
+    setTimeout(() => { try { opts.report(why, (window.__stageLog || []).slice(-60)); } catch (e) { /* */ } }, 1500);
+  };
   async function ensurePc() {
     if (pc && sid) return;
     const ice = await iceServers(opts.turn);
@@ -76,6 +81,8 @@ export function stage(chan, me, ui, opts) {
       if (mine !== pc) return;
       const s = pc.connectionState;
       state = s === 'connected' ? 'ok' : s === 'failed' ? 'echec' : s === 'disconnected' ? 'coupe' : 'connexion';
+      log('liaison', s, pubTr ? 'parle' : 'écoute');
+      if (s === 'failed' || s === 'disconnected') report(s + (pubTr ? '-parle' : ''));
       if (s === 'failed') rebuild();
       if (s === 'disconnected') setTimeout(() => { if (mine === pc && pc.connectionState === 'disconnected') rebuild(); }, 5000);
       emit();
@@ -295,12 +302,15 @@ export function stage(chan, me, ui, opts) {
     q(async () => {
       try {
         if (gotMic) await gotMic;
+        resumeAll(); setTimeout(resumeAll, 700); setTimeout(resumeAll, 2000);
+        log('micro ouvert');
         const r = await publishNow(); micOk = true;
+        resumeAll(); setTimeout(resumeAll, 1200);
         if (!wantSpeak) { await unpublishNow(); return; }       // parole retirée entre-temps
         speaking = true; wantSpeak = false; announce(r);
         ui.toast?.('🎙 Vous avez la parole : toute la salle vous entend.', 'good');
       } catch (e) {
-        wantSpeak = false; log('micro', e?.name, e?.message);
+        wantSpeak = false; log('micro', e?.name, e?.message); report('micro-' + (e?.name || 'erreur'));
         try { pubTr && await unpublishNow(); } catch (e2) { /* */ }
         if (!gotMic && e?.name !== 'NotAllowedError') { micOk = false; invited = true; ui.toast?.('🎙 Touchez « Prendre la parole » pour ouvrir votre micro.'); }
         else {

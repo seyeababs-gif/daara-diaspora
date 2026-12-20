@@ -720,6 +720,8 @@ const supa = {
   async payouts() { let q = sb.from('payouts').select('*, teachers(profiles(full_name))').order('created_at', { ascending: false }); if (this.acting()) q = q.eq('teacher_id', me_.id); return ok(await q).map(p => ({ ...p, created_at: ms(p.created_at), paid_at: ms(p.paid_at), teacher_name: p.teachers?.profiles?.full_name })); },
   async requestPayout({ amount_fcfa, sessions, method }) { const m = await this.me(); ok(await sb.from('payouts').insert({ teacher_id: m.id, amount_fcfa, sessions, method })); },
   async markPaid(id) { ok(await sb.from('payouts').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', id)); },
+  // Journal technique d'un appel en direct (diagnostic d'une coupure) : déposé par l'appareil, lu par les administrateurs.
+  async reportCall(room, reason, lines) { try { await sb.from('call_logs').insert({ room: String(room).slice(0, 80), reason: String(reason).slice(0, 40), ua: navigator.userAgent.slice(0, 300), lines: (lines || []).slice(-60) }); } catch (e) { /* */ } },
   async verifyTeacher(id, v) { ok(await sb.from('teachers').update({ verified: v, verified_at: v ? new Date().toISOString() : null }).eq('id', id)); },
   async safetyReport(booking_id, body) { const m = await this.me(); ok(await sb.from('safety_reports').insert({ reporter_id: m.id, booking_id, body })); },
   async safetyReports() { return ok(await sb.from('safety_reports').select('*, profiles(full_name)').order('created_at', { ascending: false })).map(s => ({ ...s, created_at: ms(s.created_at), reporter_name: s.profiles?.full_name })); },

@@ -19,6 +19,7 @@ def wav2(name, verses):   # plus simple : 7 s de silence puis les versets
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', out], check=True)
     return out
 CASES = [('exacte', [2, 3, 4], True), ('verset 3 oublié', [2, 4], False)]
+DUEL_LINK = None
 with sync_playwright() as p:
     for name, verses, clean in CASES:
         f = wav2(name.replace(' ', '_'), verses)
@@ -42,6 +43,36 @@ with sync_playwright() as p:
         print(f'  [{name}] score {score} · ', sm.replace('\n', ' | ')[:200])
         if clean: check(f'[{name}] bon score (≥ 80) et aucune erreur', score >= 80 and 'sans erreur' in sm, sm)
         else: check(f'[{name}] score plus bas (< 80)', score < 80, score)
+        if clean:
+            pg.click('#g-duel'); pg.wait_for_selector('.overlay a[href*="wa.me"]', timeout=10000)
+            href = pg.get_attribute('.overlay a[href*="wa.me"]', 'href')
+            import urllib.parse
+            msg = urllib.parse.unquote(href.split('text=')[1]); link = msg.split('\n')[-1]
+            check('« Défier un ami » : lien WhatsApp avec le défi', '#/reciter/defi/' in link and 'te défie' in msg, msg)
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+            pg.evaluate("document.querySelectorAll('.overlay').forEach(o => o.remove())")
+            with pg.expect_download(timeout=15000) as dl: pg.click('#g-img')
+            d = dl.value; d.save_as('defi_image.png')
+            from PIL import Image
+            im = Image.open('defi_image.png'); check('image pour TikTok : 1080×1920', im.size == (1080, 1920), im.size)
+            DUEL_LINK = link.replace(link.split('#')[0], B)
         check(f'[{name}] aucune erreur JavaScript', not errs, errs)
         br.close()
+    # --- un ami SANS compte ouvre le lien et relève le défi (mêmes versets), avec la récitation exacte
+    f = wav2('exacte', [2, 3, 4])
+    br = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', f'--use-file-for-fake-audio-capture={f}%noloop', '--autoplay-policy=no-user-gesture-required'])
+    pg = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone']).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(B); pg.evaluate("() => { localStorage.clear(); localStorage.setItem('daara.recite.tier', 'lite'); localStorage.setItem('alk.recite.test', JSON.stringify({ auto: true, tune: { tier: 'lite', autoFix: true } })); }")
+    pg.goto(DUEL_LINK); pg.wait_for_selector('.rm-duel', timeout=20000)
+    dt = pg.inner_text('.rm-duel')
+    check('ami sans compte : il voit « … vous défie » et le score à battre', 'vous défie' in dt and '100/100' in dt, dt)
+    pg.wait_for_function("/Prêt/.test(document.querySelector('#rm-status')?.textContent || '') || true", timeout=5000); pg.wait_for_timeout(8000)
+    pg.click('#g-go'); pg.wait_for_selector('.rm-gq', timeout=30000)
+    check('ami : mêmes versets (Al-Ikhlas 1)', 'Al-Ikhlas' in pg.inner_text('.rm-gq') and 'verset 1' in pg.inner_text('.rm-gq'))
+    try: pg.wait_for_selector('.rm-gsum', timeout=60000)
+    except Exception: pg.click('#rm-mic'); pg.wait_for_selector('.rm-gsum', timeout=20000)
+    sm = pg.inner_text('.rm-gsum'); pg.screenshot(path='defi_duel.png', full_page=True)
+    check('ami : les deux scores côte à côte', pg.locator('.rm-vs').count() == 1 and ('Égalité' in sm or 'gagne' in sm), sm[:200])
+    check('ami : aucune erreur JavaScript', not errs, errs)
+    br.close()
 print('RÉSULTAT', 'OK' if all(R.values()) else 'ÉCHEC'); sys.exit(0 if all(R.values()) else 1)

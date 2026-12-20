@@ -699,3 +699,13 @@ Hafiz confirmé ✨|Confirmed hafiz ✨
 Très solide|Very solid
 En bonne voie|On the right track
 À réviser|Needs review
+⚔️ Défier un ami|⚔️ Challenge a friend
+⚔️ Renvoyer le défi|⚔️ Send the challenge back
+🎬 Image pour TikTok / statut|🎬 Image for TikTok / status
+⚔️ Relever le défi|⚔️ Take the challenge
+Votre prénom|Your first name
+Autre appli…|Other app…
+Copier le lien|Copy link
+Vous gagnez le duel !|You win the duel!
+Égalité parfaite !|Perfect tie!
+Touchez « Relever le défi » quand vous êtes prêt.|Tap “Take the challenge” when you are ready.

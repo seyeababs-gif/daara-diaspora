@@ -12,7 +12,7 @@ jobs:
       - name: Outils
         run: |
           for i in 1 2 3; do (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null) && break; sleep 5; done
-          pip install -q playwright==1.47.0
+          pip install -q playwright==1.47.0 pillow
           for i in 1 2 3; do timeout 240 python -m playwright install --with-deps chromium && break; sleep 5; done
       - name: Test
         run: |

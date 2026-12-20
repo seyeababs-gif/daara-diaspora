@@ -2,7 +2,7 @@
 // Reconnaissance : Tilawa (tilawa.dev, code MIT, modèle CC BY 4.0), entièrement sur l'appareil : la voix n'est envoyée nulle part.
 // Le modèle « lite » (25 Mo) n'est téléchargé qu'à la première utilisation, puis gardé par le navigateur.
 // La prononciation (tajwid) n'est pas jugée : nos essais montrent encore trop de fausses alertes ; c'est le rôle du professeur.
-import { $, $$, esc, toast, confetti, loader } from '../lib/dom.js';
+import { $, $$, esc, toast, confetti, loader, modal } from '../lib/dom.js';
 import { SURAHS, surah } from '../data/surahs.js';
 import { wordAudio, verseAudio, skeleton } from '../data/lessons.js';
 import { arabicDigits } from '../data/quran.js';
@@ -91,8 +91,36 @@ function pickStart(g) {
   return { s: 112, a: 1 };
 }
 
+// Défi entre amis : le lien contient les versets tirés, le prénom et les scores de celui qui défie.
+const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = c => { try { return JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return null; } };
+const SITE = () => location.origin + location.pathname;
+
+/** Image 1080×1920 (format TikTok, statut WhatsApp, story Instagram) avec le score. */
+async function shareImage({ avg, lvl, scope, rounds, name }) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 1920); g.addColorStop(0, '#0e4d3c'); g.addColorStop(1, '#06281f'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  const glow = (cx, cy, r, col) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, col); rg.addColorStop(1, 'transparent'); x.fillStyle = rg; x.fillRect(0, 0, 1080, 1920); };
+  glow(220, 380, 620, '#1f8a6a66'); glow(900, 1500, 620, '#e0a52633');
+  try { await document.fonts.ready; } catch (e) { /* */ }
+  const F = w => `${w} px Outfit, Poppins, system-ui, sans-serif`.replace(' px', 'px');
+  const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'assets/alkabirou-mark.png'; });
+  if (logo) x.drawImage(logo, 440, 150, 200, 200 * logo.height / logo.width);
+  x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.font = '700 64px Outfit, system-ui, sans-serif'; x.fillText('Alkabirou', 540, 420);
+  x.fillStyle = '#f4d27a'; x.font = '600 46px Outfit, system-ui, sans-serif'; x.fillText('🎲 DÉFI MÉMORISATION', 540, 600);
+  x.fillStyle = '#cfe6dd'; x.font = '500 44px Outfit, system-ui, sans-serif'; x.fillText(`${name ? name + ' · ' : ''}${scope}`, 540, 690); x.fillText(`${rounds} manche${rounds > 1 ? 's' : ''}`, 540, 750);
+  x.fillStyle = '#ffffff'; x.font = '800 300px Outfit, system-ui, sans-serif'; x.fillText(String(avg), 540, 1120);
+  x.fillStyle = '#9dc3b5'; x.font = '600 70px Outfit, system-ui, sans-serif'; x.fillText('/ 100', 540, 1220);
+  x.fillStyle = '#f4d27a'; x.font = '700 64px Outfit, system-ui, sans-serif'; x.fillText(lvl, 540, 1360);
+  x.fillStyle = '#ffffff'; x.font = '700 60px Outfit, system-ui, sans-serif'; x.fillText('Peux-tu faire mieux ?', 540, 1600);
+  x.fillStyle = '#e0a526'; x.beginPath(); x.roundRect(240, 1660, 600, 110, 55); x.fill();
+  x.fillStyle = '#1d1508'; x.font = '700 52px Outfit, system-ui, sans-serif'; x.fillText('alkabirou.com', 540, 1734);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+
 export default async function recite(el, ctx, params = []) {
   const GAME = params[0] === 'defi';
+  const DUEL = GAME && params[1] ? b64d(params[1]) : null;   // défi reçu d'un ami
   const pref = loadPref();
   let s = Math.min(114, Math.max(1, (GAME ? 0 : +params[0]) || pref.s || 112));
   let from = 1, to = surah(s).ayahs, hide = GAME ? true : pref.hide ?? true;
@@ -102,6 +130,7 @@ export default async function recite(el, ctx, params = []) {
   const said = new Set();   // mots déjà dits par le récitateur pendant cette récitation
   let roundEnding = false, hints = 0, promptOn = false;
   const G = { ...{ scope: 'amma', one: 67, n: 3, rounds: 5 }, ...loadG().set, ...(TEST?.defi?.set || {}), round: 0, results: [], cur: null };
+  if (DUEL?.r?.length) Object.assign(G, { n: DUEL.k || 3, rounds: DUEL.r.length, fixed: DUEL.r, scopeLabel: DUEL.sc });
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
   let ayahs = null, flat = [], idx = new Map(), maxDone = -1, mic = null, session = null, wake = null, alive = true;
@@ -112,7 +141,7 @@ export default async function recite(el, ctx, params = []) {
   const SILENCE = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
   el.innerHTML = `<div class="play rm">
-    <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/eleve">← Accueil</a><a class="btn ghost sm" href="#/ecoute/${s}" id="rm-listen">🎧 Écouter d'abord</a></div>
+    <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="${ctx.me ? '#/eleve' : '#/'}">← Accueil</a><a class="btn ghost sm" href="#/ecoute/${s}" id="rm-listen">🎧 Écouter d'abord</a></div>
     ${GAME ? `<div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Jeu · testez votre mémorisation</span><h2 style="margin:2px 0 6px">🎲 Défi mémorisation</h2>
       <p style="margin:0;opacity:.92">Un verset est tiré au hasard : vous l'entendez et le lisez, puis vous récitez la suite de mémoire. Le récitateur vous corrige, et chaque manche est notée.</p></div>`
     : `<div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Apprendre en autonomie · nouveau</span><h2 style="margin:2px 0 6px">Réciter de mémoire</h2>
@@ -448,9 +477,19 @@ export default async function recite(el, ctx, params = []) {
 
   /* ---------- Défi ---------- */
   const gbox = $('#rm-game', el);
-  const scopeName = g => g.scope === 'one' ? `Sourate ${surah(g.one).name}` : SCOPES[g.scope][0];
+  const scopeName = g => g.scopeLabel || (g.scope === 'one' ? `Sourate ${surah(g.one).name}` : SCOPES[g.scope][0]);
+  const myName = () => (ctx.me?.full_name || loadG().name || '').trim().split(/\s+/)[0] || '';
   function setupGame() {
     G.cur = null; G.round = 0; G.results = [];
+    if (DUEL?.r?.length) {   // un ami nous défie : mêmes versets, on compare à la fin
+      page.innerHTML = ''; page.hidden = true; micBtn.disabled = false;
+      gbox.innerHTML = `<div class="card rm-duel"><span style="font-size:40px">⚔️</span><b>${esc(DUEL.n || 'Un ami')} vous défie !</b>
+        <span class="mut">${esc(DUEL.sc || '')} · ${DUEL.r.length} manches · ${DUEL.k || 3} verset${(DUEL.k || 3) > 1 ? 's' : ''} à réciter</span>
+        <span>Son score : <b>${DUEL.t}/100</b>. Mêmes versets pour vous : ferez-vous mieux ?</span>
+        <label class="rm-hide"><input type="checkbox" id="g-fix"${fixOn ? ' checked' : ''}> Le récitateur me corrige</label>
+        <button class="btn acc block" id="g-go">⚔️ Relever le défi</button></div>`;
+      setStatus('Touchez « Relever le défi » quand vous êtes prêt.'); return;
+    }
     const best = loadG().best || {};
     page.innerHTML = ''; page.hidden = true; errsBox.innerHTML = ''; micBtn.disabled = false;
     gbox.innerHTML = `<div class="card rm-gset">
@@ -472,17 +511,47 @@ export default async function recite(el, ctx, params = []) {
     saveG({ ...loadG(), set: { scope: G.scope, one: G.one, n: G.n, rounds: G.rounds } });
   });
   gbox.addEventListener('click', e => {
+    if (e.target.closest('#g-duel')) return shareDuel();
+    if (e.target.closest('#g-img')) return shareImg();
     if (e.target.closest('#g-go') || e.target.closest('#g-again')) return startGame();
     if (e.target.closest('#g-next')) return playRound(true);
-    if (e.target.closest('#g-menu')) return setupGame();
+    if (e.target.closest('#g-menu')) return DUEL ? ctx.go('reciter/defi') : setupGame();
     if (e.target.closest('#g-replay')) { audio.src = promptAudio(G.cur.s, G.cur.a); audio.play().catch(() => {}); }
   });
+  async function shareDuel() {
+    let name = myName();
+    if (!name) {
+      const v = await modal({ title: 'Votre prénom', body: '<p class="small mut">Il s\'affichera chez votre ami : « … vous défie ».</p><input id="g-name" maxlength="24" autocomplete="given-name" placeholder="Votre prénom">', actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Continuer', value: 'ok' }], onMount: o => o.querySelector('#g-name').focus() });
+      if (!v) return; name = (document.querySelector('#g-name')?.value || '').trim().slice(0, 24) || 'Un ami';
+    }
+    if (!ctx.me) saveG({ ...loadG(), name });
+    const code = b64e({ v: 1, n: name, sc: G.last.scope, k: G.n, r: G.results.map(r => [r.s, r.a]), t: G.last.avg });
+    const url = `${SITE()}#/reciter/defi/${code}`;
+    const text = `⚔️ ${name} te défie sur Alkabirou : ${G.last.avg}/100 au Défi mémorisation (${G.last.scope}). Mêmes versets pour toi : feras-tu mieux ?`;
+    const wa = `https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}`;
+    await modal({ title: '⚔️ Défier un ami', body: `<p class="small mut">Votre ami récitera exactement les mêmes versets, puis vos scores s'afficheront côte à côte.</p>
+      <div class="rm-sharebtns"><a class="btn acc" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share ? '<button class="btn soft" id="sh-any">Autre appli…</button>' : ''}<button class="btn ghost" id="sh-copy">Copier le lien</button></div>`,
+      actions: [{ label: 'Fermer', value: null, ghost: true }],
+      onMount: o => {
+        o.querySelector('#sh-any')?.addEventListener('click', () => navigator.share({ title: 'Défi Alkabirou', text, url }).catch(() => {}));
+        o.querySelector('#sh-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text + '\n' + url); toast('Lien copié : collez-le où vous voulez.', 'good'); } catch (x) { prompt('Copiez ce lien :', url); } });
+      } });
+  }
+  async function shareImg() {
+    const blob = await shareImage({ ...G.last, name: myName() });
+    if (!blob) return toast('Image indisponible.');
+    const file = new File([blob], 'defi-alkabirou.png', { type: 'image/png' });
+    const text = `Mon score au Défi mémorisation : ${G.last.avg}/100 ! Peux-tu faire mieux ? alkabirou.com`;
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'defi-alkabirou.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Image enregistrée : publiez-la sur TikTok, Instagram ou votre statut WhatsApp.', 'good');
+  }
   function startGame() {
     if ($('#rm-tier', el).innerHTML.trim()) { toast('Choisissez d\'abord votre écoute, juste au-dessus.'); $('#rm-tier', el).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     G.round = 0; G.results = []; playRound(true);
   }
   async function playRound(fresh) {
-    if (fresh) { G.round++; G.cur = TEST?.defi ? { s: TEST.defi.s, a: TEST.defi.a } : pickStart(G); }
+    if (fresh) { G.round++; G.cur = G.fixed ? { s: G.fixed[G.round - 1][0], a: G.fixed[G.round - 1][1] } : TEST?.defi ? { s: TEST.defi.s, a: TEST.defi.a } : pickStart(G); }
     const { s: su, a } = G.cur;
     s = su; from = a + 1; to = Math.min(a + G.n, surah(su).ayahs); page.hidden = false;
     // le son du verset est lancé DANS le toucher (sinon l'iPhone le bloque)
@@ -525,7 +594,11 @@ export default async function recite(el, ctx, params = []) {
     gbox.innerHTML = `<div class="card rm-gsum"><span class="small mut">${esc(key)} · ${G.results.length} manches</span>
       <div class="rm-gscore"><b>${avg}</b><span>/100</span></div><div class="rm-glvl">${esc(lvl)}${record ? ' · 🏆 nouveau record' : ''}</div>
       <ol class="rm-glist">${G.results.map(r => `<li><span>${esc(surah(r.s).name)} ${r.to > r.a + 1 ? `${r.a + 1} à ${r.to}` : r.a + 1}</span><span class="mut small">${r.errs ? `${r.errs} erreur${r.errs > 1 ? 's' : ''}` : 'sans erreur'}${r.help ? ` · ${r.help} aide${r.help > 1 ? 's' : ''}` : ''}</span><b>${r.score}</b>${r.score < 75 ? ` <a class="small" href="#/reciter/${r.s}">réviser</a>` : ''}</li>`).join('')}</ol>
-      <div class="row" style="justify-content:center;gap:8px"><button class="btn acc" id="g-again">↻ Rejouer</button><button class="btn ghost" id="g-menu">Changer de défi</button></div></div>`;
+      ${DUEL?.r ? (() => { const win = avg > DUEL.t, tie = avg === DUEL.t; return `<div class="rm-vs"><div><b>${avg}</b><span>Vous</span></div><i>${win ? '🏆' : tie ? '🤝' : '⚔️'}</i><div><b>${DUEL.t}</b><span>${esc(DUEL.n || 'Votre ami')}</span></div></div>
+        <p style="margin:6px 0 12px"><b>${win ? 'Vous gagnez le duel !' : tie ? 'Égalité parfaite !' : `${esc(DUEL.n || 'Votre ami')} gagne… cette fois !`}</b></p>`; })() : ''}
+      <div class="rm-share"><button class="btn acc" id="g-duel">⚔️ ${DUEL?.r ? 'Renvoyer le défi' : 'Défier un ami'}</button><button class="btn soft" id="g-img">🎬 Image pour TikTok / statut</button></div>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn ghost" id="g-again">↻ Rejouer</button><button class="btn ghost" id="g-menu">Changer de défi</button></div></div>`;
+    G.last = { avg, lvl, scope: key, rounds: G.results.length };
     setStatus(`Défi terminé : ${avg}/100 · ${lvl}.`, avg >= 75 ? 'good' : 'warn');
     page.innerHTML = ''; page.hidden = true; errsBox.innerHTML = '';
     gbox.scrollIntoView({ behavior: 'smooth', block: 'start' });

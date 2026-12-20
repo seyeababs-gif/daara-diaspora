@@ -599,7 +599,7 @@ export default async function recite(el, ctx, params = []) {
     const avg = Math.round(G.results.reduce((n, r) => n + r.score, 0) / G.results.length);
     const lvl = LEVELS.find(([m]) => avg >= m)[1];
     const st = loadG(), key = scopeName(G), best = st.best || {};
-    const record = !best[key] || avg > best[key];
+    const hadBest = best[key] != null, record = !hadBest || avg > best[key];
     if (record) { best[key] = avg; saveG({ ...st, best }); }
     if (avg >= 80) confetti();
     G.cur = null;
@@ -608,7 +608,7 @@ export default async function recite(el, ctx, params = []) {
     gbox.innerHTML = `<div class="card rm-gsum">
       <span class="rm-lab" style="text-align:center">${esc(key)} · ${G.results.length} manche${G.results.length > 1 ? 's' : ''}</span>
       <div class="rm-ring" style="--p:0"><div class="rm-gscore"><b class="rm-cnt">0</b><span>/100</span></div></div>
-      <div class="rm-glvl"><span class="rm-medal">${MEDAL(avg)}</span> ${esc(lvl)}</div>${record ? '<div class="rm-record">🏆 Nouveau record</div>' : ''}
+      <div class="rm-glvl"><span class="rm-medal">${MEDAL(avg)}</span> ${esc(lvl)}</div>${record && (hadBest || avg >= 55) ? '<div class="rm-record">🏆 Nouveau record</div>' : ''}
       ${duelBox}
       <ol class="rm-glist">${G.results.map((r, i) => `<li><span class="rm-gi">${i + 1}</span><span class="rm-gn">${esc(surah(r.s).name)} <small>${r.to > r.a + 1 ? `${r.a + 1}–${r.to}` : r.a + 1}</small>${r.score < 75 ? ` <a class="small" href="#/reciter/${r.s}">réviser</a>` : ''}</span><span class="rm-gbar"><i style="width:${r.score}%" class="${r.score >= 75 ? 'ok' : r.score >= 50 ? 'mid' : 'low'}"></i></span><b>${r.score}</b></li>`).join('')}</ol>
       <div class="rm-share"><button class="btn rm-wa" id="g-duel">⚔️ ${DUEL?.r ? 'Renvoyer le défi' : 'Défier un ami'}</button><button class="btn rm-tt" id="g-img">🎬 Partager sur TikTok</button></div>

@@ -1394,3 +1394,16 @@ body.authed .seo-foot { padding: 14px 0 calc(14px + env(safe-area-inset-bottom))
   .topbar:has(.g-login) .lang-btn, .topbar:has(.g-login) .help-btn { width: 34px; height: 34px; min-width: 34px; font-size: 13px }
   .topbar .g-login, .topbar:has(.g-login) .user .btn.acc { padding-inline: 10px; font-size: 13px; min-height: 36px }
 }
+/* Défi mémorisation */
+.rm-defi-link { display: flex; align-items: center; gap: 12px; margin-top: 12px; text-decoration: none; color: inherit; border-color: var(--acc) }
+.rm-defi-link > span:first-child { font-size: 28px } .rm-defi-link small { display: block; color: var(--mut) } .rm-defi-link .fx-go { margin-left: auto; white-space: nowrap }
+.rm-gset { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 12px }
+.rm-gset .btn.block { width: 100% }
+.rm-gq { margin-top: 12px; border-color: var(--acc); display: grid; gap: 6px }
+.rm-gverse { font-size: clamp(24px, 6vw, 32px); line-height: 2; text-align: center; color: var(--g); background: var(--wood); border-radius: 14px; padding: 8px 12px }
+.rm-gend { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between }
+.rm-gsum { margin-top: 12px; text-align: center }
+.rm-gscore { font-size: 64px; font-weight: 700; color: var(--g); line-height: 1.1 } .rm-gscore span { font-size: 24px; color: var(--mut) }
+.rm-glvl { font-weight: 600; color: var(--acc); margin-bottom: 10px }
+.rm-glist { text-align: left; padding: 0; list-style: none; margin: 0 0 14px; display: grid; gap: 6px }
+.rm-glist li { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); padding: 6px 0 } .rm-glist li > span:first-child { flex: 1 }

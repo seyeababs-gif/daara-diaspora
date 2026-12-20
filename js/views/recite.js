@@ -70,14 +70,38 @@ const LABEL = {
   skipped_passage: ['Passage sauté', 'Vous êtes passé plus loin : un passage manque à partir d\'ici.'],
 };
 
+// ---------- Défi mémorisation : un verset au hasard est lu et affiché, l'élève récite la suite de mémoire ----------
+const SCOPES = {
+  amma: ['Juz Amma (sourates 78 à 114)', 78, 114],
+  tabarak: ['Juz 29 et 30 (sourates 67 à 114)', 67, 114],
+  j28: ['Juz 28 à 30 (sourates 58 à 114)', 58, 114],
+  all: ['Tout le Coran', 1, 114],
+};
+const LEVELS = [[90, 'Hafiz confirmé ✨'], [75, 'Très solide'], [55, 'En bonne voie'], [0, 'À réviser']];
+const GKEY = 'daara.defi';
+const loadG = () => { try { return JSON.parse(localStorage.getItem(GKEY) || '{}'); } catch (e) { return {}; } };
+const saveG = g => { try { localStorage.setItem(GKEY, JSON.stringify(g)); } catch (e) { /* */ } };
+const promptAudio = (su, a) => `https://everyayah.com/data/Alafasy_128kbps/${String(su).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
+/** Verset de départ au hasard (chaque verset a la même chance), avec au moins un verset à réciter après lui. */
+function pickStart(g) {
+  const pool = g.scope === 'one' ? [surah(g.one)] : SURAHS.filter(x => x.num >= SCOPES[g.scope][1] && x.num <= SCOPES[g.scope][2]);
+  const ok = pool.filter(x => x.ayahs >= 2), total = ok.reduce((n, x) => n + x.ayahs - 1, 0);
+  let r = Math.floor(Math.random() * total);
+  for (const x of ok) { if (r < x.ayahs - 1) return { s: x.num, a: r + 1 }; r -= x.ayahs - 1; }
+  return { s: 112, a: 1 };
+}
+
 export default async function recite(el, ctx, params = []) {
+  const GAME = params[0] === 'defi';
   const pref = loadPref();
-  let s = Math.min(114, Math.max(1, +params[0] || pref.s || 112));
-  let from = 1, to = surah(s).ayahs, hide = pref.hide ?? true;
+  let s = Math.min(114, Math.max(1, (GAME ? 0 : +params[0]) || pref.s || 112));
+  let from = 1, to = surah(s).ayahs, hide = GAME ? true : pref.hide ?? true;
   // Correction à voix haute : en cas d'erreur, ou si l'élève bloque, le récitateur dit le mot juste.
   let fixOn = TEST ? !!TUNE.autoFix : pref.fix ?? true;
   let gate = null, fixing = false, lastMove = 0, hinted = -1, stuckT = null, jump = null, lostAt = 0, heardAt = 0, calmUntil = 0, afterFix = false, lastEx = null, maxGap = 0;
   const said = new Set();   // mots déjà dits par le récitateur pendant cette récitation
+  let roundEnding = false, hints = 0, promptOn = false;
+  const G = { ...{ scope: 'amma', one: 67, n: 3, rounds: 5 }, ...loadG().set, ...(TEST?.defi?.set || {}), round: 0, results: [], cur: null };
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
   let ayahs = null, flat = [], idx = new Map(), maxDone = -1, mic = null, session = null, wake = null, alive = true;
@@ -89,10 +113,14 @@ export default async function recite(el, ctx, params = []) {
 
   el.innerHTML = `<div class="play rm">
     <div class="row between" style="margin-bottom:12px"><a class="btn ghost sm" href="#/eleve">← Accueil</a><a class="btn ghost sm" href="#/ecoute/${s}" id="rm-listen">🎧 Écouter d'abord</a></div>
-    <div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Apprendre en autonomie · nouveau</span><h2 style="margin:2px 0 6px">Réciter de mémoire</h2>
+    ${GAME ? `<div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Jeu · testez votre mémorisation</span><h2 style="margin:2px 0 6px">🎲 Défi mémorisation</h2>
+      <p style="margin:0;opacity:.92">Un verset est tiré au hasard : vous l'entendez et le lisez, puis vous récitez la suite de mémoire. Le récitateur vous corrige, et chaque manche est notée.</p></div>`
+    : `<div class="card" style="background:var(--gd);color:#fff;border:0"><span class="small" style="opacity:.8">Apprendre en autonomie · nouveau</span><h2 style="margin:2px 0 6px">Réciter de mémoire</h2>
       <p style="margin:0;opacity:.92">Récitez à voix haute : le texte apparaît au fur et à mesure, et l'application vous signale un mot oublié, différent ou en trop.</p></div>
+    <a class="card rm-defi-link" href="#/reciter/defi"><span>🎲</span><span><b>Défi mémorisation</b><small>Un verset au hasard, vous récitez la suite : testez-vous comme dans un jeu.</small></span><span class="fx-go">Jouer →</span></a>`}
     <div id="rm-tier"></div>
-    <div class="card rm-set">
+    <div id="rm-game"></div>
+    <div class="card rm-set"${GAME ? ' hidden' : ''}>
       <label class="rm-f"><span class="small mut">Sourate</span><select id="rm-s">${SURAHS.map(x => `<option value="${x.num}"${x.num === s ? ' selected' : ''}>${x.num} · ${esc(x.name)}</option>`).join('')}</select></label>
       <label class="rm-f sm"><span class="small mut">Du verset</span><select id="rm-from"></select></label>
       <label class="rm-f sm"><span class="small mut">au verset</span><select id="rm-to"></select></label>
@@ -106,7 +134,7 @@ export default async function recite(el, ctx, params = []) {
       <div class="row" style="gap:10px;justify-content:center;align-items:center">
         <button class="btn ghost sm" id="rm-hint" disabled title="Montrer le mot suivant">💡 Indice</button>
         <button class="rm-mic" id="rm-mic" aria-label="Commencer à réciter">🎙️</button>
-        <button class="btn ghost sm" id="rm-reset" disabled>↺ Reprendre</button>
+        <button class="btn ghost sm" id="rm-reset" disabled>${GAME ? '⏭ Je ne sais plus' : '↺ Reprendre'}</button>
       </div>
     </div>
     <div id="rm-errs"></div>
@@ -138,7 +166,7 @@ export default async function recite(el, ctx, params = []) {
     }
     page.innerHTML = `<div class="ar rm-text">${h}</div>`;
     page.classList.toggle('hiding', hide);
-    savePref({ s, from, to, hide, fix: fixOn });
+    if (!GAME) savePref({ s, from, to, hide, fix: fixOn });
     $('#rm-listen', el).href = `#/ecoute/${s}`;
   }
   const wordEl = k => page.querySelector(`.rw[data-k="${k}"]`);
@@ -153,6 +181,7 @@ export default async function recite(el, ctx, params = []) {
     if (upTo > maxDone) { const now = Date.now(); if (lastMove && !fixing && now - lastMove < 20000) maxGap = Math.max(maxGap, now - lastMove); lastMove = now; }
     if (TEST && upTo > maxDone) window.__recite?.shown.push([Math.round(performance.now()), upTo]);
     maxDone = Math.max(maxDone, upTo);
+    if (GAME && mic && !roundEnding && maxDone >= flat.length - 1) { roundEnding = true; setTimeout(() => { if (mic) stop(); }, 1800); }
   }
   function setCur(k) {
     $$('.rw.cur', page).forEach(x => x.classList.remove('cur'));
@@ -267,7 +296,7 @@ export default async function recite(el, ctx, params = []) {
     } catch (e) { /* son indisponible : on continue sans */ }
     audio.pause(); sp?.classList.remove('peek');
     await new Promise(r => setTimeout(r, 250));   // la fin du son ne doit pas être entendue par le micro
-    hush(false); fixing = false; lastMove = Date.now(); calmUntil = Date.now() + 3000;
+    if (!promptOn) hush(false); fixing = false; lastMove = Date.now(); calmUntil = Date.now() + 3000;
     if (mic) setStatus(why === 'stuck' ? 'À vous : continuez.' : 'À vous : reprenez à partir de ce mot.', 'good');
   }
   // Correction : on revient au mot fautif. Ce qui avait été affiché après lui est de nouveau caché,
@@ -304,11 +333,11 @@ export default async function recite(el, ctx, params = []) {
     setStatus(`Première utilisation : téléchargement de l'outil d'écoute (${Math.round((p.fraction || 0) * 100)} %)… une seule fois.`);
   };
 
-  async function start() {
+  async function start(ready) {
     micBtn.disabled = true;
     // iPhone : le son n'est permis que s'il démarre pendant un toucher. On « ouvre » le lecteur maintenant
     // (silence très court) pour que la voix du récitateur puisse ensuite corriger sans toucher l'écran.
-    if (fixOn) { try { audio.src = SILENCE; audio.play().catch(() => {}); } catch (e) { /* */ } }
+    if (fixOn && !promptOn) { try { audio.src = SILENCE; audio.play().catch(() => {}); } catch (e) { /* */ } }
     // iPhone : micro et son ouverts tout de suite, pendant le toucher (avant toute attente)
     let prep = null;
     try { prep = MOD?.prepareMicrophone?.() || null; } catch (e) { prep = null; }
@@ -324,6 +353,7 @@ export default async function recite(el, ctx, params = []) {
       return;
     }
     prog.hidden = true;
+    if (ready) { try { await ready; } catch (e) { /* */ } }
     if (!alive) return;
     resetMarks();
     session = tw.startMemorization({ surah: s, fromAyah: from, toAyah: to }, { confirm: TUNE.confirm, ...(TUNE.minConfidence != null && { minConfidence: TUNE.minConfidence }) });
@@ -341,12 +371,14 @@ export default async function recite(el, ctx, params = []) {
       setStatus(r === 'denied' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur pour ce site.' : r === 'insecure-context' ? 'Le micro demande une connexion sécurisée (https).' : 'Aucun micro disponible sur cet appareil.', 'warn');
       return;
     }
+    if (promptOn) hush(true);
     wake = keepAwake(); lastMove = Date.now(); hinted = -1; jump = null; lostAt = 0; afterFix = false; lastEx = null; maxGap = 0; said.clear(); watchStuck();
     micBtn.disabled = false; micBtn.classList.add('on'); micBtn.textContent = '⏹'; micBtn.setAttribute('aria-label', 'Terminer');
     $('#rm-hint', el).disabled = false; $('#rm-reset', el).disabled = false;
     lockSettings(true);
-    setStatus('Je vous écoute… commencez à réciter.');
+    setStatus(promptOn ? '🔊 Écoutez le verset…' : GAME ? 'À vous : récitez la suite de mémoire.' : 'Je vous écoute… commencez à réciter.');
     setCur(flat[0] ? `${flat[0].a}:${flat[0].w}` : '');
+    roundEnding = false; hints = 0;
   }
 
   async function stop(show = true) {
@@ -370,6 +402,7 @@ export default async function recite(el, ctx, params = []) {
     } catch (e) { /* */ }
     if (!alive || !show) { ses?.dispose?.(); return; }
     setCur('');
+    if (GAME) { endRound(); ses?.dispose?.(); return; }
     const errs = [...marks.values()].filter(x => x.state === 'confirmed').length;
     const doneWords = maxDone + 1;
     if (doneWords < 2) { setStatus('Je n\'ai presque rien entendu. Rapprochez-vous du micro et récitez à voix haute.', 'warn'); ses?.dispose?.(); return; }
@@ -396,10 +429,11 @@ export default async function recite(el, ctx, params = []) {
 
   function lockSettings(on) { ['#rm-s', '#rm-from', '#rm-to'].forEach(q => { $(q, el).disabled = on; }); }
 
-  micBtn.addEventListener('click', () => (mic ? stop() : start()));
-  $('#rm-reset', el).addEventListener('click', async () => { await stop(false); resetMarks(); setStatus('Touchez le micro, puis récitez posément.'); $('#rm-reset', el).disabled = true; });
+  micBtn.addEventListener('click', () => (mic ? stop() : GAME ? (G.cur ? playRound(false) : G.round > 0 && G.round < G.rounds ? playRound(true) : startGame()) : start()));
+  $('#rm-reset', el).addEventListener('click', async () => { if (GAME) { if (mic) await stop(); return; } await stop(false); resetMarks(); setStatus('Touchez le micro, puis récitez posément.'); $('#rm-reset', el).disabled = true; });
   $('#rm-hint', el).addEventListener('click', () => {
     const c = page.querySelector('.rw.cur') || page.querySelector('.rw.hid'); if (!c) return;
+    if (GAME) { hints++; c.dataset.hint = '1'; }
     c.classList.add('peek'); setTimeout(() => c.classList.remove('peek'), 2200);
   });
   $('#rm-fix', el).addEventListener('change', e => { fixOn = e.target.checked; savePref({ ...loadPref(), fix: fixOn }); });
@@ -412,7 +446,91 @@ export default async function recite(el, ctx, params = []) {
   $('#rm-from', el).addEventListener('change', e => { from = +e.target.value; to = Math.min(Math.max(to, from), from + 19); fillRange(); draw(); });
   $('#rm-to', el).addEventListener('change', e => { to = +e.target.value; draw(); });
 
-  await draw();
+  /* ---------- Défi ---------- */
+  const gbox = $('#rm-game', el);
+  const scopeName = g => g.scope === 'one' ? `Sourate ${surah(g.one).name}` : SCOPES[g.scope][0];
+  function setupGame() {
+    G.cur = null; G.round = 0; G.results = [];
+    const best = loadG().best || {};
+    page.innerHTML = ''; errsBox.innerHTML = ''; micBtn.disabled = false;
+    gbox.innerHTML = `<div class="card rm-gset">
+      <label class="rm-f"><span class="small mut">Sur quelle partie du Coran ?</span><select id="g-scope">${Object.entries(SCOPES).map(([k, [l]]) => `<option value="${k}"${G.scope === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}<option value="one"${G.scope === 'one' ? ' selected' : ''}>Une seule sourate…</option></select></label>
+      <label class="rm-f" id="g-one-w"${G.scope === 'one' ? '' : ' hidden'}><span class="small mut">Sourate</span><select id="g-one">${SURAHS.filter(x => x.ayahs >= 3).map(x => `<option value="${x.num}"${x.num === G.one ? ' selected' : ''}>${x.num} · ${esc(x.name)}</option>`).join('')}</select></label>
+      <label class="rm-f sm"><span class="small mut">Versets à réciter</span><select id="g-n">${[1, 2, 3, 5].map(v => `<option${v === G.n ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="rm-f sm"><span class="small mut">Manches</span><select id="g-r">${[3, 5, 10].map(v => `<option${v === G.rounds ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="rm-hide"><input type="checkbox" id="g-fix"${fixOn ? ' checked' : ''}> Le récitateur me corrige</label>
+      <button class="btn acc block" id="g-go">▶ Commencer le défi</button>
+      ${Object.keys(best).length ? `<p class="small mut" style="margin:0">Meilleurs scores : ${Object.entries(best).map(([k, v]) => `${esc(k)} ${v}/100`).join(' · ')}</p>` : ''}</div>`;
+    setStatus('Choisissez votre défi, puis touchez « Commencer ».');
+  }
+  gbox.addEventListener('change', e => {
+    if (e.target.id === 'g-scope') { G.scope = e.target.value; $('#g-one-w', el).hidden = G.scope !== 'one'; }
+    if (e.target.id === 'g-one') G.one = +e.target.value;
+    if (e.target.id === 'g-n') G.n = +e.target.value;
+    if (e.target.id === 'g-r') G.rounds = +e.target.value;
+    if (e.target.id === 'g-fix') { fixOn = e.target.checked; savePref({ ...loadPref(), fix: fixOn }); }
+    saveG({ ...loadG(), set: { scope: G.scope, one: G.one, n: G.n, rounds: G.rounds } });
+  });
+  gbox.addEventListener('click', e => {
+    if (e.target.closest('#g-go') || e.target.closest('#g-again')) return startGame();
+    if (e.target.closest('#g-next')) return playRound(true);
+    if (e.target.closest('#g-menu')) return setupGame();
+    if (e.target.closest('#g-replay')) { audio.src = promptAudio(G.cur.s, G.cur.a); audio.play().catch(() => {}); }
+  });
+  function startGame() {
+    if ($('#rm-tier', el).innerHTML.trim()) { toast('Choisissez d\'abord votre écoute, juste au-dessus.'); $('#rm-tier', el).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    G.round = 0; G.results = []; playRound(true);
+  }
+  async function playRound(fresh) {
+    if (fresh) { G.round++; G.cur = TEST?.defi ? { s: TEST.defi.s, a: TEST.defi.a } : pickStart(G); }
+    const { s: su, a } = G.cur;
+    s = su; from = a + 1; to = Math.min(a + G.n, surah(su).ayahs);
+    // le son du verset est lancé DANS le toucher (sinon l'iPhone le bloque)
+    promptOn = true; audio.src = promptAudio(su, a); audio.currentTime = 0;
+    const done = () => { promptOn = false; if (mic) { hush(false); setStatus('À vous : récitez la suite de mémoire.', 'good'); lastMove = Date.now(); } };
+    audio.onended = done; audio.onerror = done; audio.play().catch(done);
+    // micro ouvert tout de suite (toucher), le texte se charge pendant ce temps
+    const ready = draw(); start(ready);
+    const words = (await wordsOf(su))[a - 1] || [];
+    gbox.innerHTML = `<div class="card rm-gq"><div class="row between"><span class="small mut">Manche ${G.round}/${G.rounds} · ${esc(scopeName(G))}</span><button class="btn ghost sm" id="g-replay">🔊 Réécouter</button></div>
+      <div class="small"><b>Sourate ${esc(surah(su).name)}</b>, verset ${a}</div>
+      <div class="ar rm-gverse" dir="rtl">${words.map(esc).join(' ')} <span class="rm-end">${arabicDigits(a)}</span></div>
+      <p class="small" style="margin:0">Récitez la suite : <b>${to - a} verset${to - a > 1 ? 's' : ''}</b> (${from === to ? `verset ${from}` : `versets ${from} à ${to}`}).</p></div>`;
+    hints = 0;
+  }
+  function endRound() {
+    const total = flat.length || 1;
+    let good = 0;
+    flat.forEach((f, i) => { const w = wordEl(`${f.a}:${f.w}`); if (w && w.classList.contains('ok') && !said.has(i) && !w.dataset.hint) good++; });
+    const errs = [...marks.values()].filter(x => x.state === 'confirmed').length;
+    const score = Math.max(0, Math.round(100 * good / total));
+    G.results.push({ s, a: G.cur.a, score, errs, help: said.size + hints });
+    $$('.rw.hid', page).forEach(x => x.classList.remove('hid'));
+    drawErrors(true);
+    const last = G.round >= G.rounds;
+    if (!last) {
+      setStatus(`Manche ${G.round} : ${score}/100${errs ? ` · ${errs} erreur${errs > 1 ? 's' : ''}` : ''}.`, score >= 75 ? 'good' : 'warn');
+      gbox.insertAdjacentHTML('beforeend', `<div class="card rm-gend"><b>${score >= 90 ? 'Macha Allah !' : score >= 60 ? 'Bien !' : 'Continuez !'}</b> ${score}/100 sur cette manche.<button class="btn acc" id="g-next">Manche suivante →</button></div>`);
+      micBtn.disabled = true; setTimeout(() => { micBtn.disabled = false; }, 400);
+      G.cur = null; return;
+    }
+    const avg = Math.round(G.results.reduce((n, r) => n + r.score, 0) / G.results.length);
+    const lvl = LEVELS.find(([m]) => avg >= m)[1];
+    const st = loadG(), key = scopeName(G), best = st.best || {};
+    const record = !best[key] || avg > best[key];
+    if (record) { best[key] = avg; saveG({ ...st, best }); }
+    if (avg >= 80) confetti();
+    G.cur = null;
+    gbox.innerHTML = `<div class="card rm-gsum"><span class="small mut">${esc(key)} · ${G.results.length} manches</span>
+      <div class="rm-gscore"><b>${avg}</b><span>/100</span></div><div class="rm-glvl">${esc(lvl)}${record ? ' · 🏆 nouveau record' : ''}</div>
+      <ol class="rm-glist">${G.results.map(r => `<li><span>${esc(surah(r.s).name)} ${r.a + 1}${r.s === s && false ? '' : ''}</span><span class="mut small">${r.errs ? `${r.errs} erreur${r.errs > 1 ? 's' : ''}` : 'sans erreur'}${r.help ? ` · ${r.help} aide${r.help > 1 ? 's' : ''}` : ''}</span><b>${r.score}</b>${r.score < 75 ? ` <a class="small" href="#/reciter/${r.s}">réviser</a>` : ''}</li>`).join('')}</ol>
+      <div class="row" style="justify-content:center;gap:8px"><button class="btn acc" id="g-again">↻ Rejouer</button><button class="btn ghost" id="g-menu">Changer de défi</button></div></div>`;
+    setStatus(`Défi terminé : ${avg}/100 · ${lvl}.`, avg >= 75 ? 'good' : 'warn');
+    page.innerHTML = ''; errsBox.innerHTML = '';
+    gbox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  if (GAME) setupGame(); else await draw();
   // Choix de l'écoute avant le premier téléchargement (68 ou 25 Mo) : jamais de gros téléchargement sans accord.
   const tierBox = $('#rm-tier', el);
   const tierName = () => { $('#rm-tiername', el).textContent = TUNE.tier === 'lite' ? 'légère' : 'précise'; };
@@ -433,7 +551,7 @@ export default async function recite(el, ctx, params = []) {
   });
   $('#rm-tierchg', el).addEventListener('click', e => { e.preventDefault(); if (mic) return; askTier(); tierBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   if (TEST || savedTier()) preload(); else askTier();
-  if (TEST?.auto) { window.__reciteStart = () => start(); window.__reciteStop = () => stop(); }
+  if (TEST?.auto) { window.__reciteStart = () => start(); window.__reciteStop = () => stop(); window.__defi = G; }
 
   return () => { alive = false; audio.pause(); onProg = null; stop(false).finally(release); };
 }

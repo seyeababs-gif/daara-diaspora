@@ -1,0 +1,26 @@
+name: Défi mémorisation (bout en bout)
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  defi:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Outils
+        run: |
+          for i in 1 2 3; do (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null) && break; sleep 5; done
+          pip install -q playwright==1.47.0
+          for i in 1 2 3; do timeout 240 python -m playwright install --with-deps chromium && break; sleep 5; done
+      - name: Test
+        run: |
+          sed -i 's/DESIGN_MODE: false/DESIGN_MODE: true/' js/config.js
+          (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 1
+          mkdir -p /tmp/c && cd /tmp/c && python $GITHUB_WORKSPACE/scripts/qa/defi_e2e.py
+        working-directory: .
+      - name: Captures sur la branche qa-captures
+        if: always()
+        run: |
+          cd /tmp/c && git init -q && git checkout -q -b qa-captures && git add -A && git -c user.name=qa -c user.email=qa@example.com commit -qm captures --allow-empty && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} qa-captures

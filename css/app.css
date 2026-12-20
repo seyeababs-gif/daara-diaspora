@@ -1552,3 +1552,4 @@ body.lx-zen .lx-pl .lx-stage.alluwa { max-height: calc(58vh + 70px) }
 .lx-pl .lx-stage.alluwa > :first-child { margin-top: auto }
 .lx-pl .lx-stage.alluwa > :last-child { margin-bottom: auto }
 @media (max-width: 640px) { .lx-ctrl { margin-inline: -16px; padding: 14px 16px 8px; background: linear-gradient(#0a231c00, #0a231ce6 35%, #0a231c) } }
+.lx-pl .lx-v.on .lx-w { --o: 1; opacity: 1 }

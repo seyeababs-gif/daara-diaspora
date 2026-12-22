@@ -48,7 +48,7 @@ export default async function games(el, ctx, params) {
     const adult = ctx.me.role === 'student', tu = (t, v) => (adult ? v : t);
     // Depuis « Mon programme » : #/jeu/memoriser/<sourate>/<a>-<b> → seulement les versets de l'alluwa du jour.
     const [ra, rb] = /^\d+-\d+$/.test(params[2] || '') ? params[2].split('-').map(Number) : [1, ayahs.length];
-    const LO = Math.max(0, Math.min(ra, ayahs.length) - 1), HI = Math.max(LO, Math.min(rb, ayahs.length) - 1), RANGE = LO > 0 || HI < ayahs.length - 1;
+    const LO = Math.max(0, Math.min(ra, ayahs.length) - 1), HI = Math.max(LO, Math.min(rb, ayahs.length) - 1), RANGE = LO > 0 || HI < ayahs.length - 1 || params[3] === 'prog';
     const KEY = `daara.memo.${kid.id}.${n}${RANGE ? `.${LO + 1}-${HI + 1}` : ''}`;
     let st = { i: LO }; try { st = JSON.parse(localStorage.getItem(KEY) || 'null') || { i: LO }; } catch (e) { /* */ }
     if (st.i < LO || st.i > HI) st.i = LO;

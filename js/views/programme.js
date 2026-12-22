@@ -122,7 +122,7 @@ export default async function programme(el, ctx) {
     const pieceRow = p => {
       const sc = scores[pkey(p)], ok = (sc || 0) >= PASS;
       return `<div class="hz-piece ${ok ? 'ok' : ''}"><div><b>${esc(surah(p.s).name)}</b> <span class="mut small">versets ${p.a}${p.b > p.a ? `–${p.b}` : ''}</span>${sc != null ? ` <span class="chip ${ok ? 'ok' : 'warn'}">${sc}/100</span>` : ''}</div>
-        <div class="hz-acts"><a class="btn ghost sm" href="#/ecoute/${p.s}/${p.a}-${p.b}">🎧 Écouter</a><a class="btn ghost sm" href="#/jeu/memoriser/${p.s}/${p.a}-${p.b}">🧠 Mémoriser</a><a class="btn ${ok ? 'ghost' : ''} sm" href="#/reciter/${p.s}/${p.a}-${p.b}/prog">🎙️ Réciter</a></div></div>`;
+        <div class="hz-acts"><a class="btn ghost sm" href="#/ecoute/${p.s}/${p.a}-${p.b}">🎧 Écouter</a><a class="btn ghost sm" href="#/jeu/memoriser/${p.s}/${p.a}-${p.b}/prog">🧠 Mémoriser</a><a class="btn ${ok ? 'ghost' : ''} sm" href="#/reciter/${p.s}/${p.a}-${p.b}/prog">🎙️ Réciter</a></div></div>`;
     };
     const board = cur ? `<div class="hz-board alluwa" id="hz-board">
         <p class="hz-kick">Alluwa n° ${washed + 1}${cur.day && cur.day < today ? ' · à terminer' : ' · aujourd\'hui'}</p>

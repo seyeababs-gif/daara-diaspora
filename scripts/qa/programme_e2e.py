@@ -40,7 +40,7 @@ try:
         # liens des étapes
         hrefs = pg.evaluate("[...document.querySelectorAll('.hz-acts a')].map(a=>a.getAttribute('href'))")
         check('écouter, mémoriser et réciter pointent sur le passage du jour', all(f"/{x['s']}/{x['a']}-{x['b']}" in ' '.join(hrefs) for x in cur['pieces']), hrefs)
-        pg.goto(B + f"#/jeu/memoriser/{cur['pieces'][0]['s']}/{cur['pieces'][0]['a']}-{cur['pieces'][0]['b']}"); pg.wait_for_timeout(3000)
+        pg.goto(B + [h for h in hrefs if '/jeu/memoriser/' in h][0]); pg.wait_for_timeout(3000)
         g = pg.inner_text('#g'); check('le guide ne travaille que le passage de l\'alluwa', 'Alluwa du jour' in g, g[:120])
         pg.goto(B + f"#/reciter/{cur['pieces'][0]['s']}/{cur['pieces'][0]['a']}-{cur['pieces'][0]['b']}/prog"); pg.wait_for_timeout(3000)
         rng = pg.evaluate("[document.querySelector('#rm-from')?.value, document.querySelector('#rm-to')?.value]")

@@ -117,7 +117,10 @@ export default async function programme(el, ctx) {
     const grow = st.baseDaily ? Math.round((st.daily / st.baseDaily - 1) * 100) : 0;
     const due = Object.entries(memo).filter(([, m]) => isDue(m)).map(([s]) => +s);
     const washed = plan.done.length, N = Math.max(st.totalAlluwas, washed + (cur ? 1 : 0));
-    const nextSurah = !st.finished ? (() => { const seq = st.seq; let i = plan.p, s = seq[i]?.s, w = 0; while (i < seq.length && seq[i].s === s) w += seq[i++].w; return { s, n: Math.max(1, Math.ceil(w / Math.max(st.daily, H.MIN_LETTERS))) }; })() : null;
+    // prochaine sourate terminée : on simule les alluwas à venir (celle du jour comprise) jusqu'à la fin de la sourate en cours
+    const nextSurah = !st.finished ? (() => { const seq = st.seq, s0 = seq[plan.p]?.s; let end = plan.p; while (end < seq.length && seq[end].s === s0) end++;
+      let p = plan.p, n = 0; if (cur) { p = cur.to; n = 1; } while (p < end && n < 500) { p = H.cut(seq, p, st.daily).to; n++; }
+      return { s: s0, n: Math.max(1, n) }; })() : null;
 
     const pieceRow = p => {
       const sc = scores[pkey(p)], ok = (sc || 0) >= PASS;
@@ -165,7 +168,7 @@ export default async function programme(el, ctx) {
     <div class="dash" style="margin-top:16px"><div>
       <div class="card"><div class="row between"><h3 style="margin:0">Mes alluwas</h3><span class="small mut">${washed} lavée${washed > 1 ? 's' : ''} sur ${N}</span></div>
         <div class="hz-shelf" aria-label="${washed} alluwas lavées sur ${N}">${shelf}</div>
-        ${nextSurah ? `<p class="small mut" style="margin-top:10px">Prochaine étape : <b>${esc(surah(nextSurah.s).name)}</b> terminée dans ${nextSurah.n} alluwa${nextSurah.n > 1 ? 's' : ''}.</p>` : ''}</div>
+        ${nextSurah ? `<p class="small mut" style="margin-top:10px">Prochaine étape : <b>${esc(surah(nextSurah.s).name)}</b> terminée ${nextSurah.n === 1 && cur ? 'avec l\'alluwa du jour' : `dans ${nextSurah.n} alluwa${nextSurah.n > 1 ? 's' : ''}`}.</p>` : ''}</div>
       <div class="card"><h3>Mes 12 dernières semaines</h3><div class="hz-cal">${cal.join('')}</div>
         <p class="small mut" style="margin-top:8px"><i class="hz-k on"></i> alluwa lavée <i class="hz-k miss"></i> jour d'étude manqué <i class="hz-k rest"></i> repos</p></div>
     </div><div class="stack">

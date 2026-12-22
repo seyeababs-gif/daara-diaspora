@@ -57,7 +57,7 @@ def page(path, title, desc, body, jsonld=(), prio='0.6'):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{canon}">
-<meta property="og:image" content="{SITE}/assets/og-share.jpg">
+<meta property="og:image" content="{SITE}/assets/og-alluwa.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e4d3c">
@@ -260,7 +260,7 @@ arr = arr[arr.index('['):arr.index('];') + 1]
 HOME_FAQ = json.loads(subprocess.run(['node', '-e', f'console.log(JSON.stringify({arr}))'], capture_output=True, text=True, check=True).stdout)
 LD = [
     {"@context": "https://schema.org", "@type": "EducationalOrganization", "@id": f"{SITE}/#org", "name": "Alkabirou", "url": f"{SITE}/",
-     "logo": f"{SITE}/assets/icon-512.png", "image": f"{SITE}/assets/og-share.jpg",
+     "logo": f"{SITE}/assets/icon-512.png", "image": f"{SITE}/assets/og-alluwa.jpg",
      "description": "Plateforme pour apprendre, réciter et mémoriser le Coran : récitation corrigée, écoute animée et cours en direct avec des enseignants vérifiés.",
      "slogan": "Apprendre. Réciter. Mémoriser.", "areaServed": ["SN", "FR", "BE", "CH", "CA", "CI", "ML", "GN", "MR", "GM"],
      "knowsLanguage": ["fr", "wo", "ar", "en", "ff"]},

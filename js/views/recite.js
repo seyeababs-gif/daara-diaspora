@@ -132,6 +132,9 @@ export default async function recite(el, ctx, params = []) {
   const G = { ...{ scope: 'amma', one: 67, n: 3, rounds: 5 }, ...loadG().set, ...(TEST?.defi?.set || {}), round: 0, results: [], cur: null };
   if (DUEL?.r?.length) Object.assign(G, { n: DUEL.k || 3, rounds: DUEL.r.length, fixed: DUEL.r, scopeLabel: DUEL.sc });
   if (pref.s === s) { from = pref.from || 1; to = Math.min(pref.to || to, surah(s).ayahs); }
+  // Ouvert depuis « Mon programme » : #/reciter/<sourate>/<a>-<b>/prog → le passage de l'alluwa du jour.
+  const PROG = !GAME && params[2] === 'prog';
+  if (!GAME && /^\d+-\d+$/.test(params[1] || '')) { const [a1, b1] = params[1].split('-').map(Number); from = Math.max(1, Math.min(a1, surah(s).ayahs)); to = Math.max(from, Math.min(b1, surah(s).ayahs)); }
   if (to - from > 19) to = from + 19; // un passage raisonnable : 20 versets au plus
   let ayahs = null, flat = [], idx = new Map(), maxDone = -1, mic = null, session = null, wake = null, alive = true;
   let rec = [], recLen = 0; // l'enregistrement de la récitation (reste sur le téléphone ; téléchargeable pour signaler un souci)
@@ -440,6 +443,12 @@ export default async function recite(el, ctx, params = []) {
     const errs = [...marks.values()].filter(x => x.state === 'confirmed').length;
     const doneWords = maxDone + 1;
     if (doneWords < 2) { setStatus('Je n\'ai presque rien entendu. Rapprochez-vous du micro et récitez à voix haute.', 'warn'); ses?.dispose?.(); return; }
+    if (PROG) {   // note de la récitation, pour laver l'alluwa du programme
+      let good = 0; flat.forEach((f, i) => { const w = wordEl(`${f.a}:${f.w}`); if (w && w.classList.contains('ok') && !said.has(i) && !w.dataset.hint) good++; });
+      const score = Math.max(0, Math.round(100 * good / (flat.length || 1)));
+      try { localStorage.setItem('alk.hifz.res', JSON.stringify({ s, from, to, score, at: Date.now() })); } catch (e) { /* */ }
+      setTimeout(() => errsBox.insertAdjacentHTML('afterbegin', `<div class="notice ${score >= 80 ? 'good' : 'warn'}" style="text-align:center;margin-bottom:10px"><b>${score}/100</b> · ${score >= 80 ? 'Passage validé pour votre alluwa.' : 'Il faut 80/100 pour laver l\'alluwa : reprenez le passage avec le guide, puis récitez à nouveau.'}<div style="margin-top:8px"><a class="btn sm" href="#/programme">Retour à mon programme</a></div></div>`), 0);
+    }
     if (!errs && doneWords >= flat.length - 1) { setStatus('Macha Allah ! Récitation sans erreur repérée.', 'good'); confetti(); }
     else setStatus(errs ? `Terminé : ${errs} point${errs > 1 ? 's' : ''} à revoir ci-dessous.` : 'Terminé.', errs ? 'warn' : 'good');
     // le texte complet réapparaît pour comparer

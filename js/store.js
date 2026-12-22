@@ -390,6 +390,8 @@ const demo = {
   async updateBooking(id, patch) { Object.assign(D.bookings.find(b => b.id === id), patch); persist(); },
 
   async memorization(child_id) { return Object.fromEntries(D.memo.filter(m => m.child_id === child_id).map(m => [m.surah, m])); },
+  async hifzPlan(child_id) { try { return JSON.parse(localStorage.getItem('demo.hifz.' + child_id) || 'null'); } catch (e) { return null; } },
+  async saveHifz(child_id, plan) { try { plan ? localStorage.setItem('demo.hifz.' + child_id, JSON.stringify(plan)) : localStorage.removeItem('demo.hifz.' + child_id); } catch (e) { /* */ } },
   async setMemo(child_id, surah, item) {
     const i = D.memo.findIndex(m => m.child_id === child_id && m.surah === surah);
     if (!item) { if (i >= 0) D.memo.splice(i, 1); }
@@ -665,6 +667,22 @@ const supa = {
   },
   async updateBooking(id, patch) { ok(await sb.from('bookings').update(patch).eq('id', id)); },
 
+  // Programme de mémorisation : gardé aussi sur l'appareil, pour s'ouvrir sans réseau.
+  async hifzPlan(child_id) {
+    let local = null; try { local = JSON.parse(localStorage.getItem('alk.hifz.' + child_id) || 'null'); } catch (e) { /* */ }
+    try {
+      const { data, error } = await sb.from('hifz_plans').select('plan, updated_at').eq('child_id', child_id).maybeSingle();
+      if (error) throw error;
+      const remote = data?.plan || null;
+      return (local?.saved || 0) > (remote?.saved || 0) ? local : remote;
+    } catch (e) { return local; }
+  },
+  async saveHifz(child_id, plan) {
+    if (plan) plan.saved = Date.now();
+    try { plan ? localStorage.setItem('alk.hifz.' + child_id, JSON.stringify(plan)) : localStorage.removeItem('alk.hifz.' + child_id); } catch (e) { /* */ }
+    const q = plan ? sb.from('hifz_plans').upsert({ child_id, plan, updated_at: new Date().toISOString() }) : sb.from('hifz_plans').delete().eq('child_id', child_id);
+    const { error } = await q; if (error) throw error;
+  },
   async memorization(child_id) {
     const rows = ok(await sb.from('memorization').select('*').eq('child_id', child_id));
     return Object.fromEntries(rows.map(r => [r.surah, { ...r, due_at: ms(r.due_at), last_reviewed_at: ms(r.last_reviewed_at) }]));

@@ -1,0 +1,74 @@
+# « Mon programme » avec un vrai compte : objectif, alluwa du jour (texte arabe), récitation validée, planche lavée,
+# sauvegarde dans la base, reprise sur un autre appareil. Compte supprimé à la fin.
+import os, json, random, urllib.request
+from playwright.sync_api import sync_playwright
+URL = os.environ['SUPABASE_URL']; SR = os.environ['SUPABASE_SERVICE_ROLE_KEY']; B = 'http://localhost:8765/'
+H = {'apikey': SR, 'Authorization': 'Bearer ' + SR, 'Content-Type': 'application/json'}
+def req(m, p, b=None):
+    r = urllib.request.Request(URL + p, method=m, data=json.dumps(b).encode() if b is not None else None, headers=H)
+    with urllib.request.urlopen(r, timeout=30) as x: t = x.read().decode(); return json.loads(t) if t else None
+ok = True
+def check(n, c, d=''):
+    global ok; ok = ok and bool(c); print(('✅ ' if c else '❌ ') + n, '' if c else d)
+tag = str(random.randint(10**5, 10**6)); PW = 'Prog-' + tag + '-aB9!'; uid = None
+EM = f'prog-{tag}@alkabirou.test'
+def login(pg):
+    pg.goto(B + '#/connexion'); pg.wait_for_selector('#em', timeout=40000)
+    pg.fill('#em', EM); pg.fill('#pw', PW); pg.click('#f [type=submit]')
+    pg.wait_for_function("!location.hash.includes('connexion')", timeout=20000); pg.wait_for_timeout(1200)
+try:
+    u = req('POST', '/auth/v1/admin/users', {'email': EM, 'password': PW, 'email_confirm': True, 'user_metadata': {'full_name': 'Awa Programme', 'role': 'student'}})
+    uid = u['id']
+    with sync_playwright() as p:
+        br = p.chromium.launch()
+        c = br.new_context(viewport={'width': 390, 'height': 844}); pg = c.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        login(pg)
+        pg.goto(B + '#/programme'); pg.wait_for_selector('.hz-goal', timeout=30000)
+        pg.click('label.hz-goal:has(input[value=amma])'); pg.click('[data-m="6"]'); pg.wait_for_timeout(400)
+        prev = pg.inner_text('#hz-prev'); print('  aperçu :', prev.replace('\n', ' | ')[:220])
+        check('aperçu du programme (alluwas, date, rythme)', 'alluwas' in prev and 'min' in prev)
+        pg.screenshot(path='programme_choix.png')
+        pg.click('#hz-go'); pg.wait_for_selector('#hz-board', timeout=30000); pg.wait_for_timeout(2500)
+        txt = pg.inner_text('#hz-board'); print('  alluwa :', txt.replace('\n', ' | ')[:200])
+        check('alluwa du jour écrite en arabe sur la planche', any('\u0600' <= ch <= '\u06FF' for ch in txt) and '…' not in txt.split('|')[-1])
+        pg.screenshot(path='programme_jour.png', full_page=True)
+        kid = req('GET', f'/rest/v1/children?select=id&parent_id=eq.{uid}')[0]['id']
+        row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')
+        check('programme enregistré dans la base', row and row[0]['plan']['goal'] == 'amma' and row[0]['plan']['cur'], row)
+        cur = row[0]['plan']['cur']
+        # liens des étapes
+        hrefs = pg.evaluate("[...document.querySelectorAll('.hz-acts a')].map(a=>a.getAttribute('href'))")
+        check('écouter, mémoriser et réciter pointent sur le passage du jour', all(f"/{x['s']}/{x['a']}-{x['b']}" in ' '.join(hrefs) for x in cur['pieces']), hrefs)
+        pg.goto(B + f"#/jeu/memoriser/{cur['pieces'][0]['s']}/{cur['pieces'][0]['a']}-{cur['pieces'][0]['b']}"); pg.wait_for_timeout(3000)
+        g = pg.inner_text('#g'); check('le guide ne travaille que le passage de l\'alluwa', 'Alluwa du jour' in g, g[:120])
+        pg.goto(B + f"#/reciter/{cur['pieces'][0]['s']}/{cur['pieces'][0]['a']}-{cur['pieces'][0]['b']}/prog"); pg.wait_for_timeout(3000)
+        rng = pg.evaluate("[document.querySelector('#rm-from')?.value, document.querySelector('#rm-to')?.value]")
+        check('Réciter s\'ouvre sur les versets de l\'alluwa', rng == [str(cur['pieces'][0]['a']), str(min(cur['pieces'][0]['b'], cur['pieces'][0]['a'] + 19))], rng)
+        for pc in cur['pieces']:   # récitations réussies (le score vient de Réciter)
+            pg.evaluate(f"localStorage.setItem('alk.hifz.res', JSON.stringify({{s:{pc['s']},from:{pc['a']},to:{pc['b']},score:91,at:Date.now()}}))")
+            pg.goto(B + '#/eleve'); pg.wait_for_timeout(1000); pg.goto(B + '#/programme'); pg.wait_for_selector('#hz-wash', timeout=30000); pg.wait_for_timeout(800)
+        check('« Laver l\'alluwa » s\'active après les récitations validées', pg.evaluate("!document.querySelector('#hz-wash').disabled"))
+        pg.click('#hz-wash'); pg.wait_for_timeout(4500)
+        pg.screenshot(path='programme_lavee.png', full_page=True)
+        row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')[0]['plan']
+        check('alluwa lavée et enregistrée (1 sur la planche des lavées)', len(row['done']) == 1 and row['cur'] is None, row.get('done'))
+        fin = [x['s'] for x in cur['pieces'] if x['b'] == {1: 7, 114: 6, 113: 5, 112: 4, 111: 5, 110: 3, 109: 6, 108: 3}.get(x['s'], -1)]
+        if fin:
+            m = req('GET', f'/rest/v1/memorization?select=surah,state&child_id=eq.{kid}')
+            check('les sourates terminées passent en révision', all(any(r['surah'] == s and r['state'] == 'memorized' for r in m) for s in fin), (fin, m))
+        st = pg.inner_text('.hz-stats'); print('  suivi :', st.replace('\n', ' | ')[:200])
+        check('suivi : 1 alluwa lavée et série de 1 jour', '1' in st and '🔥 1' in st, st)
+        check('aucune erreur de page', not errs, errs)
+        # même compte, autre appareil : le programme est retrouvé
+        c2 = br.new_context(viewport={'width': 1280, 'height': 900}); p2 = c2.new_page(); login(p2)
+        p2.goto(B + '#/programme'); p2.wait_for_selector('.hz-stats', timeout=30000); p2.wait_for_timeout(1200)
+        check('programme retrouvé sur un autre appareil', 'Juz Amma' in p2.inner_text('.page-head'))
+        p2.screenshot(path='programme_ordinateur.png', full_page=True)
+        br.close()
+finally:
+    if uid:
+        try: req('DELETE', f"/auth/v1/admin/users/{uid}")
+        except Exception as e: print('NETTOYAGE IMPOSSIBLE', e)
+        print('comptes de test restants :', len(req('GET', f'/rest/v1/profiles?select=id&id=eq.{uid}') or []))
+print('RÉSULTAT', 'OK' if ok else 'ÉCHEC')

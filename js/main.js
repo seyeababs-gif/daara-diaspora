@@ -22,6 +22,7 @@ const ROUTES = {
   'enfant': () => import('./views/kids.js'),
   'eleve': () => import('./views/student.js'),
   'parcours': () => import('./views/course.js'),
+  'programme': () => import('./views/programme.js'),
   'lecon': () => import('./views/lesson.js'),
   'entrainement': () => import('./views/practice.js'),
   'reciter': () => import('./views/recite.js'),
@@ -35,7 +36,7 @@ const ROUTES = {
   'compte': () => import('./views/account.js'),
   'aide': () => import('./views/help.js')
 };
-const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], lecon: ['parent', 'student'], entrainement: ['parent', 'student'], live: ['teacher', 'admin'], akhdari: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
+const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], programme: ['parent', 'student'], lecon: ['parent', 'student'], entrainement: ['parent', 'student'], live: ['teacher', 'admin'], akhdari: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
 const NAV = {
   parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
   student: [['eleve', 'Accueil'], ['enseignants', 'Avec un enseignant'], ['ecoute', 'Écouter'], ['parcours', 'Apprendre seul'], ['compte', 'Compte']],

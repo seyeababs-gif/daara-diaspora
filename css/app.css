@@ -1583,3 +1583,53 @@ body.lx-clip .lx-board.alluwa:has(> .lx-head) { padding-top: calc(var(--alh, 200
 .lx:not(.lx-pl) > .lx-pen, .lx.lx-end > .lx-pen { display: none }
 @media (prefers-reduced-motion: reduce) { .lx > .lx-pen { transition: opacity .2s } }
 #oe-wd[hidden], #oe-date[hidden] { display: none }
+
+/* ——— Mon programme : une alluwa par jour ——— */
+.linklike { background: none; border: 0; padding: 0; color: var(--g); text-decoration: underline; font: inherit; cursor: pointer }
+.hz-setup { display: grid; gap: 14px; max-width: 860px; margin: 0 auto }
+.hz-n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gd); color: #fff; font-size: 14px; margin-right: 6px }
+.hz-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px }
+.hz-goal { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; position: relative }
+.hz-goal input { position: absolute; opacity: 0 }
+.hz-goal:has(input:checked) { border-color: var(--gd); background: var(--gl); box-shadow: 0 0 0 2px var(--gd) inset }
+.hz-goal:has(input:focus-visible) { outline: 3px solid var(--acc) }
+.hz-size { color: var(--g); font-weight: 600 }
+.chip.on { background: var(--gd); color: #fff; border-color: var(--gd) }
+.hz-dur .chip, .hz-days .chip { cursor: pointer; min-height: 40px; padding: 0 14px }
+.hz-date input { border: 0; background: none; padding: 0; width: auto; min-height: 0; color: inherit }
+.hz-prev { text-align: center; padding-bottom: 24px !important; max-width: 560px; margin: 6px auto 0; width: 100% }
+.alluwa .hz-kick, .hz-kick { margin: 0; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 700; color: #7a4a1c }
+.hz-big { font: 700 44px/1.1 var(--font, inherit); margin: 4px 0; color: #1c140c }
+.hz-sub { margin: 0 0 12px }
+.hz-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 }
+.hz-figs div { background: #faf1dc99; border: 1px solid #5a3a1a33; border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px }
+.hz-figs b { font-size: 18px } .hz-figs span { font-size: 12px; color: #5a4228 }
+.hz-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px }
+.hz-stats .card { display: flex; flex-direction: column; gap: 4px; padding: 14px }
+.hz-stats b { font-size: 26px; line-height: 1.1 } .hz-stats b small { font-size: 15px; color: var(--mut); font-weight: 500 }
+.hz-stats .hz-date { font-size: 18px }
+.hz-l { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--mut); font-weight: 600 }
+@media (max-width: 760px) { .hz-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .hz-figs b { font-size: 15px } .hz-big { font-size: 34px } }
+.hz-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 860px) { .hz-hero { grid-template-columns: 1fr } }
+.hz-board { text-align: center; padding-bottom: 26px !important; min-height: 280px }
+.hz-src { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: #7a4a1c } .hz-src .ar { font-size: 18px; color: #1c140c }
+.hz-text { font-size: clamp(24px, 5.4vw, 32px); line-height: 2.1; margin: 4px 0 0; color: #1c140c }
+.hz-num { font-size: .7em; color: #7a4a1c }
+.hz-board.washing .hz-text, .hz-board.washing .hz-src { animation: hz-wash 1.2s ease-in forwards }
+@keyframes hz-wash { 0% { opacity: 1; filter: blur(0) } 60% { opacity: .35; filter: blur(2px) } 100% { opacity: 0; filter: blur(5px); transform: translateY(10px) } }
+@media (prefers-reduced-motion: reduce) { .hz-board.washing .hz-text, .hz-board.washing .hz-src { animation: none; opacity: .2 } }
+.hz-piece { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line) }
+.hz-piece.ok b::before { content: '✓ '; color: var(--g) }
+.hz-acts { display: flex; flex-wrap: wrap; gap: 6px }
+.hz-wash { width: 100%; margin-top: 12px }
+.hz-rest, .hz-done { text-align: center }
+.hz-shelf { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px }
+.hz-shelf i { width: 11px; height: 16px; border-radius: 6px 6px 3px 3px; background: var(--sand); opacity: .7 }
+.hz-shelf i.on { background: linear-gradient(#d8b07a, #b98952); opacity: 1; box-shadow: inset 0 0 0 1px #6e421c55 }
+.hz-shelf i.now { background: #e9d3a6; opacity: 1; box-shadow: 0 0 0 2px var(--acc) }
+.hz-cal { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; margin-top: 10px; overflow-x: auto }
+.hz-cal i, .hz-k { width: 12px; height: 12px; border-radius: 3px; background: var(--sand); display: inline-block; vertical-align: middle }
+.hz-cal i.on, .hz-k.on { background: var(--g) } .hz-cal i.miss, .hz-k.miss { background: var(--redl); box-shadow: inset 0 0 0 1px var(--red) }
+.hz-cal i.rest, .hz-k.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--line) } .hz-cal i.out { opacity: .25 }
+.hz-rev { padding: 8px 0; border-top: 1px solid var(--line); gap: 8px }

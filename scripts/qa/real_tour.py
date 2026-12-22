@@ -10,7 +10,7 @@ def req(m, p, b=None):
 tag = str(random.randint(10**5, 10**6)); PW = 'Tour-' + tag + '-aB9!'; users = {}
 PAGES = {
   'guest': ['', 'enseignants', 'ecoute', 'ecoute/107', 'direct', 'parcours', 'connexion', 'inscription', 'inscription/enseignant', 'aide'],
-  'S': ['eleve', 'enseignants', 'ecoute', 'parcours', 'entrainement', 'reciter', 'reciter/112', 'akhdari', 'progression', 'direct', 'compte', 'aide'],
+  'S': ['eleve', 'enseignants', 'ecoute', 'parcours', 'programme', 'entrainement', 'reciter', 'reciter/112', 'akhdari', 'progression', 'direct', 'compte', 'aide'],
   'T': ['enseignant', 'progression', 'profil-enseignant', 'live', 'ecoute', 'compte', 'aide'],
   'A': ['admin', 'enseignants', 'compte'],
 }

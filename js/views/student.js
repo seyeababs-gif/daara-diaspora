@@ -112,6 +112,7 @@ export default async function student(el, ctx) {
       <div class="bar g" style="margin:6px 0 0"><i style="width:${Math.max(2, Math.round(path.pct * 100))}%"></i></div>
       <div class="step-next"><span class="small mut">${esc(step.kind)}</span><b>${esc(step.title)}</b></div>
       <a class="btn block" href="${step.href}">▶ ${path.pct ? 'Continuer' : 'Commencer'}</a>
+      <a class="btn ghost block hz-entry" href="#/programme" style="margin-top:8px">🪵 Mon programme : une alluwa par jour</a>
       <div class="quick">
         ${practicable(lessons).length ? `<a class="quick-t" href="#/entrainement">${QI.train}S'entraîner${due2 ? `<i class="drill-due">${due2}</i>` : ''}</a>` : ''}
         <a class="quick-t" href="#/ecoute/${current}">${QI.listen}Écouter</a>

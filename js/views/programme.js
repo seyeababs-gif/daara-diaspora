@@ -1,0 +1,228 @@
+// « Mon programme » : mémoriser le Coran en autonomie, une alluwa par jour, avec un objectif et un suivi.
+import { $, $$, esc, toast, modal, confirmBox, confetti, empty } from '../lib/dom.js';
+import { surah, SURAHS } from '../data/surahs.js';
+import { getSurahText } from '../data/quran.js';
+import { schedule, isDue } from '../lib/srs.js';
+import * as H from '../lib/hifz.js';
+
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const fDate = k => { const [y, m, d] = k.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const pkey = p => `${p.s}:${p.a}-${p.b}`;
+const PASS = 80;
+
+export default async function programme(el, ctx) {
+  const api = ctx.api, adult = ctx.me.role === 'student';
+  const learners = await ctx.children();
+  if (!learners.length) { el.innerHTML = `<div class="card">${empty('Aucun apprenant', 'Ajoutez d\'abord un enfant depuis le tableau de bord.', '<a class="btn" href="#/parent">Tableau de bord</a>')}</div>`; return; }
+  const who = learners.find(k => k.id === ctx.state.childId) || learners[0];
+  ctx.state.childId = who.id;
+  const [plan0, memo] = await Promise.all([api.hifzPlan(who.id), api.memorization(who.id)]);
+  let plan = plan0;
+  const vous = (a, b) => (adult ? a : b);
+  const save = async () => { try { await api.saveHifz(who.id, plan); } catch (e) { toast('Enregistré sur cet appareil : la synchronisation reprendra avec le réseau.'); } };
+  const tabs = !adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${esc(k.first_name)}</button>`).join('')}</div>` : '';
+
+  // Résultat d'une récitation faite dans Réciter pour l'alluwa du jour
+  try {
+    const r = JSON.parse(localStorage.getItem('alk.hifz.res') || 'null');
+    if (r && plan?.cur && Date.now() - r.at < 6 * 36e5) {
+      const p = plan.cur.pieces.find(x => x.s === r.s && r.from <= x.a && r.to >= Math.min(x.b, x.a + 19));
+      if (p) { plan.cur.scores = plan.cur.scores || {}; plan.cur.scores[pkey(p)] = Math.max(plan.cur.scores[pkey(p)] || 0, r.score); await save(); }
+      localStorage.removeItem('alk.hifz.res');
+    }
+  } catch (e) { /* */ }
+
+  if (!plan) return setup();
+  return dashboard();
+
+  /* =================== Choisir son objectif =================== */
+  function setup(prev) {
+    const known = new Set(Object.entries(memo).filter(([, m]) => m.state === 'memorized').map(([s]) => +s));
+    const f = { goal: prev?.goal || 'amma', a: prev?.a || 67, b: prev?.b || 78, months: 12, target: '', days: prev?.days || [1, 2, 3, 4, 5, 6] };
+    const sOpt = v => SURAHS.map(x => `<option value="${x.num}" ${x.num === v ? 'selected' : ''}>${x.num}. ${esc(x.name)}</option>`).join('');
+    el.className = 'wrap';
+    el.innerHTML = `
+    <div class="page-head"><div><h2>${vous('Mon programme de mémorisation', `Programme de ${esc(who.first_name)}`)}</h2>
+      <p class="mut">Comme au daara : chaque jour, une nouvelle <b>alluwa</b>. On l'écoute, on la mémorise, on la récite sans faute, puis on lave la planche pour passer à la suivante.</p></div></div>
+    ${tabs}
+    <div class="hz-setup">
+      <div class="card"><h3><span class="hz-n">1</span> Que voulez-vous mémoriser ?</h3>
+        <div class="hz-goals">${H.HGOALS.map(g => `<label class="hz-goal"><input type="radio" name="hg" value="${g.id}" ${g.id === f.goal ? 'checked' : ''}><b>${esc(g.name)}</b><span class="small mut">${esc(g.desc)}</span><span class="small hz-size" data-size="${g.id}"></span></label>`).join('')}</div>
+        <div class="row hz-custom" ${f.goal === 'sourates' ? '' : 'hidden'} style="gap:8px;margin-top:10px;flex-wrap:wrap"><label class="small">De <select id="hz-a" style="width:auto">${sOpt(f.a)}</select></label><label class="small">à <select id="hz-b" style="width:auto">${sOpt(f.b)}</select></label></div>
+      </div>
+      <div class="card"><h3><span class="hz-n">2</span> En combien de temps ?</h3>
+        <div class="chips hz-dur">${H.DURATIONS.map(([m, l]) => `<button type="button" class="chip ${m === f.months ? 'on' : ''}" data-m="${m}">${l}</button>`).join('')}<label class="chip hz-date">Date : <input type="date" id="hz-t" min="${H.addMonths(H.dayKey(), 0)}"></label></div>
+        <h3 style="margin-top:16px"><span class="hz-n">3</span> Quels jours ${vous('étudiez-vous', 'étudie-t-il')} ?</h3>
+        <div class="chips hz-days">${H.WEEKDAYS.map(([d, l]) => `<button type="button" class="chip ${f.days.includes(d) ? 'on' : ''}" data-d="${d}" aria-pressed="${f.days.includes(d)}">${l}</button>`).join('')}</div>
+        <p class="small mut" style="margin-top:6px">Les jours de repos ne cassent pas la série. Au daara, on se repose souvent le jeudi ou le vendredi.</p>
+      </div>
+      <div class="hz-prev alluwa" id="hz-prev" aria-live="polite"></div>
+      <div class="row" style="justify-content:center;margin:8px 0 24px"><button class="btn big" id="hz-go">Commencer mon programme</button></div>
+    </div>`;
+    const sizes = () => H.HGOALS.forEach(g => {
+      const order = g.order(f.a, f.b), seq = H.sequence(order, known), all = H.sequence(order);
+      const k = order.filter(s => known.has(s)).length, w = seq.reduce((x, v) => x + v.w, 0);
+      const box = el.querySelector(`[data-size="${g.id}"]`); if (box) box.textContent = `${order.length} sourate${order.length > 1 ? 's' : ''} · ${all.length} versets · ${H.fmtPages(all.reduce((x, v) => x + v.w, 0))}${k ? ` · ${k} déjà acquise${k > 1 ? 's' : ''}` : ''}${!w ? ' · déjà tout acquis' : ''}`;
+    });
+    const preview = () => {
+      const p = H.createPlan({ goal: f.goal, a: f.a, b: f.b, months: f.months, target: f.target || null, days: f.days, memorized: known });
+      const st = H.status(p), pc = H.pace(st.daily), cur = st.cur;
+      const end = st.totalAlluwas && st.leftDays > st.totalAlluwas * 1.15 ? `Avec au moins 3 lignes par alluwa, ce sera fini avant la date : vers ${st.totalAlluwas} jours d'étude.` : '';
+      $('#hz-prev', el).innerHTML = !p.total ? `<p class="hz-big">MashaAllah !</p><p>Toutes ces sourates sont déjà marquées comme mémorisées. Choisissez un objectif plus grand.</p>` : `
+        <p class="hz-kick">Votre programme</p>
+        <p class="hz-big">${st.totalAlluwas} alluwas</p>
+        <p class="hz-sub">jusqu'au <b>${fDate(p.target)}</b> · ${f.days.length} jour${f.days.length > 1 ? 's' : ''} d'étude par semaine</p>
+        <div class="hz-figs"><div><b>${H.fmtPages(Math.max(st.daily, H.MIN_LETTERS))}</b><span>par alluwa</span></div><div><b>≈ ${pc.minutes} min</b><span>par jour, révisions comprises</span></div><div><b>${H.fmtPages(p.total)}</b><span>à apprendre</span></div></div>
+        <p><span class="chip ${pc.level[1]}">${pc.level[0]}</span> ${esc(pc.level[2])}</p>
+        ${end ? `<p class="small">${end}</p>` : ''}
+        ${cur ? `<p class="small" style="margin-top:8px">Première alluwa : <b>${esc(H.piecesText(cur.pieces))}</b></p>` : ''}`;
+      $('#hz-go', el).disabled = !p.total || !f.days.length;
+    };
+    el.addEventListener('change', e => {
+      if (e.target.name === 'hg') { f.goal = e.target.value; el.querySelector('.hz-custom').hidden = f.goal !== 'sourates'; }
+      if (e.target.id === 'hz-a') f.a = +e.target.value;
+      if (e.target.id === 'hz-b') f.b = +e.target.value;
+      if (e.target.id === 'hz-t') { f.target = e.target.value; $$('.hz-dur [data-m]', el).forEach(x => x.classList.remove('on')); }
+      sizes(); preview();
+    });
+    el.addEventListener('click', async e => {
+      const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('programme'); }
+      const m = e.target.closest('[data-m]'); if (m) { f.months = +m.dataset.m; f.target = ''; $('#hz-t', el).value = ''; $$('.hz-dur [data-m]', el).forEach(x => x.classList.toggle('on', x === m)); return preview(); }
+      const d = e.target.closest('[data-d]');
+      if (d) { const v = +d.dataset.d; f.days = f.days.includes(v) ? f.days.filter(x => x !== v) : [...f.days, v]; d.classList.toggle('on', f.days.includes(v)); d.setAttribute('aria-pressed', f.days.includes(v)); return preview(); }
+      if (e.target.closest('#hz-go')) {
+        if (!f.days.length) return toast('Choisissez au moins un jour d\'étude.', 'bad');
+        plan = H.createPlan({ goal: f.goal, a: f.a, b: f.b, months: f.months, target: f.target || null, days: f.days, memorized: known });
+        await save(); confetti(); toast('Votre programme commence aujourd\'hui. Bismillah !', 'good');
+        ctx.go('programme');
+      }
+    });
+    sizes(); preview();
+  }
+
+  /* =================== Le tableau de bord =================== */
+  async function dashboard() {
+    const today = H.dayKey();
+    let st = H.status(plan, today);
+    // L'alluwa reste sur la planche tant qu'elle n'est pas lavée (règle du daara) ; une nouvelle est écrite le jour d'étude.
+    if (!plan.cur && !st.finished && st.isStudy && !st.doneToday) { plan.cur = { ...st.cur, day: today, scores: {} }; await save(); st = H.status(plan, today); }
+    const g = H.hgoal(plan.goal), cur = plan.cur, pc = H.pace(st.daily);
+    const texts = cur ? await Promise.all([...new Set(cur.pieces.map(p => p.s))].map(async s => [s, await getSurahText(s).catch(() => null)])) : [];
+    const T = Object.fromEntries(texts);
+    const scores = cur?.scores || {};
+    const ready = cur && cur.pieces.every(p => (scores[pkey(p)] || 0) >= PASS);
+    const gap = Math.round(st.gapDays);
+    const gapChip = st.finished ? '' : gap >= 1 ? `<span class="chip ok">En avance de ${gap} jour${gap > 1 ? 's' : ''}</span>` : gap <= -1 ? `<span class="chip warn">${-gap} jour${gap < -1 ? 's' : ''} de retard</span>` : '<span class="chip ok">Dans les temps</span>';
+    const grow = st.baseDaily ? Math.round((st.daily / st.baseDaily - 1) * 100) : 0;
+    const due = Object.entries(memo).filter(([, m]) => isDue(m)).map(([s]) => +s);
+    const washed = plan.done.length, N = Math.max(st.totalAlluwas, washed + (cur ? 1 : 0));
+    const nextSurah = !st.finished ? (() => { const seq = st.seq; let i = plan.p, s = seq[i]?.s, w = 0; while (i < seq.length && seq[i].s === s) w += seq[i++].w; return { s, n: Math.max(1, Math.ceil(w / Math.max(st.daily, H.MIN_LETTERS))) }; })() : null;
+
+    const pieceRow = p => {
+      const sc = scores[pkey(p)], ok = (sc || 0) >= PASS;
+      return `<div class="hz-piece ${ok ? 'ok' : ''}"><div><b>${esc(surah(p.s).name)}</b> <span class="mut small">versets ${p.a}${p.b > p.a ? `–${p.b}` : ''}</span>${sc != null ? ` <span class="chip ${ok ? 'ok' : 'warn'}">${sc}/100</span>` : ''}</div>
+        <div class="hz-acts"><a class="btn ghost sm" href="#/ecoute/${p.s}/${p.a}-${p.b}">🎧 Écouter</a><a class="btn ghost sm" href="#/jeu/memoriser/${p.s}/${p.a}-${p.b}">🧠 Mémoriser</a><a class="btn ${ok ? 'ghost' : ''} sm" href="#/reciter/${p.s}/${p.a}-${p.b}/prog">🎙️ Réciter</a></div></div>`;
+    };
+    const board = cur ? `<div class="hz-board alluwa" id="hz-board">
+        <p class="hz-kick">Alluwa n° ${washed + 1}${cur.day && cur.day < today ? ' · à terminer' : ' · aujourd\'hui'}</p>
+        ${cur.pieces.map(p => `<p class="hz-src">${esc(surah(p.s).name)} <span class="ar">${surah(p.s).ar}</span></p><p class="ar hz-text" dir="rtl" lang="ar">${(T[p.s] || []).slice(p.a - 1, p.b).map((t, i) => `${esc(t)} <span class="hz-num">﴿${AR(p.a + i)}﴾</span>`).join(' ') || '…'}</p>`).join('')}
+      </div>` : '';
+    const heroSide = st.finished ? `<div class="card hz-done"><div style="font-size:54px">🏆</div><h2>MashaAllah, objectif atteint !</h2><p>${esc(g.name)} : ${washed} alluwas lavées. Gardez-les vivantes avec la révision chaque jour.</p><button class="btn" id="hz-new">Choisir un nouvel objectif</button></div>`
+      : cur ? `<div class="card"><h3>Les étapes de l'alluwa</h3><p class="small mut">Écoutez, mémorisez avec le guide, puis récitez chaque passage : à partir de ${PASS}/100, il est validé.</p>
+          ${cur.pieces.map(pieceRow).join('')}
+          <button class="btn big hz-wash" id="hz-wash" ${ready ? '' : 'disabled'}>🫧 Laver l'alluwa</button>
+          <p class="small" style="text-align:center;margin-top:8px"><button class="linklike" id="hz-self" type="button">${vous('Je l\'ai récitée à mon maître, sans erreur', 'Il l\'a récitée à son maître, sans erreur')}</button></p></div>`
+        : st.doneToday ? `<div class="card hz-rest"><div style="font-size:46px">✨</div><h3>Alluwa du jour lavée</h3><p class="mut">Revenez demain pour la suivante. En attendant, la révision garde ce qui est appris.</p><button class="btn ghost" id="hz-more">Prendre de l'avance : alluwa suivante</button></div>`
+          : `<div class="card hz-rest"><div style="font-size:46px">🌙</div><h3>Jour de repos</h3><p class="mut">Pas de nouvelle alluwa aujourd'hui. C'est le bon moment pour réviser.</p><button class="btn ghost" id="hz-more">Prendre de l'avance quand même</button></div>`;
+
+    // L'étagère : une petite alluwa par jour d'étude du programme
+    const shelf = Array.from({ length: Math.min(N, 1600) }, (_, i) => {
+      const d = plan.done[i];
+      return `<i class="${d ? 'on' : i === washed && cur ? 'now' : ''}" title="${d ? `n° ${i + 1} · ${esc(H.piecesText(d.pieces))}` : `n° ${i + 1}`}"></i>`;
+    }).join('');
+    // Calendrier des 12 dernières semaines
+    const on = new Set(plan.active || []), cal = [];
+    const t0 = new Date(); t0.setDate(t0.getDate() - 83);
+    for (let i = 0; i < 84; i++) { const d = new Date(t0); d.setDate(t0.getDate() + i); const k = H.dayKey(d), study = plan.days.includes(d.getDay());
+      cal.push(`<i class="${on.has(k) ? 'on' : k < plan.start || k > today ? 'out' : study && k < today ? 'miss' : study ? '' : 'rest'}" title="${fDate(k)}"></i>`); }
+    const rec = H.recent(plan, 5);
+
+    el.className = 'wrap';
+    el.innerHTML = `
+    <div class="page-head"><div><h2>${vous('Mon programme', `Programme de ${esc(who.first_name)}`)}</h2><p class="mut">${esc(g.name)} · ${plan.days.length} jours par semaine · jusqu'au ${fDate(plan.target)}</p></div>
+      <div class="row"><button class="btn ghost sm" id="hz-edit">Modifier</button></div></div>
+    ${tabs}
+    <div class="hz-stats">
+      <div class="card"><span class="hz-l">Alluwas lavées</span><b>${washed}<small> / ${N}</small></b><div class="bar g"><i style="width:${Math.min(100, washed / Math.max(1, N) * 100)}%"></i></div></div>
+      <div class="card"><span class="hz-l">Progression</span><b>${Math.floor(st.pct * 100)} %</b><span class="small mut">${H.fmtPages(st.doneW)} sur ${H.fmtPages(plan.total)}</span></div>
+      <div class="card"><span class="hz-l">Série</span><b>🔥 ${st.streak}</b><span class="small mut">jour${st.streak > 1 ? 's' : ''} d'étude d'affilée</span></div>
+      <div class="card"><span class="hz-l">Fin prévue</span><b class="hz-date">${fDate(plan.target)}</b>${gapChip}</div>
+    </div>
+    ${!st.finished && gap <= -1 && grow > 3 ? `<p class="notice warn">Pour tenir la date, chaque alluwa grandit un peu (+${grow} %). Si c'est trop, <button class="linklike" id="hz-edit2" type="button">repoussez la date</button>.</p>` : ''}
+    ${st.eta && !st.finished ? `<p class="small mut" style="margin:-4px 0 12px">À votre rythme des 3 dernières semaines, vous finiriez le <b>${fDate(st.eta)}</b>.</p>` : ''}
+    <div class="hz-hero">${board}${heroSide}</div>
+    <div class="dash" style="margin-top:16px"><div>
+      <div class="card"><div class="row between"><h3 style="margin:0">Mes alluwas</h3><span class="small mut">${washed} lavée${washed > 1 ? 's' : ''} sur ${N}</span></div>
+        <div class="hz-shelf" aria-label="${washed} alluwas lavées sur ${N}">${shelf}</div>
+        ${nextSurah ? `<p class="small mut" style="margin-top:10px">Prochaine étape : <b>${esc(surah(nextSurah.s).name)}</b> terminée dans ${nextSurah.n} alluwa${nextSurah.n > 1 ? 's' : ''}.</p>` : ''}</div>
+      <div class="card"><h3>Mes 12 dernières semaines</h3><div class="hz-cal">${cal.join('')}</div>
+        <p class="small mut" style="margin-top:8px"><i class="hz-k on"></i> alluwa lavée <i class="hz-k miss"></i> jour d'étude manqué <i class="hz-k rest"></i> repos</p></div>
+    </div><div class="stack">
+      <div class="card"><h3>Révision proche</h3><p class="small mut">Au daara, on relit chaque jour les dernières leçons. Récitez-les une fois.</p>
+        ${rec.length ? rec.map(d => `<div class="row between hz-rev"><span>n° ${d.n} · ${esc(H.piecesText(d.pieces))}</span><a class="btn ghost sm" href="#/reciter/${d.pieces[0].s}/${d.pieces[0].a}-${d.pieces[0].b}">Réciter</a></div>`).join('') : '<p class="small mut">Vos alluwas lavées apparaîtront ici.</p>'}</div>
+      <div class="card"><h3>Révision des sourates</h3>
+        ${due.length ? `<p class="small mut">${due.length} sourate${due.length > 1 ? 's' : ''} à réviser aujourd'hui, pour ne pas les oublier.</p>${due.slice(0, 6).map(s => `<div class="row between hz-rev"><span>${esc(surah(s).name)}</span><a class="btn ghost sm" href="#/reciter/${s}">Réciter</a></div>`).join('')}<a class="btn sm" href="#/entrainement" style="margin-top:8px">Toute la révision</a>`
+          : '<p class="small mut">Rien à réviser aujourd\'hui. Chaque sourate terminée revient ici à intervalles de plus en plus longs.</p>'}</div>
+      <div class="card"><h3>Le rythme</h3><p><span class="chip ${pc.level[1]}">${pc.level[0]}</span></p><p class="small mut">${H.fmtPages(Math.max(st.daily, H.MIN_LETTERS))} par alluwa · ≈ ${pc.minutes} min par jour d'étude. ${esc(pc.level[2])}</p></div>
+    </div></div>`;
+
+    el.onclick = async e => {
+      const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('programme'); }
+      if (e.target.closest('#hz-wash')) return doWash(false);
+      if (e.target.closest('#hz-self')) {
+        if (!await confirmBox('Laver l\'alluwa', vous('Vous confirmez avoir récité toute l\'alluwa sans erreur, à votre maître ou à un proche ?', `${who.first_name} a-t-il récité toute l'alluwa sans erreur ?`), 'Oui, laver l\'alluwa')) return;
+        return doWash(true);
+      }
+      if (e.target.closest('#hz-more')) { const s2 = H.status(plan); if (s2.finished) return; const c = H.cut(s2.seq, plan.p, Math.max(s2.daily, s2.baseDaily)); plan.cur = { ...c, day: today, scores: {} }; await save(); return ctx.go('programme'); }
+      if (e.target.closest('#hz-new')) { plan = null; await api.saveHifz(who.id, null); return ctx.go('programme'); }
+      if (e.target.closest('#hz-edit') || e.target.closest('#hz-edit2')) return edit();
+    };
+
+    async function doWash(self) {
+      const board = $('#hz-board', el);
+      board?.classList.add('washing');
+      const finished = H.wash(plan, plan.cur, scores, self);
+      await save();
+      for (const s of finished) { try { await api.setMemo(who.id, s, schedule(memo[s] || {}, 5)); } catch (e) { /* */ } }
+      setTimeout(() => {
+        confetti();
+        toast(finished.length ? `Alluwa lavée ! ${finished.map(s => surah(s).name).join(', ')} : sourate terminée, elle part en révision.` : 'Alluwa lavée ! MashaAllah.', 'good');
+        ctx.go('programme');
+      }, 1300);
+    }
+    async function edit() {
+      const r = await modal({
+        title: 'Modifier le programme',
+        body: `<label class="f" for="ed-t">Date de fin</label><input type="date" id="ed-t" value="${plan.target}" min="${today}">
+          <label class="f">Jours d'étude</label><div class="chips" id="ed-d">${H.WEEKDAYS.map(([d, l]) => `<button type="button" class="chip ${plan.days.includes(d) ? 'on' : ''}" data-d="${d}">${l}</button>`).join('')}</div>
+          <p class="small mut" style="margin-top:10px">Ce qui est déjà appris est gardé : seules les prochaines alluwas sont recalculées.</p>
+          <p style="margin-top:14px"><button class="btn danger sm" type="button" id="ed-x">Arrêter et choisir un autre objectif</button></p>`,
+        onMount: (ov, close) => {
+          ov.querySelector('#ed-d').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) b.classList.toggle('on'); });
+          ov.querySelector('#ed-x').addEventListener('click', async () => {
+            close(null);
+            if (!await confirmBox('Arrêter le programme', 'Les sourates terminées restent mémorisées et continuent de revenir en révision.', 'Arrêter', true)) return;
+            plan = null; await api.saveHifz(who.id, null); ctx.go('programme');
+          });
+        },
+        actions: [{ label: 'Annuler', value: null, ghost: true }, { label: 'Enregistrer', value: ov => ({ t: ov.querySelector('#ed-t').value, d: [...ov.querySelectorAll('#ed-d .on')].map(b => +b.dataset.d) }) }]
+      });
+      if (!r || !plan) return;
+      if (!r.d.length) return toast('Gardez au moins un jour d\'étude.', 'bad');
+      plan.target = r.t && r.t > today ? r.t : plan.target; plan.days = r.d;
+      if (plan.cur && !Object.keys(plan.cur.scores || {}).length && plan.cur.day === today) plan.cur = null;   // l'alluwa du jour est réécrite au nouveau rythme
+      await save(); toast('Programme mis à jour.', 'good'); ctx.go('programme');
+    }
+  }
+}

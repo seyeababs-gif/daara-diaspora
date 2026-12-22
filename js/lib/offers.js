@@ -38,7 +38,10 @@ export function normalize(o) {
   else { x.price_hour = 0; x.visibility = x.visibility === 'public' ? 'public' : 'private'; x.capacity = x.visibility === 'public' ? seats(x) : 1; }
   x.duration_min = DURATIONS.includes(+x.duration_min) ? +x.duration_min : 45;
   x.languages = (x.languages || []).filter(Boolean);
-  x.slots = (x.slots || []).map(s => ({ weekday: +s.weekday, start_minute_utc: +s.start_minute_utc })).sort((a, b) => a.weekday - b.weekday || a.start_minute_utc - b.start_minute_utc);
+  // Deux sortes d'horaires : chaque semaine {weekday, start_minute_utc} ou une seule fois {at} (instant UTC).
+  const wk = (x.slots || []).filter(s => s && s.at == null).map(s => ({ weekday: +s.weekday, start_minute_utc: +s.start_minute_utc })).sort((a, b) => a.weekday - b.weekday || a.start_minute_utc - b.start_minute_utc);
+  const once = (x.slots || []).filter(s => s && s.at != null && !isNaN(Date.parse(s.at))).map(s => ({ at: new Date(s.at).toISOString() })).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  x.slots = [...wk, ...once];
   x.subject = x.level === 'akhdari' ? 'akhdari' : 'coran';
   x.audience = AUDIENCES[x.audience] ? x.audience : 'adultes';
   x.gender = GENDERS[x.gender] ? x.gender : 'mixte';
@@ -51,14 +54,20 @@ export function problems(o) {
   if (!o.level) p.push('Choisissez ce que vous enseignez.');
   if (!o.languages?.length) p.push('Indiquez au moins une langue parlée pendant le cours.');
   if (!o.free && !(+o.price_hour >= PRICE_MIN)) p.push(`Indiquez le prix d'une heure (au moins ${PRICE_MIN} €).`);
-  if (!o.slots?.length) p.push('Ajoutez au moins un horaire dans la semaine.');
+  if (!o.slots?.length) p.push('Ajoutez au moins un horaire : chaque semaine ou à une date précise.');
+  else if (!o.slots.some(s => s.at == null || Date.parse(s.at) > Date.now())) p.push('Les dates de ce cours sont toutes passées : ajoutez un horaire à venir.');
   return p;
 }
 const MIN = 6e4, DAY = 864e5;
 /** Les horaires de deux cours se chevauchent-ils ? (minutes depuis lundi 0 h, heure de Dakar = UTC) */
 export function overlaps(a, b) {
-  const span = o => o.slots.map(s => { const st = ((s.weekday + 6) % 7) * 1440 + s.start_minute_utc; return [st, st + o.duration_min]; });
-  for (const [s1, e1] of span(a)) for (const [s2, e2] of span(b)) if (s1 < e2 && s2 < e1) return true;
+  // Horaire de la semaine : minutes depuis lundi 0 h. Séance ponctuelle : comparée à sa vraie date (avec une autre
+  // séance ponctuelle) ou à son jour de la semaine (avec un horaire qui revient chaque semaine).
+  const wk = s => { const d = s.at ? new Date(s.at) : null; const st = d ? ((d.getUTCDay() + 6) % 7) * 1440 + d.getUTCHours() * 60 + d.getUTCMinutes() : ((s.weekday + 6) % 7) * 1440 + s.start_minute_utc; return st; };
+  for (const x of a.slots || []) for (const y of b.slots || []) {
+    if (x.at && y.at) { const s1 = Date.parse(x.at), s2 = Date.parse(y.at); if (s1 < s2 + b.duration_min * MIN && s2 < s1 + a.duration_min * MIN) return true; continue; }
+    const s1 = wk(x), s2 = wk(y); if (s1 < s2 + b.duration_min && s2 < s1 + a.duration_min) return true;
+  }
   return false;
 }
 /** Prochaines séances d'un cours sur N jours. */
@@ -66,8 +75,10 @@ export function nextSessions(o, days = 14, leadMs = 3 * 36e5) {
   const out = [], base = new Date(); base.setUTCHours(0, 0, 0, 0);
   for (let i = 0; i <= days; i++) {
     const d = base.getTime() + i * DAY, wd = new Date(d).getUTCDay();
-    for (const s of o.slots || []) if (s.weekday === wd) { const t = d + s.start_minute_utc * MIN; if (t > Date.now() + leadMs) out.push(t); }
+    for (const s of o.slots || []) if (s.at == null && s.weekday === wd) { const t = d + s.start_minute_utc * MIN; if (t > Date.now() + leadMs) out.push(t); }
   }
+  // Séances ponctuelles : affichées dès qu'elles sont publiées (jusqu'à 3 mois à l'avance).
+  for (const s of o.slots || []) if (s.at != null) { const t = Date.parse(s.at); if (t > Date.now() + leadMs && t < Date.now() + 92 * DAY) out.push(t); }
   return out.sort((a, b) => a - b);
 }
 /** Salle commune d'une séance de groupe : la même pour tous les inscrits. */

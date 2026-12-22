@@ -368,7 +368,7 @@ const demo = {
     const tt = D.teachers.find(x => x.id === o.teacher_id), cc = D.children.find(x => x.id === child_id);
     if (!tt?.verified) throw new Error('Cet enseignant n\'est pas encore disponible.');
     if (starts_at < Date.now() + 36e5) throw new Error('Ce créneau est trop proche, choisissez-en un autre.');
-    const d = new Date(starts_at); if (!o.slots.some(s => s.weekday === d.getUTCDay() && s.start_minute_utc === d.getUTCHours() * 60 + d.getUTCMinutes())) throw new Error('Cet horaire ne fait pas partie du cours.');
+    const d = new Date(starts_at); if (!o.slots.some(s => s.at != null ? Date.parse(s.at) === d.getTime() : s.weekday === d.getUTCDay() && s.start_minute_utc === d.getUTCHours() * 60 + d.getUTCMinutes())) throw new Error('Cet horaire ne fait pas partie du cours.');
     if (o.audience === 'enfants' && cc?.is_adult) throw new Error('Ce cours est réservé aux enfants.');
     if (o.audience === 'adultes' && cc && !cc.is_adult) throw new Error('Ce cours est réservé aux adultes.');
     const here = D.bookings.filter(b => b.offer_id === o.id && b.starts_at === starts_at && b.status !== 'cancelled');

@@ -1582,3 +1582,4 @@ body.lx-clip .lx-board.alluwa:has(> .lx-head) { padding-top: calc(var(--alh, 200
 .lx > .lx-pen.on { opacity: 1 }
 .lx:not(.lx-pl) > .lx-pen, .lx.lx-end > .lx-pen { display: none }
 @media (prefers-reduced-motion: reduce) { .lx > .lx-pen { transition: opacity .2s } }
+#oe-wd[hidden], #oe-date[hidden] { display: none }

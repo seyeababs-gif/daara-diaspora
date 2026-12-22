@@ -72,5 +72,13 @@ export function slotFrom(weekday, minute, tz) {
   }
   return { weekday, start_minute_utc: minute };
 }
+/** Date (AAAA-MM-JJ) et heure saisies dans le fuseau tz → instant UTC (ISO), pour une séance ponctuelle. */
+export function atFrom(date, minute, tz) {
+  const [y, mo, d] = String(date).split('-').map(Number); if (!y || !mo || !d) return null;
+  const t0 = Date.UTC(y, mo - 1, d, Math.floor(minute / 60), minute % 60);
+  if (!tz || tz === DAKAR) return new Date(t0).toISOString();
+  let t = t0 - tzOffsetMin(tz, t0) * 6e4; t = t0 - tzOffsetMin(tz, t) * 6e4;
+  return new Date(t).toISOString();
+}
 export const tzName = tz => tz === DAKAR ? 'heure de Dakar' : `heure locale (${(TIMEZONES.find(z => z[0] === tz) || [0, String(tz || '').split('/').pop().replace(/_/g, ' ')])[1]})`;
 export const startOfWeek = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };

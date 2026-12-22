@@ -1,6 +1,6 @@
 // Espace enseignant : mes cours proposés (gratuits ou payants), ma présentation et mes versements.
 import { t as tt } from '../lib/i18n.js';
-import { slotIn, slotFrom, tzName, DAKAR } from '../lib/time.js';
+import { slotIn, slotFrom, tzName, DAKAR, atFrom, fDay, fTime, todayKey } from '../lib/time.js';
 import { $, $$, esc, toast, modal, confirmBox, empty } from '../lib/dom.js';
 import { SPEC } from './teachers.js';
 import { LEVELS, AUDIENCES, GENDERS, LANGS, DURATIONS, COMMISSION, MAX_GROUP, GROUP_SIZES, PRICE_MIN, PRICE_MAX, CANCEL_HOURS,
@@ -10,7 +10,9 @@ const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'S
 const COLORS = ['#0e4d3c', '#c8553d', '#6b4fa0', '#2c6e91', '#8a5a2b', '#b07a00'];
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const dayName = d => tt(DAYS.find(x => x[0] === d)[1]);
-export const slotsText = (o, tz) => o.slots.map(s => { const l = slotIn(s, tz); return `${dayName(l.weekday)} ${hm(l.minute)}`; }).join(' · ');
+// Un horaire de la semaine (« Dim 18:00 ») ou une séance ponctuelle (« Le jeu. 25 déc. 18:00 »).
+const slotLabel = (s, tz) => { if (s.at != null) return `${Date.parse(s.at) < Date.now() ? 'Passée : ' : 'Le '}${fDay(s.at, tz)} ${fTime(s.at, tz)}`; const l = slotIn(s, tz); return `${dayName(l.weekday)} ${hm(l.minute)}`; };
+export const slotsText = (o, tz) => o.slots.map(s => slotLabel(s, tz)).join(' · ');
 
 export default async function teacherProfile(el, ctx) {
   const api = ctx.api, TZ = ctx.me.timezone || DAKAR;
@@ -98,9 +100,10 @@ export default async function teacherProfile(el, ctx) {
           <div><label class="f" for="oe-a">Pour qui</label><select id="oe-a">${Object.entries(AUDIENCES).map(([k, l]) => `<option value="${k}" ${draft.audience === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
         </div>
         <label class="f" for="oe-g">Qui peut s'inscrire</label><select id="oe-g">${Object.entries(GENDERS).map(([k, l]) => `<option value="${k}" ${draft.gender === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
-        <label class="f">Horaires chaque semaine <span class="mut">(${esc(tzName(TZ))})</span></label>
+        <label class="f">Horaires <span class="mut">(${esc(tzName(TZ))})</span></label>
+        <div class="seg" id="oe-kind" style="margin-bottom:8px"><button type="button" class="on" data-k="w">Chaque semaine</button><button type="button" data-k="o">Une seule fois</button></div>
         <div class="chips" id="oe-sl"></div>
-        <div class="row" style="gap:8px;margin-top:6px"><select id="oe-wd" style="width:auto">${DAYS.map(([d, l]) => `<option value="${d}">${l}</option>`).join('')}</select><input id="oe-hm" type="time" value="18:00" step="900" style="width:auto"><button class="btn soft sm" type="button" id="oe-add">+ Ajouter</button></div>
+        <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><input id="oe-date" type="date" min="${todayKey(TZ)}" value="${todayKey(TZ)}" aria-label="Date de la séance" hidden style="width:auto"><select id="oe-wd" style="width:auto">${DAYS.map(([d, l]) => `<option value="${d}">${l}</option>`).join('')}</select><input id="oe-hm" type="time" value="18:00" step="900" style="width:auto"><button class="btn soft sm" type="button" id="oe-add">+ Ajouter</button></div>
         <label class="f" for="oe-de">Description (facultatif)</label><textarea id="oe-de" rows="3" maxlength="300" placeholder="Niveau attendu, méthode, ce que l'élève doit préparer…">${esc(draft.description || '')}</textarea>
         <p class="small mut" style="margin-top:10px">Les élèves peuvent annuler sans frais jusqu'à ${CANCEL_HOURS} h avant ; si vous annulez, l'élève est remboursé.</p>
       </div>`,
@@ -108,12 +111,21 @@ export default async function teacherProfile(el, ctx) {
         const q = s => ov.querySelector(s);
         const calc = () => { const p = split(sessionPrice({ free: false, price_hour: +q('#oe-p').value || 0, duration_min: +q('#oe-d').value }));
           q('#oe-calc').textContent = `Séance de ${q('#oe-d').value} min : l'élève paie ${eur(p.price)}, vous recevez ${eur(p.net)} (≈ ${fcfa(toFcfa(p.net))}), commission de la plateforme ${Math.round(COMMISSION * 100)} % : ${eur(p.fee)}.`; };
-        const drawSl = () => { q('#oe-sl').innerHTML = draft.slots.length ? draft.slots.map((s, i) => { const l = slotIn(s, TZ); return `<span class="chip">${dayName(l.weekday)} ${hm(l.minute)} <button type="button" class="x" data-rm="${i}" aria-label="Retirer">×</button></span>`; }).join('') : '<span class="small mut">Aucun horaire pour l\'instant.</span>'; };
+        const drawSl = () => { q('#oe-sl').innerHTML = draft.slots.length ? draft.slots.map((s, i) => `<span class="chip${s.at != null && Date.parse(s.at) < Date.now() ? ' mut' : ''}">${esc(slotLabel(s, TZ))} <button type="button" class="x" data-rm="${i}" aria-label="Retirer">×</button></span>`).join('') : '<span class="small mut">Aucun horaire pour l\'instant.</span>'; };
         q('#oe-pay').addEventListener('click', e => { const b = e.target.closest('[data-free]'); if (!b) return; draft.free = b.dataset.free === '1'; q('#oe-pay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); q('#oe-paid').hidden = draft.free; q('#oe-freeopt').hidden = !draft.free; });
         q('#oe-vis').addEventListener('click', e => { const b = e.target.closest('[data-vis]'); if (!b) return; draft.visibility = b.dataset.vis; q('#oe-vis').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); q('#oe-cap').hidden = draft.visibility !== 'public'; });
         q('#oe-p').addEventListener('input', calc); q('#oe-d').addEventListener('change', calc);
-        q('#oe-add').addEventListener('click', () => { const [h, m] = (q('#oe-hm').value || '18:00').split(':').map(Number); const s = slotFrom(+q('#oe-wd').value, h * 60 + m, TZ);
-          if (!draft.slots.some(x => x.weekday === s.weekday && x.start_minute_utc === s.start_minute_utc)) draft.slots = normalize({ ...draft, slots: [...draft.slots, s] }).slots; drawSl(); });
+        let kind = 'w';
+        q('#oe-kind').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k;
+          q('#oe-kind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); q('#oe-wd').hidden = kind === 'o'; q('#oe-date').hidden = kind !== 'o'; });
+        q('#oe-add').addEventListener('click', () => { const [h, m] = (q('#oe-hm').value || '18:00').split(':').map(Number);
+          if (kind === 'o') {   // séance unique, à une date précise
+            const at = atFrom(q('#oe-date').value, h * 60 + m, TZ);
+            if (!at || Date.parse(at) < Date.now() + 36e5) return toast('Choisissez une date et une heure à venir.', 'bad');
+            if (!draft.slots.some(x => x.at === at)) draft.slots = normalize({ ...draft, slots: [...draft.slots, { at }] }).slots; return drawSl();
+          }
+          const s = slotFrom(+q('#oe-wd').value, h * 60 + m, TZ);
+          if (!draft.slots.some(x => x.at == null && x.weekday === s.weekday && x.start_minute_utc === s.start_minute_utc)) draft.slots = normalize({ ...draft, slots: [...draft.slots, s] }).slots; drawSl(); });
         q('#oe-sl').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { draft.slots.splice(+b.dataset.rm, 1); drawSl(); } });
         calc(); drawSl();
       },

@@ -49,11 +49,15 @@ export default async function teachers(el, ctx, params = [], name = '') {
     && (!f.lang || o.languages.includes(f.lang)) && (!f.aud || o.audience === 'tous' || o.audience === f.aud);
   // « Chaque dimanche et lundi à 19:00 » : les jours choisis par l'enseignant reviennent chaque semaine.
   const weekly = o => {
-    const ds = [...new Set(o.slots.map(x => x.weekday))], all = nextSessions(o, 14);
-    const at = o.slots.map(x => all.find(t => new Date(t).getUTCDay() === x.weekday && new Date(t).getUTCHours() * 60 + new Date(t).getUTCMinutes() === x.start_minute_utc)).filter(Boolean);
+    const wkS = o.slots.filter(x => x.at == null), all = nextSessions(o, 14);
+    const at = wkS.map(x => all.find(t => new Date(t).getUTCDay() === x.weekday && new Date(t).getUTCHours() * 60 + new Date(t).getUTCMinutes() === x.start_minute_utc)).filter(Boolean);
     const days = [...new Set(at.map(x => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone: tz }).format(x)))];
     const hours = [...new Set(at.map(x => fTime(x, tz)))];
-    return ds.length && days.length ? `Chaque ${days.join(days.length > 2 ? ', ' : ' et ')}${hours.length === 1 ? ' à ' + hours[0] : ''}` : '';
+    const parts = [];
+    if (days.length) parts.push(`Chaque ${days.join(days.length > 2 ? ', ' : ' et ')}${hours.length === 1 ? ' à ' + hours[0] : ''}`);
+    const once = o.slots.filter(x => x.at != null && Date.parse(x.at) > Date.now()).length;
+    if (once) parts.push(!days.length && once === 1 ? 'Séance unique' : `${once} séance${once > 1 ? 's' : ''} à date fixe`);
+    return parts.join(' · ');
   };
   const offerHTML = (t, o) => {
     const ses = nextSessions(o, 14).slice(0, 10), cap = seats(o);

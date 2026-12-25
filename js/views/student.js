@@ -124,7 +124,12 @@ export default async function student(el, ctx) {
   ${ask ? `<section class="card rv-ask" style="margin-top:14px"><div class="row">${avatar(ask.teacher_name, ask.teacher_color, 40)}<div><b>Comment s'est passé votre cours avec ${esc(ask.teacher_name)} ?</b><div class="small mut">Votre avis aide les autres élèves à choisir.</div></div></div>
     <div class="star-pick" style="--s:34px">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-ask="${i}" aria-label="${i} sur 5">★</button>`).join('')}</div></section>` : ''}
   <div id="revbox"></div>`;
-  import('./programme.js').then(m => m.todayCard(api, me, true)).then(h => { const b = el.querySelector('#hz-today'); if (h && b) b.innerHTML = h; }).catch(() => { /* */ });
+  // Un programme en cours : sa planche du jour passe en tête de l'accueil.
+  import('./programme.js').then(m => m.todayCard(api, me, true)).then(h => {
+    if (!h) return; el.querySelector('#hz-today')?.remove();
+    const box = document.createElement('div'); box.innerHTML = h; box.className = 'hz-today-top';
+    (el.querySelector('.home-head') || el.firstElementChild)?.after(box);
+  }).catch(() => { /* */ });
 
   const showRev = () => {
     $('#revbox', el).innerHTML = `<div class="card" style="margin-top:16px"><h3>Révisions du jour</h3>

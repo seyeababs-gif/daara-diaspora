@@ -674,13 +674,21 @@ const supa = {
       const { data, error } = await sb.from('hifz_plans').select('plan, updated_at').eq('child_id', child_id).maybeSingle();
       if (error) throw error;
       const remote = data?.plan || null;
-      return (local?.saved || 0) > (remote?.saved || 0) ? local : remote;
+      // Deux appareils : pour un même programme, celui qui a le plus d'alluwas lavées gagne (une alluwa lavée
+      // hors connexion n'est jamais perdue) ; sinon, le plus récent. Le gagnant local est renvoyé à la base.
+      const same = local && remote && local.created === remote.created;
+      const pick = !local ? remote : !remote ? local
+        : same && local.done.length !== remote.done.length ? (local.done.length > remote.done.length ? local : remote)
+        : (local.saved || 0) > (remote.saved || 0) ? local : remote;
+      if (pick && pick === local && pick !== remote) sb.from('hifz_plans').upsert({ child_id, plan: local, updated_at: new Date().toISOString() }).then(() => {}, () => {});
+      return pick?.stopped ? null : pick;
     } catch (e) { return local; }
   },
   async saveHifz(child_id, plan) {
     if (plan) plan.saved = Date.now();
     try { plan ? localStorage.setItem('alk.hifz.' + child_id, JSON.stringify(plan)) : localStorage.removeItem('alk.hifz.' + child_id); } catch (e) { /* */ }
-    const q = plan ? sb.from('hifz_plans').upsert({ child_id, plan, updated_at: new Date().toISOString() }) : sb.from('hifz_plans').delete().eq('child_id', child_id);
+    // Un programme arrêté laisse une marque datée : un autre appareil ne le fait pas revenir.
+    const q = sb.from('hifz_plans').upsert({ child_id, plan: plan || { stopped: true, saved: Date.now() }, updated_at: new Date().toISOString() });
     const { error } = await q; if (error) throw error;
   },
   async memorization(child_id) {

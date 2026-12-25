@@ -36,10 +36,11 @@ export function studyDays(from, to, days) {
 }
 
 /* ---------- La séquence à apprendre ---------- */
-/** Versets à apprendre, dans l'ordre : [{ s, a, w }]. Les sourates déjà mémorisées sont mises de côté. */
-export function sequence(order, skip = new Set()) {
+/** Versets à apprendre, dans l'ordre : [{ s, a, w }]. Les sourates déjà mémorisées sont mises de côté,
+ *  ainsi que les versets déjà lavés dans un programme précédent (skipV : « sourate:verset »). */
+export function sequence(order, skip = new Set(), skipV = new Set()) {
   const out = [];
-  for (const s of order) { if (skip.has(s)) continue; W[s - 1].forEach((w, i) => out.push({ s, a: i + 1, w })); }
+  for (const s of order) { if (skip.has(s)) continue; W[s - 1].forEach((w, i) => { if (!skipV.has(s + ':' + (i + 1))) out.push({ s, a: i + 1, w }); }); }
   return out;
 }
 export const pages = letters => letters / LETTERS_PER_PAGE;
@@ -48,6 +49,7 @@ export const fmtPages = letters => { const p = pages(letters); if (letters <= 0)
 /** Découpe l'alluwa du jour à partir de la position p, pour un poids visé. Elle reste par morceaux d'une sourate
  *  (au plus 20 versets chacun) ; plusieurs petites sourates peuvent tenir sur la même alluwa, comme au daara. */
 export const MIN_LETTERS = 3 * LETTERS_PER_PAGE / 15;   // une alluwa porte au moins 3 lignes
+export const MAX_LETTERS = 3 * LETTERS_PER_PAGE;        // et au plus 3 pages : le rythme des internats de hifz
 export function cut(seq, p, target) {
   target = Math.max(target, MIN_LETTERS);
   const pieces = []; let w = 0, i = p;
@@ -68,17 +70,27 @@ export function cut(seq, p, target) {
 }
 
 /* ---------- Le plan ---------- */
-/** Nouveau plan. opts : { goal, a, b, months | target, days, memorized:Set } */
+/** Versets déjà lavés dans un plan (toutes ses alluwas). */
+export function washedVerses(plan) {
+  const v = new Set(plan?.skipV || []);
+  for (const d of plan?.done || []) for (const q of d.pieces) for (let a = q.a; a <= q.b; a++) v.add(q.s + ':' + a);
+  return v;
+}
+/** Nouveau plan. opts : { goal, a, b, months | target, days, memorized:Set, carry: ancien plan }
+ *  Changer d'objectif ne fait rien perdre : les alluwas lavées, la série, le calendrier et les versets déjà appris
+ *  passent dans le nouveau programme (les versets appris ne sont pas redemandés). */
 export function createPlan(opts) {
-  const g = hgoal(opts.goal), order = g.order(opts.a, opts.b);
+  const g = hgoal(opts.goal), order = g.order(opts.a, opts.b), carry = opts.carry || null;
   const skip = new Set([...(opts.memorized || [])].filter(s => order.includes(s)));
-  const seq = sequence(order, skip);
+  const skipV = [...washedVerses(carry)].filter(k => { const s = +k.split(':')[0]; return order.includes(s) && !skip.has(s); });
+  const seq = sequence(order, skip, new Set(skipV));
   const start = dayKey(), free = !!opts.free;
   const target = free ? null : opts.target || addMonths(start, opts.months || 12);
   return { v: 1, goal: g.id, a: opts.a, b: opts.b, order, skip: [...skip], start, target, free, size: free ? (opts.size || 5 / 15) * LETTERS_PER_PAGE : null, days: opts.days?.length ? opts.days : [1, 2, 3, 4, 5, 6],
-    total: seq.reduce((x, v) => x + v.w, 0), p: 0, done: [], cur: null, active: [], created: Date.now() };
+    total: seq.reduce((x, v) => x + v.w, 0), p: 0, done: carry?.done ? [...carry.done] : [], cur: null, active: carry?.active ? [...carry.active] : [], created: Date.now(),
+    skipV, since: carry ? (carry.since || carry.start) : start, rev: carry?.rev, revS: carry?.revS, prevGoals: carry ? [...(carry.prevGoals || []), carry.goal] : [] };
 }
-export const seqOf = plan => sequence(plan.order, new Set(plan.skip));
+export const seqOf = plan => sequence(plan.order, new Set(plan.skip), new Set(plan.skipV || []));
 
 /** Tout ce qu'il faut afficher : alluwa du jour, avancement, prévision. */
 export function status(plan, today = dayKey()) {
@@ -88,9 +100,15 @@ export function status(plan, today = dayKey()) {
   const doneToday = plan.done.some(x => x.day === today);
   // jours d'étude restants (aujourd'hui compris s'il n'a pas encore servi)
   const from = doneToday ? dayKey(new Date(parse(today).getTime() + 864e5)) : today;
-  const leftDays = plan.free ? Math.max(1, Math.ceil(leftW / Math.max(plan.size, MIN_LETTERS) * 1.05)) : Math.max(1, studyDays(from, plan.target, plan.days));
-  const daily = plan.free ? plan.size : leftW / leftDays;
   const baseDaily = plan.free ? plan.size : plan.total / Math.max(1, studyDays(plan.start, plan.target, plan.days));
+  // date dépassée : on continue au rythme prévu au départ, sans tout entasser sur une alluwa
+  const overdue = !plan.free && plan.target < from;
+  const paceW = plan.free ? plan.size : baseDaily;
+  const leftDays = plan.free || overdue ? Math.max(1, Math.ceil(leftW / Math.max(paceW, MIN_LETTERS) * 1.05)) : Math.max(1, studyDays(from, plan.target, plan.days));
+  // en retard, l'alluwa grandit pour tenir la date, mais jamais au-delà du double du rythme prévu
+  const need = leftW / leftDays, cap = Math.min(MAX_LETTERS, Math.max(baseDaily * 2, MIN_LETTERS * 2));
+  const daily = Math.min(MAX_LETTERS, plan.free ? plan.size : overdue ? baseDaily : Math.min(need, cap));
+  const capped = !plan.free && !overdue && need > cap;
   const cur = plan.cur || (plan.p < seq.length ? cut(seq, plan.p, daily) : null);
   // avance ou retard : ce qui devrait être appris à la fin d'aujourd'hui, comparé à ce qui l'est
   const elapsed = studyDays(plan.start, today, plan.days) - (isStudy && !doneToday ? 1 : 0);
@@ -103,9 +121,9 @@ export function status(plan, today = dayKey()) {
   if (perDay > 0 && leftW > 0) { let n = Math.ceil(leftW / perDay), d = parse(today); while (n > 0) { d.setDate(d.getDate() + 1); if (plan.days.includes(d.getDay())) n--; } eta = dayKey(d); }
   // date de fin : celle choisie, ou (à mon rythme) celle qu'on atteint avec une alluwa par jour d'étude
   let end = plan.target;
-  if (plan.free) { let n = leftDays - (doneToday ? 0 : 1), d = parse(today); while (n > 0) { d.setDate(d.getDate() + 1); if (plan.days.includes(d.getDay())) n--; } end = dayKey(d); }
+  if (plan.free || overdue) { let n = leftDays - (doneToday ? 0 : 1), d = parse(today); while (n > 0) { d.setDate(d.getDate() + 1); if (plan.days.includes(d.getDay())) n--; } end = dayKey(d); }
   return { seq, cur, doneW, leftW, end, pct: plan.total ? doneW / plan.total : 1, daily, baseDaily, leftDays, isStudy, doneToday, gapDays, eta,
-    finished: plan.p >= seq.length, totalAlluwas: plan.done.length + (plan.p < seq.length ? Math.min(leftDays, Math.ceil(leftW / Math.max(daily, MIN_LETTERS) * 1.08)) : 0), streak: streak(plan, today) };
+    overdue, capped, finished: plan.p >= seq.length, totalAlluwas: plan.done.length + (plan.p < seq.length ? Math.min(leftDays, Math.ceil(leftW / Math.max(daily, MIN_LETTERS) * 1.08)) : 0), streak: streak(plan, today) };
 }
 /** Série de jours d'étude tenus d'affilée (les jours de repos ne cassent pas la série). */
 export function streak(plan, today = dayKey()) {
@@ -114,7 +132,7 @@ export function streak(plan, today = dayKey()) {
   for (let k = 0; k < 800; k++) {
     const key = dayKey(d);
     if (plan.days.includes(d.getDay())) { if (on.has(key)) n++; else break; }
-    if (key < plan.start) break;
+    if (key < (plan.since || plan.start)) break;
     d.setDate(d.getDate() - 1);
   }
   return n;

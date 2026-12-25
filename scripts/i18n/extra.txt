@@ -974,3 +974,26 @@ Tous les cours sont gratuits. Couleurs : rouge = en direct (public), bleu = priv
 « Mes cours » → « + Créer un cours » : langues, durée, tête-à-tête ou en direct, horaires (dans votre fuseau horaire).|“My classes” → “+ Create a class”: languages, length, one-to-one or live, times (in your time zone).
 « Mes cours » → « + Créer un cours » : langues, durée, tête-à-tête ou en direct, horaires. Les élèves réservent ensuite eux-mêmes.|“My classes” → “+ Create a class”: languages, length, one-to-one or live, times. Students then book by themselves.
 Chaque enseignant propose ses cours, tous gratuits : en tête-à-tête ou en direct. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.|Each teacher offers their classes, all free: one-to-one or live. Pick a class, tap a date, confirm. Times are shown in your time zone.
+🔄|🔄
+Nouvel objectif, sans rien perdre :|New goal, nothing lost:
+vos {} alluwas lavées, votre série 🔥 {} et votre calendrier sont gardés. Les versets déjà appris ne seront pas redemandés.|your {} washed alluwas, your 🔥 {} streak and your calendar are kept. Verses you've already learnt won't be asked again.
+vos {} alluwa lavée, votre série 🔥 {} et votre calendrier sont gardés. Les versets déjà appris ne seront pas redemandés.|your {} washed alluwa, your 🔥 {} streak and your calendar are kept. Verses you've already learnt won't be asked again.
+← Garder mon programme actuel|← Keep my current programme
+Votre programme précédent ({}, {} alluwas lavées) est gardé.|Your previous programme ({}, {} alluwas washed) has been kept.
+Votre programme précédent ({}, {} alluwa lavée) est gardé.|Your previous programme ({}, {} alluwa washed) has been kept.
+Le reprendre|Resume it
+Programme repris là où vous l'aviez laissé.|Programme resumed where you left it.
+Nouvel objectif enregistré : votre progression est gardée.|New goal saved: your progress is kept.
+{} alluwas à venir|{} alluwas to come
+Changer d'objectif|Change goal
+En changeant d'objectif, vous gardez vos alluwas lavées, votre série et ce que vous avez appris.|When you change goal, you keep your washed alluwas, your streak and what you've learnt.
+Les sourates terminées restent mémorisées et continuent de revenir en révision. Le programme est gardé : vous pourrez le reprendre là où vous l'avez laissé.|Finished surahs stay memorised and keep coming back for revision. The programme is kept: you can resume it where you left it.
+La date choisie ({}) est passée. Le programme continue au même rythme, sans alourdir l'alluwa.|The chosen date ({}) has passed. The programme carries on at the same pace, without making the alluwa heavier.
+Choisir une nouvelle date|Choose a new date
+continuer à mon rythme|carry on at my own pace
+Le programme continue à votre rythme.|The programme carries on at your own pace.
+Avec le retard, la date ne peut plus être tenue sans alluwas trop lourdes : elles restent au plus deux fois la taille prévue.|With the delay, the date can't be kept without alluwas that are too heavy: they stay at most twice the planned size.
+Repoussez la date|Push back the date
+pour retrouver un rythme régulier.|to get back to a steady pace.
+C'est trop pour une seule personne : il faudrait plus de 3 pages par jour. La date la plus proche tenable est le|That's too much for one person: it would take more than 3 pages a day. The earliest realistic date is
+Prendre cette date|Use this date

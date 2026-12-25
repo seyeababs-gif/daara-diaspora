@@ -85,6 +85,21 @@ try:
         check('« Ma planche du jour » sur l\'accueil', 'lavée' in pg.inner_text('.hz-today'), pg.inner_text('.hz-today'))
         pg.screenshot(path='programme_accueil.png')
         check('accueil : les deux étapes, la mémorisation en cours', pg.locator('.choice .ls-step.on').count() == 1 and 'Mémoriser' in pg.inner_text('.choice .ls-step.on'))
+        # changer d'objectif : rien n'est perdu
+        pg.goto(B + '#/programme'); pg.wait_for_selector('#hz-edit', timeout=30000); pg.click('#hz-edit'); pg.click('#ed-g'); pg.wait_for_selector('.hz-carry', timeout=30000)
+        check('changer d\'objectif annonce que rien n\'est perdu', '1 alluwa lavée' in pg.inner_text('.hz-carry'), pg.inner_text('.hz-carry')[:120])
+        pg.click('label.hz-goal:has(input[value=coran])'); pg.wait_for_timeout(400); pg.click('#hz-go'); pg.wait_for_selector('.hz-stats', timeout=30000); pg.wait_for_timeout(1200)
+        stx = pg.inner_text('.hz-stats'); print('  après changement :', stx.replace('\n', ' | ')[:160])
+        row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')[0]['plan']
+        check('nouvel objectif : alluwa lavée et série gardées', row['goal'] == 'coran' and len(row['done']) == 1 and '🔥 1' in stx, (row['goal'], len(row['done'])))
+        check('nouvel objectif : les versets appris ne sont pas redemandés', all(f"{q['s']}:{a}" in row['skipV'] for q in cur['pieces'] for a in range(q['a'], q['b'] + 1)))
+        # arrêter puis reprendre
+        pg.click('#hz-edit'); pg.click('#ed-x'); pg.wait_for_selector('.overlay .dlg-actions .btn.danger', timeout=10000); pg.click('.overlay .dlg-actions .btn.danger'); pg.wait_for_selector('#hz-restore', timeout=30000)
+        row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')[0]['plan']
+        check('programme arrêté : marqué arrêté dans la base', row.get('stopped') is True, row)
+        pg.click('#hz-restore'); pg.wait_for_selector('.hz-stats', timeout=30000); pg.wait_for_timeout(800)
+        row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')[0]['plan']
+        check('programme repris là où il était', row.get('goal') == 'coran' and len(row.get('done', [])) == 1, row.get('goal'))
         check('aucune erreur de page', not errs, errs)
         # même compte, autre appareil : le programme est retrouvé
         c2 = br.new_context(viewport={'width': 1280, 'height': 900}); p2 = c2.new_page(); login(p2)

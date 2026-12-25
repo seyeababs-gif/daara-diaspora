@@ -92,7 +92,7 @@ try:
         stx = pg.inner_text('.hz-stats'); print('  après changement :', stx.replace('\n', ' | ')[:160])
         row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')[0]['plan']
         check('nouvel objectif : alluwa lavée et série gardées', row['goal'] == 'coran' and len(row['done']) == 1 and '🔥 1' in stx, (row['goal'], len(row['done'])))
-        check('nouvel objectif : les versets appris ne sont pas redemandés', all(f"{q['s']}:{a}" in row['skipV'] for q in cur['pieces'] for a in range(q['a'], q['b'] + 1)))
+        check('nouvel objectif : les versets appris ne sont pas redemandés', all(q['s'] in row['skip'] or f"{q['s']}:{a}" in row['skipV'] for q in cur['pieces'] for a in range(q['a'], q['b'] + 1)), (row['skip'], row['skipV'][:10]))
         # arrêter puis reprendre
         pg.click('#hz-edit'); pg.click('#ed-x'); pg.wait_for_selector('.overlay .dlg-actions .btn.danger', timeout=10000); pg.click('.overlay .dlg-actions .btn.danger'); pg.wait_for_selector('#hz-restore', timeout=30000)
         row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')[0]['plan']
@@ -104,7 +104,7 @@ try:
         # même compte, autre appareil : le programme est retrouvé
         c2 = br.new_context(viewport={'width': 1280, 'height': 900}); p2 = c2.new_page(); login(p2)
         p2.goto(B + '#/programme'); p2.wait_for_selector('.hz-stats', timeout=30000); p2.wait_for_timeout(1200)
-        check('programme retrouvé sur un autre appareil', 'Juz Amma' in p2.inner_text('.page-head'))
+        check('programme retrouvé sur un autre appareil', 'Tout le Coran' in p2.inner_text('.page-head') and '🔥 1' in p2.inner_text('.hz-stats'), p2.inner_text('.page-head')[:80])
         p2.screenshot(path='programme_ordinateur.png', full_page=True)
         br.close()
 finally:

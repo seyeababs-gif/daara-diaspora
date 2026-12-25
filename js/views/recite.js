@@ -93,8 +93,24 @@ const GKEY = 'daara.defi';
 const loadG = () => { try { return JSON.parse(localStorage.getItem(GKEY) || '{}'); } catch (e) { return {}; } };
 const saveG = g => { try { localStorage.setItem(GKEY, JSON.stringify(g)); } catch (e) { /* */ } };
 const promptAudio = (su, a) => `https://everyayah.com/data/Alafasy_128kbps/${String(su).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
-/** Verset de départ au hasard (chaque verset a la même chance), avec au moins un verset à réciter après lui. */
+/** Ce que l'élève a appris : les sourates mémorisées et les versets des alluwas lavées (« sourate:verset »). */
+async function learntVerses(ctx) {
+  const out = new Set();
+  try {
+    const kids = await ctx.children(), who = kids.find(k => k.id === ctx.state.childId) || kids[0]; if (!who) return out;
+    const [memo, plan, H] = await Promise.all([ctx.api.memorization(who.id).catch(() => ({})), ctx.api.hifzPlan(who.id).catch(() => null), import('../lib/hifz.js')]);
+    for (const m of Object.values(memo)) if (m.state === 'memorized') for (let a = 1; a <= surah(m.surah).ayahs; a++) out.add(m.surah + ':' + a);
+    if (plan) for (const k of H.washedVerses(plan)) out.add(k);
+  } catch (e) { /* */ }
+  return out;
+}
+/** Verset de départ au hasard (chaque verset a la même chance), avec au moins un verset à réciter après lui.
+ *  « Ce que j'ai appris » : le verset de départ et le suivant sont tous deux appris. */
 function pickStart(g) {
+  if (g.scope === 'mine') {
+    const c = [...g.learnt].filter(k => { const [s, a] = k.split(':').map(Number); return g.learnt.has(s + ':' + (a + 1)); });
+    if (c.length) { const [s, a] = c[Math.floor(Math.random() * c.length)].split(':').map(Number); return { s, a }; }
+  }
   const pool = g.scope === 'one' ? [surah(g.one)] : SURAHS.filter(x => x.num >= SCOPES[g.scope][1] && x.num <= SCOPES[g.scope][2]);
   const ok = pool.filter(x => x.ayahs >= 2), total = ok.reduce((n, x) => n + x.ayahs - 1, 0);
   let r = Math.floor(Math.random() * total);
@@ -131,7 +147,8 @@ async function shareImage({ avg, lvl, scope, rounds, name }) {
 
 export default async function recite(el, ctx, params = []) {
   const GAME = params[0] === 'defi';
-  const DUEL = GAME && params[1] ? b64d(params[1]) : null;   // défi reçu d'un ami
+  const MINE = GAME && params[1] === 'appris';   // depuis le programme : seulement ce qui est appris
+  const DUEL = GAME && params[1] && !MINE ? b64d(params[1]) : null;   // défi reçu d'un ami
   const pref = loadPref();
   let s = Math.min(114, Math.max(1, (GAME ? 0 : +params[0]) || pref.s || 112));
   let from = 1, to = surah(s).ayahs, hide = GAME ? true : pref.hide ?? true;
@@ -502,9 +519,9 @@ export default async function recite(el, ctx, params = []) {
 
   /* ---------- Défi ---------- */
   const gbox = $('#rm-game', el);
-  const scopeName = g => g.scopeLabel || (g.scope === 'one' ? `Sourate ${surah(g.one).name}` : SCOPES[g.scope][0]);
+  const scopeName = g => g.scopeLabel || (g.scope === 'mine' ? 'Ce que j\'ai appris' : g.scope === 'one' ? `Sourate ${surah(g.one).name}` : SCOPES[g.scope][0]);
   const myName = () => (ctx.me?.full_name || loadG().name || '').trim().split(/\s+/)[0] || '';
-  const ayahCount = k => (k === 'one' ? [surah(G.one)] : SURAHS.filter(x => x.num >= SCOPES[k][1] && x.num <= SCOPES[k][2])).reduce((n, x) => n + x.ayahs, 0);
+  const ayahCount = k => k === 'mine' ? G.learnt.size : (k === 'one' ? [surah(G.one)] : SURAHS.filter(x => x.num >= SCOPES[k][1] && x.num <= SCOPES[k][2])).reduce((n, x) => n + x.ayahs, 0);
   const MEDAL = v => v >= 90 ? '🥇' : v >= 75 ? '🥈' : v >= 55 ? '🥉' : '📖';
   const dots = () => `<div class="rm-dots" aria-label="Manche ${G.round} sur ${G.rounds}">${Array.from({ length: G.rounds }, (_, i) => { const r = G.results[i]; return `<i class="${r ? (r.score >= 75 ? 'ok' : r.score >= 50 ? 'mid' : 'low') : i === G.round - 1 ? 'now' : ''}"></i>`; }).join('')}</div>`;
   // compteur animé (score qui monte, anneau qui se remplit)
@@ -522,10 +539,12 @@ export default async function recite(el, ctx, params = []) {
       setStatus('Touchez « Relever le défi » quand vous êtes prêt.'); return;
     }
     const best = loadG().best || {};
-    const tiles = [...Object.entries(SCOPES).map(([k, [l, a, b]]) => [k, l.replace(/ \(.*\)/, ''), k === 'all' ? '114 sourates' : `sourates ${a} à ${b}`]), ['one', 'Une sourate', 'au choix']];
+    const canMine = [...G.learnt].some(k => { const [s, a] = k.split(':').map(Number); return G.learnt.has(s + ':' + (a + 1)); });
+    if (G.scope === 'mine' && !canMine) G.scope = 'amma';
+    const tiles = [...(canMine ? [['mine', 'Ce que j\'ai appris', `${G.learnt.size} verset${G.learnt.size > 1 ? 's' : ''}`]] : []), ...Object.entries(SCOPES).map(([k, [l, a, b]]) => [k, l.replace(/ \(.*\)/, ''), k === 'all' ? '114 sourates' : `sourates ${a} à ${b}`]), ['one', 'Une sourate', 'au choix']];
     gbox.innerHTML = `<div class="card rm-lobby">
       <span class="rm-lab">1 · Où vous tester ?</span>
-      <div class="rm-tiles">${tiles.map(([k, l, sub]) => `<button type="button" class="rm-tile${G.scope === k ? ' on' : ''}" data-scope="${k}"><b>${esc(l)}</b><small>${esc(sub)}</small>${best[k === 'one' ? `Sourate ${surah(G.one).name}` : SCOPES[k]?.[0]] != null ? `<em>🏆 ${best[k === 'one' ? `Sourate ${surah(G.one).name}` : SCOPES[k][0]]}</em>` : ''}</button>`).join('')}</div>
+      <div class="rm-tiles">${tiles.map(([k, l, sub]) => `<button type="button" class="rm-tile${G.scope === k ? ' on' : ''}" data-scope="${k}"><b>${esc(l)}</b><small>${esc(sub)}</small>${best[k === 'mine' ? 'Ce que j\'ai appris' : k === 'one' ? `Sourate ${surah(G.one).name}` : SCOPES[k]?.[0]] != null ? `<em>🏆 ${best[k === 'one' ? `Sourate ${surah(G.one).name}` : SCOPES[k][0]]}</em>` : ''}</button>`).join('')}</div>
       <label class="rm-f" id="g-one-w"${G.scope === 'one' ? '' : ' hidden'}><select id="g-one" aria-label="Sourate">${SURAHS.filter(x => x.ayahs >= 3).map(x => `<option value="${x.num}"${x.num === G.one ? ' selected' : ''}>${x.num} · ${esc(x.name)}</option>`).join('')}</select></label>
       <span class="rm-lab">2 · Difficulté</span>
       <div class="rm-seg">${[[1, 'Facile', '1 verset'], [2, 'Moyen', '2 versets'], [3, 'Difficile', '3 versets'], [5, 'Expert', '5 versets']].map(([v, l, sub]) => `<button type="button" data-n="${v}" class="${G.n === v ? 'on' : ''}"><b>${l}</b><small>${sub}</small></button>`).join('')}</div>
@@ -589,6 +608,7 @@ export default async function recite(el, ctx, params = []) {
     if (fresh) { G.round++; G.cur = G.fixed ? { s: G.fixed[G.round - 1][0], a: G.fixed[G.round - 1][1] } : TEST?.defi ? { s: TEST.defi.s, a: TEST.defi.a } : pickStart(G); }
     const { s: su, a } = G.cur;
     s = su; from = a + 1; to = Math.min(a + G.n, surah(su).ayahs); page.hidden = false;
+    if (G.scope === 'mine' && !G.fixed) { let t = from; while (t < to && G.learnt.has(su + ':' + (t + 1))) t++; to = t; }
     // le son du verset est lancé DANS le toucher (sinon l'iPhone le bloque)
     promptOn = true; audio.src = promptAudio(su, a); audio.currentTime = 0;
     const done = () => { promptOn = false; if (mic) { hush(false); setStatus('À vous : récitez la suite de mémoire.', 'good'); lastMove = Date.now(); } };
@@ -645,7 +665,12 @@ export default async function recite(el, ctx, params = []) {
     gbox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  if (GAME) setupGame(); else await draw();
+  if (GAME) {
+    // Le Défi teste d'abord ce qui est appris : choisi d'office la première fois, et toujours depuis le programme.
+    G.learnt = await learntVerses(ctx);
+    if (MINE || (!loadG().set?.scope && G.learnt.size)) G.scope = 'mine';
+    setupGame();
+  } else await draw();
   // Choix de l'écoute avant le premier téléchargement (68 ou 25 Mo) : jamais de gros téléchargement sans accord.
   const tierBox = $('#rm-tier', el);
   const tierName = () => { $('#rm-tiername', el).textContent = TUNE.tier === 'lite' ? 'légère' : 'précise'; };

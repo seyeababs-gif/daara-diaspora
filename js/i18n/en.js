@@ -2742,6 +2742,7 @@ export default {"Alkabirou : apprendre, réciter et mémoriser le Coran, seul av
 "pour retrouver un rythme régulier.":"to get back to a steady pace.",
 "C'est trop pour une seule personne : il faudrait plus de 3 pages par jour. La date la plus proche tenable est le":"That's too much for one person: it would take more than 3 pages a day. The earliest realistic date is",
 "Prendre cette date":"Use this date",
+"Ce que j'ai appris":"What I've learnt",
 "Langue · Language":"Language",
 "aḥadoun":"aḥadun",
 "djâ'a":"jā'a",

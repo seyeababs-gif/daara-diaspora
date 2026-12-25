@@ -115,7 +115,7 @@ export default async function games(el, ctx, params) {
           await win(6, 'jeu', { games_won: 1 });
           g.innerHTML = `<div style="text-align:center"><div style="font-size:56px">🪵</div><h2>${tu('Ton alluwa est apprise !', 'Le passage de l\'alluwa est appris')}</h2>
             <p class="mut">${tu('Maintenant, récite-la sans regarder : avec 80/100, tu pourras laver ta planche.', 'Récitez-le maintenant sans regarder : à partir de 80/100, vous pourrez laver la planche.')}</p>
-            <div class="row" style="justify-content:center"><a class="btn" href="#/reciter/${n}/${LO + 1}-${HI + 1}/prog">🎙️ Réciter le passage</a><a class="btn ghost" href="#/programme">Mon programme</a></div></div>`;
+            <div class="row" style="justify-content:center"><a class="btn" href="#/programme/reciter/${n}/${LO + 1}-${HI + 1}">🎙️ Réciter le passage</a><a class="btn ghost" href="#/programme">Ma planche</a></div></div>`;
           return;
         }
         try { localStorage.removeItem(KEY); } catch (e) { /* */ }

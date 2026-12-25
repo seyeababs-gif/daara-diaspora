@@ -77,12 +77,14 @@ export default async function course(el, ctx) {
   <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.desc)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button></p></div>
     </div>
   ${pathStrip(goalId)}
-  <a class="card drill-card" href="#/programme"><span class="drill-ic">🪵</span><div><b>${adult ? 'Mon programme de mémorisation' : 'Son programme de mémorisation'}</b><div class="small mut">Un objectif, une date, et chaque jour une alluwa à apprendre puis à laver. Avec le suivi.</div></div><span aria-hidden="true">›</span></a>
+  <div id="hz-today2"></div>
+  <a class="card drill-card" id="hz-entry2" href="#/programme"><span class="drill-ic">🪵</span><div><b>${adult ? 'Mon programme de mémorisation' : 'Son programme de mémorisation'}</b><div class="small mut">Un objectif, une date, et chaque jour une alluwa à apprendre puis à laver. Avec le suivi.</div></div><span aria-hidden="true">›</span></a>
   <a class="card drill-card" href="#/reciter"><span class="drill-ic">🎙️</span><div><b>Réciter de mémoire</b><div class="small mut">Récitez à voix haute : l'application repère les mots oubliés ou différents</div></div><span aria-hidden="true">›</span></a>
   ${practicable(done).length ? `<a class="card drill-card" href="#/entrainement"><span class="drill-ic">🎯</span><div><b>S'entraîner · 5 min</b><div class="small mut">Questions mélangées de vos leçons réussies${dueCount(who.id) ? ` · <b>${dueCount(who.id)} à revoir</b>` : ''}</div></div><span aria-hidden="true">›</span></a>` : ''}
   ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
   <div class="next-card" style="margin-bottom:16px">${hero}</div>
   <div class="dash"><div>${body}</div><div class="stack">${side}</div></div>`;
+  import('./programme.js').then(m => m.todayCard(api, who, adult)).then(h => { if (!h) return; const b = el.querySelector('#hz-today2'); if (b) { b.innerHTML = h; el.querySelector('#hz-entry2')?.remove(); } }).catch(() => { /* */ });
 
   el.addEventListener('click', async e => {
     const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('parcours'); }

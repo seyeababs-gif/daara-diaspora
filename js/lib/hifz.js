@@ -19,6 +19,8 @@ export const HGOALS = [
 ];
 export const hgoal = id => HGOALS.find(g => g.id === id) || HGOALS[0];
 export const DURATIONS = [[1, '1 mois'], [3, '3 mois'], [6, '6 mois'], [12, '1 an'], [18, '18 mois'], [24, '2 ans'], [36, '3 ans'], [60, '5 ans']];
+// « À mon rythme » : pas de date, on choisit la taille de l'alluwa (comme le serigne qui écrit selon l'élève).
+export const SIZES = [[3 / 15, '3 lignes'], [5 / 15, '5 lignes'], [0.5, '½ page'], [1, '1 page'], [2, '2 pages']];
 export const WEEKDAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
 const MAX_PIECE = 20;   // Réciter vérifie au plus 20 versets d'un coup
 
@@ -71,9 +73,9 @@ export function createPlan(opts) {
   const g = hgoal(opts.goal), order = g.order(opts.a, opts.b);
   const skip = new Set([...(opts.memorized || [])].filter(s => order.includes(s)));
   const seq = sequence(order, skip);
-  const start = dayKey();
-  const target = opts.target || addMonths(start, opts.months || 12);
-  return { v: 1, goal: g.id, a: opts.a, b: opts.b, order, skip: [...skip], start, target, days: opts.days?.length ? opts.days : [1, 2, 3, 4, 5, 6],
+  const start = dayKey(), free = !!opts.free;
+  const target = free ? null : opts.target || addMonths(start, opts.months || 12);
+  return { v: 1, goal: g.id, a: opts.a, b: opts.b, order, skip: [...skip], start, target, free, size: free ? (opts.size || 5 / 15) * LETTERS_PER_PAGE : null, days: opts.days?.length ? opts.days : [1, 2, 3, 4, 5, 6],
     total: seq.reduce((x, v) => x + v.w, 0), p: 0, done: [], cur: null, active: [], created: Date.now() };
 }
 export const seqOf = plan => sequence(plan.order, new Set(plan.skip));
@@ -86,20 +88,23 @@ export function status(plan, today = dayKey()) {
   const doneToday = plan.done.some(x => x.day === today);
   // jours d'étude restants (aujourd'hui compris s'il n'a pas encore servi)
   const from = doneToday ? dayKey(new Date(parse(today).getTime() + 864e5)) : today;
-  const leftDays = Math.max(1, studyDays(from, plan.target, plan.days));
-  const daily = leftW / leftDays;
-  const baseDaily = plan.total / Math.max(1, studyDays(plan.start, plan.target, plan.days));
+  const leftDays = plan.free ? Math.max(1, Math.ceil(leftW / Math.max(plan.size, MIN_LETTERS) * 1.05)) : Math.max(1, studyDays(from, plan.target, plan.days));
+  const daily = plan.free ? plan.size : leftW / leftDays;
+  const baseDaily = plan.free ? plan.size : plan.total / Math.max(1, studyDays(plan.start, plan.target, plan.days));
   const cur = plan.cur || (plan.p < seq.length ? cut(seq, plan.p, daily) : null);
   // avance ou retard : ce qui devrait être appris à la fin d'aujourd'hui, comparé à ce qui l'est
   const elapsed = studyDays(plan.start, today, plan.days) - (isStudy && !doneToday ? 1 : 0);
   const expected = Math.min(plan.total, baseDaily * Math.max(0, elapsed));
-  const gapDays = baseDaily ? (doneW - expected) / baseDaily : 0;
+  const gapDays = plan.free ? 0 : baseDaily ? (doneW - expected) / baseDaily : 0;
   // rythme réel des 3 dernières semaines → date de fin probable à ce rythme
   const recent = plan.done.filter(x => x.at > Date.now() - 21 * 864e5), recW = recent.reduce((x, d) => x + d.w, 0);
   const perDay = recent.length >= 3 ? recW / Math.max(1, studyDays(dayKey(Date.now() - 20 * 864e5), today, plan.days)) : 0;
   let eta = null;
   if (perDay > 0 && leftW > 0) { let n = Math.ceil(leftW / perDay), d = parse(today); while (n > 0) { d.setDate(d.getDate() + 1); if (plan.days.includes(d.getDay())) n--; } eta = dayKey(d); }
-  return { seq, cur, doneW, leftW, pct: plan.total ? doneW / plan.total : 1, daily, baseDaily, leftDays, isStudy, doneToday, gapDays, eta,
+  // date de fin : celle choisie, ou (à mon rythme) celle qu'on atteint avec une alluwa par jour d'étude
+  let end = plan.target;
+  if (plan.free) { let n = leftDays - (doneToday ? 0 : 1), d = parse(today); while (n > 0) { d.setDate(d.getDate() + 1); if (plan.days.includes(d.getDay())) n--; } end = dayKey(d); }
+  return { seq, cur, doneW, leftW, end, pct: plan.total ? doneW / plan.total : 1, daily, baseDaily, leftDays, isStudy, doneToday, gapDays, eta,
     finished: plan.p >= seq.length, totalAlluwas: plan.done.length + (plan.p < seq.length ? Math.min(leftDays, Math.ceil(leftW / Math.max(daily, MIN_LETTERS) * 1.08)) : 0), streak: streak(plan, today) };
 }
 /** Série de jours d'étude tenus d'affilée (les jours de repos ne cassent pas la série). */

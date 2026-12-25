@@ -112,7 +112,7 @@ export default async function student(el, ctx) {
       <div class="bar g" style="margin:6px 0 0"><i style="width:${Math.max(2, Math.round(path.pct * 100))}%"></i></div>
       <div class="step-next"><span class="small mut">${esc(step.kind)}</span><b>${esc(step.title)}</b></div>
       <a class="btn block" href="${step.href}">▶ ${path.pct ? 'Continuer' : 'Commencer'}</a>
-      <a class="btn ghost block hz-entry" href="#/programme" style="margin-top:8px">🪵 Mon programme : une alluwa par jour</a>
+      <div id="hz-today"><a class="btn ghost block hz-entry" href="#/programme" style="margin-top:8px">🪵 Mon programme : une alluwa par jour</a></div>
       <div class="quick">
         ${practicable(lessons).length ? `<a class="quick-t" href="#/entrainement">${QI.train}S'entraîner${due2 ? `<i class="drill-due">${due2}</i>` : ''}</a>` : ''}
         <a class="quick-t" href="#/ecoute/${current}">${QI.listen}Écouter</a>
@@ -124,6 +124,7 @@ export default async function student(el, ctx) {
   ${ask ? `<section class="card rv-ask" style="margin-top:14px"><div class="row">${avatar(ask.teacher_name, ask.teacher_color, 40)}<div><b>Comment s'est passé votre cours avec ${esc(ask.teacher_name)} ?</b><div class="small mut">Votre avis aide les autres élèves à choisir.</div></div></div>
     <div class="star-pick" style="--s:34px">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-ask="${i}" aria-label="${i} sur 5">★</button>`).join('')}</div></section>` : ''}
   <div id="revbox"></div>`;
+  import('./programme.js').then(m => m.todayCard(api, me, true)).then(h => { const b = el.querySelector('#hz-today'); if (h && b) b.innerHTML = h; }).catch(() => { /* */ });
 
   const showRev = () => {
     $('#revbox', el).innerHTML = `<div class="card" style="margin-top:16px"><h3>Révisions du jour</h3>

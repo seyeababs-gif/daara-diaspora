@@ -1642,3 +1642,16 @@ body.lx-clip .lx-pl .lx-v.xl .lx-w .ar { font-size: clamp(18px, 4.4vw, 26px) }
 body.lx-clip .lx-pl .lx-pitch { flex: 0 0 15% }
 body.lx-clip .lx-board.alluwa { gap: 8px }
 body.lx-clip .lx-board > .lx-head .lx-ar { font-size: clamp(22px, 5.5vw, 30px); line-height: 1.3 }
+/* Espace de travail du programme et carte « planche du jour » */
+.hz-ws .hz-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 10px }
+.hz-top-t { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0 }
+.hz-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; background: var(--sand); padding: 5px; border-radius: 14px; margin-bottom: 10px }
+.hz-steps a { text-align: center; padding: 9px 6px; border-radius: 10px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; min-height: 40px; display: grid; place-items: center }
+.hz-steps a.on { background: var(--gd); color: #fff }
+.hz-pcs { margin-bottom: 10px } .hz-pcs .chip { text-decoration: none }
+.hz-ws #hz-sub > .wrap, .hz-ws #hz-sub { padding: 0 }
+.hz-today { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; margin-top: 10px }
+.hz-today > div:nth-child(2) { flex: 1; min-width: 0 }
+.hz-today-ic { width: 42px; height: 56px; flex: none; border-radius: 50% 50% 8px 8px / 40% 40% 8px 8px; background: linear-gradient(#e3c48f, #b98952); box-shadow: inset 0 0 0 1px #6e421c55, 0 3px 8px #0003; position: relative }
+.hz-today-ic::after { content: ''; position: absolute; left: calc(50% - 4px); top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #3a2412 }
+@media (max-width: 520px) { .hz-ws .hz-top .btn.sm:last-child { font-size: 12px; padding: 0 10px } }

@@ -29,9 +29,8 @@ const FAQ = [
   ['Qu\'est-ce que l\'Akhdari ?', 'Un court traité de fiqh malikite étudié depuis des siècles dans les daaras d\'Afrique de l\'Ouest : la purification, la prière et l\'oubli dans la prière. Le texte arabe complet est sur le site, avec une explication simple de chaque chapitre. Il s\'étudie avec un enseignant.'],
   ['Quelle langue parlent les enseignants ?', 'Chaque cours indique les langues parlées : français, wolof, arabe, anglais, pulaar… Vous choisissez un cours dans votre langue.'],
   ['Et le décalage horaire ?', 'Où que soit l\'enseignant, les horaires s\'affichent toujours à votre heure : aucun calcul à faire.'],
-  ['Y a-t-il des cours gratuits ?', 'Oui. Dans la liste des cours, choisissez « Cours gratuits ». Ils sont donnés par des enseignants bénévoles, en tête-à-tête ou en direct, ouverts à tous.'],
-  ['Combien coûte un cours payant ?', 'Chaque enseignant fixe son prix à l\'heure ; il s\'affiche avant de réserver. Un cours payant se fait toujours en tête-à-tête. Vous payez à la réservation, et vous êtes remboursé si vous annulez au moins 24 h avant. La plateforme garde 10 % du prix ; le reste va à l\'enseignant.'],
-  ['Faut-il un abonnement ?', 'Non. Apprendre seul est gratuit, les cours gratuits aussi. Vous ne payez que les cours particuliers que vous réservez, un par un, sans engagement.']
+  ['Combien ça coûte ?', 'Rien. Pour l\'instant, tout est gratuit sur Alkabirou : les leçons, l\'écoute, la récitation corrigée, le programme de mémorisation et les cours avec les enseignants, en tête-à-tête ou en direct.'],
+  ['Faut-il un abonnement ?', 'Non. Il n\'y a ni abonnement ni carte bancaire à donner : créez votre compte et commencez.']
 ];
 
 const card = ([i, t, d]) => `<div class="feature"><span class="ic">${ic[i]}</span><div><h3>${esc(t)}</h3><p class="mut">${esc(d)}</p></div></div>`;
@@ -174,12 +173,11 @@ export default async function home(el, ctx) {
   </div></section>` : ''}
 
   <section class="band ${teachers.length || ctx.api.mode === 'demo' ? 'sand' : ''}"><div class="wrap">
-    <div class="rv"><p class="kicker">Tarifs</p><h2>Gratuit pour apprendre</h2>
-    <p class="mut">Leçons, écoute animée, récitation corrigée et révisions sont gratuites. Chaque enseignant fixe lui-même le prix de ses cours particuliers.</p></div>
-    <div class="grid g3" style="margin-top:18px">
+    <div class="rv"><p class="kicker">Tarifs</p><h2>Tout est gratuit</h2>
+    <p class="mut">Leçons, écoute animée, récitation corrigée, programme de mémorisation et cours avec les enseignants : tout est gratuit, sans abonnement ni carte bancaire.</p></div>
+    <div class="grid g2" style="margin-top:18px">
       <div class="price rv"><b>Apprendre seul</b><span class="amt">0 €</span><span class="mut">Leçons, écoute animée, mémorisation guidée, récitation corrigée, révisions.</span><a class="btn ghost" href="#/parcours" style="margin-top:10px">Commencer</a></div>
-      <div class="price on rv" style="--d:80ms"><b>Cours gratuits</b><span class="amt">0 €</span><span class="mut">Donnés par des enseignants bénévoles, en tête-à-tête ou en direct.</span><a class="btn" href="#/enseignants" style="margin-top:10px">Voir les cours</a></div>
-      <div class="price rv" style="--d:160ms"><b>Cours particuliers</b><span class="amt price-txt">Prix de l'enseignant</span><span class="mut">En tête-à-tête. Annulation gratuite jusqu'à 24 h avant.</span><a class="btn ghost" href="#/enseignants" style="margin-top:10px">Choisir</a></div>
+      <div class="price on rv" style="--d:80ms"><b>Cours gratuits</b><span class="amt">0 €</span><span class="mut">Avec des enseignants vérifiés, en tête-à-tête ou en direct.</span><a class="btn" href="#/enseignants" style="margin-top:10px">Voir les cours</a></div>
     </div>
   </div></section>
 
@@ -197,7 +195,7 @@ export default async function home(el, ctx) {
 
   <section class="band"><div class="wrap">
     <div class="hx-end rv">
-      <h2>Prêt à commencer ?</h2><p>Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez un cours gratuit ou particulier.</p>
+      <h2>Prêt à commencer ?</h2><p>Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez un cours gratuit avec un enseignant.</p>
       <div class="row" style="justify-content:center"><a class="btn acc" href="#/inscription/adulte">Créer mon compte</a><a class="btn ghost" href="#/ecoute/112" style="color:#fff;border-color:#ffffff55">🎧 Écouter</a></div>
       <p class="small" style="margin:12px 0 0">Vous enseignez le Coran ? <a href="#/inscription/enseignant">Rejoignez l'équipe</a></p>
     </div>

@@ -40,7 +40,7 @@ export default async function account(el, ctx) {
       </div>
     </div>
     <div class="stack">
-      ${payer ? `<div class="card">
+      ${payer && pays.length ? `<div class="card">
         <h3>Mes paiements</h3>
         <p class="small mut">Apprendre sur Alkabirou est gratuit. Vous ne payez que les cours particuliers que vous réservez, au prix fixé par l'enseignant. Le paiement en ligne arrive bientôt : en attendant, l'équipe vous indique comment régler avant le cours.</p>
         ${pays.length ? `<div class="list">${pays.slice(0, 8).map(b => `<div class="row between"><div><b class="small">${esc(fDay(b.starts_at, tz))} · ${esc(b.teacher_name)}</b><div class="small mut">${b.duration_min} min${b.status === 'cancelled' ? ' · annulé' : ''}</div></div><span class="chip ${b.payment_status === 'refunded' || b.status === 'cancelled' ? 'line' : b.payment_status === 'paid' ? 'ok' : 'warn'}">${eur(b.price_eur)}${b.payment_status === 'refunded' ? ' · remboursé' : b.payment_status === 'paid' ? ' · payé' : b.status === 'cancelled' ? '' : ' · à régler'}</span></div>`).join('')}</div>` : '<p class="small mut">Aucun paiement pour l\'instant.</p>'}

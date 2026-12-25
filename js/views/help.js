@@ -14,7 +14,7 @@ const HOWTO = {
   student: [
     ['Commencer', 'Accueil → « Seul, à mon rythme » → « ▶ Continuer ». Une étape à la fois ; une dizaine de minutes par jour suffit.'],
     ['Changer de parcours', 'Accueil → « Mon parcours » → « Changer » : lire le Coran, tajwid, mémorisation ou Al-Akhdari.'],
-    ['Réserver un cours', '« Enseignants » → touchez un horaire → « Confirmer la réservation ». Couleurs : vert = gratuit, doré = payant, rouge = en direct (public), bleu = privé.'],
+    ['Réserver un cours', '« Enseignants » → touchez un horaire → « Confirmer la réservation ». Tous les cours sont gratuits. Couleurs : rouge = en direct (public), bleu = privé, en tête-à-tête.'],
     ['Entrer en classe', 'Accueil → « Entrer en classe ». Le bouton s\'allume 15 minutes avant. Autorisez le micro : l\'appel se fait directement dans Alkabirou.'],
     ['Cours en direct', 'Vous entendez le professeur. Pour parler : « ✋ Lever la main », puis « Prendre la parole » quand il vous la donne.'],
     ['Pendant le cours', 'Ce que montre l\'enseignant est souligné en bleu. Touchez le verset que vous récitez : il apparaît en doré chez vous et chez lui.'],
@@ -25,12 +25,11 @@ const HOWTO = {
   ],
   teacher: [
     ['Faire valider votre profil', 'Après l\'inscription, l\'équipe vérifie votre identité. Votre profil et vos cours deviennent visibles des élèves ensuite.'],
-    ['Proposer un cours', '« Mes cours » → « + Créer un cours » : gratuit ou payant (prix à l\'heure), langues, durée, tête-à-tête ou en direct, horaires (dans votre fuseau horaire).'],
+    ['Proposer un cours', '« Mes cours » → « + Créer un cours » : langues, durée, tête-à-tête ou en direct, horaires (dans votre fuseau horaire).'],
     ['Donner le cours', '« Séances » → « Entrer en classe ». Un toucher souligne en bleu ; un double toucher passe du verset au mot, puis à la lettre.'],
     ['Cours en direct', 'La barre « Prise de parole » montre les mains levées dans l\'ordre : « Donner la parole » (5 personnes au plus), ✕ pour la reprendre.'],
     ['Noter', 'Notez le verset souligné : 1 = maîtrisé, 2 = à revoir, 3 = erreur de tajwid.'],
     ['Terminer le cours', 'Écrivez quelques mots et les devoirs, choisissez l\'état de la sourate, puis « Envoyer et terminer ».'],
-    ['Être payé', 'Vous recevez 90 % du prix de vos cours payants. « Séances » → « Demander le versement » (Wave, Orange Money, Free Money ou virement).']
   ]
 };
 

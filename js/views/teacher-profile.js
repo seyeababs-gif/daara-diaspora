@@ -3,7 +3,7 @@ import { t as tt } from '../lib/i18n.js';
 import { slotIn, slotFrom, tzName, DAKAR, atFrom, fDay, fTime, todayKey } from '../lib/time.js';
 import { $, $$, esc, toast, modal, confirmBox, empty } from '../lib/dom.js';
 import { SPEC } from './teachers.js';
-import { LEVELS, AUDIENCES, GENDERS, LANGS, DURATIONS, COMMISSION, MAX_GROUP, GROUP_SIZES, PRICE_MIN, PRICE_MAX, CANCEL_HOURS,
+import { PAID, LEVELS, AUDIENCES, GENDERS, LANGS, DURATIONS, COMMISSION, MAX_GROUP, GROUP_SIZES, PRICE_MIN, PRICE_MAX, CANCEL_HOURS,
   normalize, problems, overlaps, sessionPrice, split, eur, fcfa, toFcfa, isGroup, seats, offerTitle, badges, shareOffer, kindClass, legendHTML } from '../lib/offers.js';
 
 const DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
@@ -44,7 +44,7 @@ export default async function teacherProfile(el, ctx) {
     <div class="stack">
       <div class="card">
         <div class="row between"><h3 style="margin:0">Mes cours</h3><button class="btn sm" type="button" id="new">+ Créer un cours</button></div>${legendHTML()}
-        <div class="small mut">Gratuit ou payant, langues, durée, format et horaires : vous décidez. <details class="inline-more"><summary>Comment ça marche ?</summary>Un cours payant se donne toujours en tête-à-tête, à votre prix à l'heure. La plateforme garde ${Math.round(COMMISSION * 100)} % du prix des cours payants ; les cours gratuits ne coûtent rien à personne.</details></div>
+        ${PAID ? `<div class="small mut">Gratuit ou payant, langues, durée, format et horaires : vous décidez. <details class="inline-more"><summary>Comment ça marche ?</summary>Un cours payant se donne toujours en tête-à-tête, à votre prix à l'heure. La plateforme garde ${Math.round(COMMISSION * 100)} % du prix des cours payants ; les cours gratuits ne coûtent rien à personne.</details></div>` : '<div class="small mut">Langues, durée, format et horaires : vous décidez. Pour l\'instant, tous les cours d\'Alkabirou sont gratuits.</div>'}
         <div class="stack" id="offers" style="gap:10px"></div>
       </div>
     </div>
@@ -60,7 +60,7 @@ export default async function teacherProfile(el, ctx) {
         <label class="row" style="margin-top:12px"><input type="checkbox" id="ij" ${t.ijaza ? 'checked' : ''} > J'ai une ijaza (sera vérifiée)</label>
         <label class="f">Couleur de mon profil</label><div class="row swatches" role="radiogroup" aria-label="Couleur de mon profil">${COLORS.map(c => `<label class="swatch" style="cursor:pointer"><input type="radio" name="col" value="${c}" ${t.color === c ? 'checked' : ''} aria-label="Couleur ${c}"><span class="avatar" style="--c:${c};--s:32px;vertical-align:middle"></span></label>`).join('')}</div>
       </div>
-      <div class="card">
+      <div class="card" ${PAID ? '' : 'hidden'}>
         <h3>Versements</h3>
         <p class="small mut">Pour vos cours payants : vous recevez ${100 - Math.round(COMMISSION * 100)} % du prix, en FCFA.</p>
         <label class="f" for="pm">Recevoir mes paiements par</label>
@@ -80,8 +80,8 @@ export default async function teacherProfile(el, ctx) {
       body: `<div class="oe">
         <label class="f" for="oe-l">Ce que j'enseigne</label><select id="oe-l"><option value="">Choisir…</option>${Object.entries(LEVELS).map(([k, l]) => `<option value="${k}" ${draft.level === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
         <label class="f" for="oe-t">Titre (facultatif)</label><input id="oe-t" maxlength="70" value="${esc(draft.title || '')}" placeholder="Ex. : Tajwid pour adultes, le soir">
-        <label class="f">Prix</label>
-        <div class="seg" role="radiogroup" id="oe-pay"><button type="button" data-free="1" class="${draft.free ? 'on' : ''}">Gratuit</button><button type="button" data-free="0" class="${draft.free ? '' : 'on'}">Payant</button></div>
+        <label class="f" ${PAID ? '' : 'hidden'}>Prix</label>
+        <div class="seg" role="radiogroup" id="oe-pay" ${PAID ? '' : 'hidden'}><button type="button" data-free="1" class="${draft.free ? 'on' : ''}">Gratuit</button><button type="button" data-free="0" class="${draft.free ? '' : 'on'}">Payant</button></div>
         <div id="oe-paid" ${draft.free ? 'hidden' : ''}>
           <label class="f" for="oe-p">Prix d'une heure (en euros)</label><input id="oe-p" type="number" inputmode="decimal" min="${PRICE_MIN}" max="${PRICE_MAX}" step="0.5" value="${draft.free ? 10 : draft.price_hour}">
           <p class="small mut" id="oe-calc"></p>

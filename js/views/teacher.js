@@ -4,7 +4,7 @@ import { $, esc, toast, modal, avatar, empty, confirmBox } from '../lib/dom.js';
 import { fDay, fTime, fLong, relative, DAKAR, DAY, tzName } from '../lib/time.js';
 import { surah } from '../data/surahs.js';
 import { maybeTour } from '../lib/help.js';
-import { eur, toFcfa, offerTitle, COMMISSION, nextSessions, isGroup, shareOffer } from '../lib/offers.js';
+import { PAID, eur, toFcfa, offerTitle, COMMISSION, nextSessions, isGroup, shareOffer } from '../lib/offers.js';
 import { summarize, starsHTML, avg1, reviewItem, MIN_SHOWN, REPLY_MAX } from '../lib/reviews.js';
 
 const METHODS = { wave: 'Wave', orange_money: 'Orange Money', free_money: 'Free Money', bank: 'Virement bancaire' };
@@ -68,7 +68,7 @@ export default async function teacher(el, ctx) {
   if (fresh) {
     const steps = [
       [!!(t?.bio && t?.city), 'Présentez-vous', 'Ville, parcours, ijaza : c\'est ce que les élèves lisent avant de réserver.', '#/profil-enseignant', 'Compléter'],
-      [offers.length > 0, 'Créez votre premier cours', 'Gratuit ou payant, en tête-à-tête ou en direct, avec vos horaires.', '#/profil-enseignant', 'Créer un cours'],
+      [offers.length > 0, 'Créez votre premier cours', PAID ? 'Gratuit ou payant, en tête-à-tête ou en direct, avec vos horaires.' : 'En tête-à-tête ou en direct, avec vos horaires.', '#/profil-enseignant', 'Créer un cours'],
       [!!t?.verified, 'Validation par l\'équipe', t?.verified ? 'Votre profil est visible des élèves.' : 'Un court entretien vidéo et la vérification de votre identité. Nous vous contactons.', '', '']
     ];
     const n = steps.filter(x => x[0]).length;
@@ -105,7 +105,7 @@ export default async function teacher(el, ctx) {
           <a class="btn sm" href="#/classe/${b.id}">Entrer</a></div>`).join('')}</div>`).join('') : empty('Aucune séance prévue', t?.verified ? 'Créez un cours (gratuit ou payant) pour recevoir des réservations.' : 'Votre planning apparaîtra après la validation de votre profil.', '<a class="btn soft" href="#/profil-enseignant">Gérer mes cours</a>')}
     </div>
     <div class="stack">
-      ${!unpaid.length && !payouts.length && offered ? volunteerCard(offered) : paidCard()}
+      ${!PAID ? volunteerCard(offered) : !unpaid.length && !payouts.length && offered ? volunteerCard(offered) : paidCard()}
       <div class="card ${toReview.length ? 'hl' : ''}">
         <h3>Récitations à écouter${toReview.length ? ` <span class="chip warn">${toReview.length}</span>` : ''}</h3>
         <div class="list">${toReview.length ? toReview.map(r => `<div><div class="row between"><b>${esc(r.child_name)}</b><span class="small mut">${r.surah ? esc(surah(r.surah).name) + ' · ' : ''}${esc(fDay(r.created_at, TZ))}</span></div>

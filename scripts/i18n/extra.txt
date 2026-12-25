@@ -961,3 +961,16 @@ Apprendre sur Alkabirou est gratuit. Vous ne payez que les cours particuliers qu
 {} lignes sur {}|{} lines out of {}
 {} page sur {}|{} page out of {}
 {} pages sur {}|{} pages out of {}
+Langues, durée, format et horaires : vous décidez. Pour l'instant, tous les cours d'Alkabirou sont gratuits.|Languages, length, format and times: you decide. For now, all classes on Alkabirou are free.
+En tête-à-tête ou en direct, avec vos horaires.|One-to-one or live, at your own times.
+Combien ça coûte ?|How much does it cost?
+Rien. Pour l'instant, tout est gratuit sur Alkabirou : les leçons, l'écoute, la récitation corrigée, le programme de mémorisation et les cours avec les enseignants, en tête-à-tête ou en direct.|Nothing. For now, everything on Alkabirou is free: the lessons, listening, corrected recitation, the memorisation programme and classes with teachers, one-to-one or live.
+Non. Il n'y a ni abonnement ni carte bancaire à donner : créez votre compte et commencez.|No. There's no subscription and no bank card needed: create your account and start.
+Tout est gratuit|Everything is free
+Leçons, écoute animée, récitation corrigée, programme de mémorisation et cours avec les enseignants : tout est gratuit, sans abonnement ni carte bancaire.|Lessons, animated listening, corrected recitation, the memorisation programme and classes with teachers: everything is free, with no subscription or bank card.
+Avec des enseignants vérifiés, en tête-à-tête ou en direct.|With verified teachers, one-to-one or live.
+Créez votre compte en deux minutes : apprenez seul dès aujourd'hui, ou réservez un cours gratuit avec un enseignant.|Create your account in two minutes: learn on your own today, or book a free class with a teacher.
+Tous les cours sont gratuits. Couleurs : rouge = en direct (public), bleu = privé, en tête-à-tête.|All classes are free. Colours: red = live (public), blue = private, one-to-one.
+« Mes cours » → « + Créer un cours » : langues, durée, tête-à-tête ou en direct, horaires (dans votre fuseau horaire).|“My classes” → “+ Create a class”: languages, length, one-to-one or live, times (in your time zone).
+« Mes cours » → « + Créer un cours » : langues, durée, tête-à-tête ou en direct, horaires. Les élèves réservent ensuite eux-mêmes.|“My classes” → “+ Create a class”: languages, length, one-to-one or live, times. Students then book by themselves.
+Chaque enseignant propose ses cours, tous gratuits : en tête-à-tête ou en direct. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.|Each teacher offers their classes, all free: one-to-one or live. Pick a class, tap a date, confirm. Times are shown in your time zone.

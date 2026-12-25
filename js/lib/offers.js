@@ -5,6 +5,8 @@ import { LOCALE } from './i18n.js';
 import { CONFIG } from '../config.js';
 
 export const COMMISSION = 0.10;
+/** Cours payants : désactivés pour l'instant, tout est gratuit sur la plateforme. Passer à true le jour où le paiement en ligne existe. */
+export const PAID = false;
 // Cours public « en direct » : le professeur choisit la taille de la salle (jusqu'à 300 personnes) ;
 // le professeur et 5 élèves au plus parlent, les autres écoutent (serveur de diffusion).
 export const MAX_GROUP = 300;
@@ -33,7 +35,7 @@ export const seats = o => isGroup(o) ? Math.min(MAX_GROUP, Math.max(2, +o.capaci
 /** Règles d'un cours : un cours payant est toujours en tête-à-tête (privé, une place). */
 export function normalize(o) {
   const x = { ...o };
-  x.free = !!x.free;
+  x.free = !PAID || !!x.free;
   if (!x.free) { x.visibility = 'private'; x.capacity = 1; x.price_hour = r2(Math.min(PRICE_MAX, Math.max(PRICE_MIN, +x.price_hour || 0))); }
   else { x.price_hour = 0; x.visibility = x.visibility === 'public' ? 'public' : 'private'; x.capacity = x.visibility === 'public' ? seats(x) : 1; }
   x.duration_min = DURATIONS.includes(+x.duration_min) ? +x.duration_min : 45;
@@ -101,7 +103,7 @@ export function badges(o) {
   return b.join('');
 }
 /** Légende du code couleur (catalogue, page des cours du professeur). */
-export const legendHTML = () => '<div class="k-legend small" aria-label="Code couleur des cours"><span><i class="k-dot k-free"></i>Gratuit</span><span><i class="k-dot k-paid"></i>Payant</span><span><i class="k-dot k-live"></i>En direct, public</span><span><i class="k-dot k-solo"></i>Privé, tête-à-tête</span></div>';
+export const legendHTML = () => '<div class="k-legend small" aria-label="Code couleur des cours"><span><i class="k-dot k-free"></i>Gratuit</span>' + (PAID ? '<span><i class="k-dot k-paid"></i>Payant</span>' : '') + '<span><i class="k-dot k-live"></i>En direct, public</span><span><i class="k-dot k-solo"></i>Privé, tête-à-tête</span></div>';
 
 /** Lien public d'un cours : on l'envoie à quelqu'un, il arrive directement sur ce cours et peut le réserver. */
 export const offerUrl = id => location.origin + location.pathname + '#/cours/' + id;

@@ -6,7 +6,7 @@ import { SURAHS, KIDS_PATH } from '../data/surahs.js';
 import { addChildDialog } from './parent.js';
 import { ratingLine, reviewsDialog, reviewDialog } from '../lib/reviews.js';
 import { livePill } from '../lib/livepill.js';
-import { LEVELS, AUDIENCES, GENDERS, CANCEL_HOURS, COMMISSION, nextSessions, isGroup, seats, sessionPrice, split, eur, offerTitle, badges, shareOffer, kindClass, legendHTML } from '../lib/offers.js';
+import { PAID, LEVELS, AUDIENCES, GENDERS, CANCEL_HOURS, COMMISSION, nextSessions, isGroup, seats, sessionPrice, split, eur, offerTitle, badges, shareOffer, kindClass, legendHTML } from '../lib/offers.js';
 
 export const SPEC = { qaida: 'Qaïda (débutants)', lecture: 'Lecture', tajwid: 'Tajwid', hifz: 'Mémorisation (hifz)' };
 
@@ -30,11 +30,11 @@ export default async function teachers(el, ctx, params = [], name = '') {
   el.innerHTML = only ? `<div class="page-head"><div><a class="small" href="#/enseignants">← Voir tous les cours</a><h2 style="margin-top:6px">${onlyO ? esc(offerTitle(onlyO)) : 'Cours introuvable'}</h2>
       <p class="mut">${onlyO ? (onlyO.active ? 'Touchez une date pour réserver. Les horaires sont à votre heure.' : 'Ce cours est en pause pour le moment.') : 'Ce lien ne correspond plus à un cours proposé. Il a peut-être été supprimé.'}</p></div>
       ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
-    ${legendHTML()}<div class="grid g2" id="list"></div>` : `${pill ? `<div style="margin:0 0 10px">${pill}</div>` : ''}<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours : gratuits ou payants, en tête-à-tête ou en direct. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
+    ${legendHTML()}<div class="grid g2" id="list"></div>` : `${pill ? `<div style="margin:0 0 10px">${pill}</div>` : ''}<div class="page-head"><div><h2>Apprendre avec un enseignant</h2><p class="mut">Chaque enseignant propose ses cours, tous gratuits : en tête-à-tête ou en direct. Choisissez un cours, touchez une date, confirmez. Les horaires sont à votre heure.</p></div>
     ${me ? '' : `<label class="small mut">Votre fuseau <select id="tz" style="width:auto;margin-left:6px">${TIMEZONES.map(([z, l]) => `<option value="${z}" ${z === tz ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`}</div>
     <div class="filters">
       <select id="f-level" aria-label="Ce que vous voulez apprendre"><option value="">Matière : toutes</option>${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
-      <select id="f-price" aria-label="Prix"><option value="">Prix : tous</option><option value="free">Cours gratuits</option><option value="paid">Cours payants</option></select>
+      <select id="f-price" aria-label="Prix" ${PAID ? '' : 'hidden'}><option value="">Prix : tous</option><option value="free">Cours gratuits</option><option value="paid">Cours payants</option></select>
       <select id="f-format" aria-label="Format"><option value="">Format : tous</option><option value="solo">Tête-à-tête</option><option value="group">En groupe</option></select>
       <select id="f-lang" aria-label="Langue du cours"><option value="">Langue : toutes</option>${langs.map(l => `<option>${esc(l)}</option>`).join('')}</select>
       <select id="f-gender" aria-label="Enseignant"><option value="">Genre : tous</option><option value="f">Une enseignante</option><option value="m">Un enseignant</option></select>

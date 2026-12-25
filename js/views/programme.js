@@ -60,11 +60,12 @@ export default async function programme(el, ctx, params = []) {
       <div class="hz-top">
         <a class="btn ghost sm" href="#/programme">← Ma planche</a>
         <div class="hz-top-t"><b>${mode === 'revoir' ? 'Révision' : `Alluwa n° ${plan.done.length + 1}`}</b><span class="small mut">${esc(H.pieceText(cp))}</span></div>
-        ${next && isCur ? `<a class="btn sm" href="${href(next[0], cp)}">${next[1]}</a>` : '<span></span>'}
+        <span class="hz-top-sp"></span>
       </div>
       <nav class="hz-steps" aria-label="Étapes de l'alluwa">${steps.map(([m, l]) => `<a class="${m === mode ? 'on' : ''}" href="${href(m, cp)}" ${m === mode ? 'aria-current="step"' : ''}>${l}${m === 'reciter' && (scores[pkey(cp)] || 0) >= PASS ? ' ✓' : ''}</a>`).join('')}</nav>
       ${pieces.length > 1 ? `<div class="chips hz-pcs">${pieces.map(p => `<a class="chip ${p === cp ? 'on' : ''}" href="${href(mode, p)}">${(scores[pkey(p)] || 0) >= PASS ? '✓ ' : ''}${esc(H.pieceText(p))}</a>`).join('')}</div>` : ''}
-      <div id="hz-sub"></div>`;
+      <div id="hz-sub"></div>
+      ${next && isCur ? `<a class="btn block hz-next" href="${href(next[0], cp)}">${next[1]}</a>` : ''}`;
     const sub = $('#hz-sub', el);
     const map = { ecouter: ['ecoute', [String(s), `${a}-${b}`]], memoriser: ['jeu', ['memoriser', String(s), `${a}-${b}`, 'prog']], reciter: ['reciter', [String(s), `${a}-${b}`, 'prog']], revoir: ['reciter', [String(s), `${a}-${b}`, 'prog']] }[mode];
     const mod = await { ecoute: () => import('./listen.js'), jeu: () => import('./games.js'), reciter: () => import('./recite.js') }[map[0]]();

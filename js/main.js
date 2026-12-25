@@ -38,8 +38,8 @@ const ROUTES = {
 };
 const ACCESS = { parent: ['parent', 'admin'], eleve: ['student'], parcours: ['parent', 'student'], programme: ['parent', 'student'], lecon: ['parent', 'student'], entrainement: ['parent', 'student'], live: ['teacher', 'admin'], akhdari: ['parent', 'student'], progression: ['parent', 'teacher', 'admin', 'student'], enfant: ['parent'], jeu: ['parent', 'student'], enseignant: ['teacher'], 'profil-enseignant': ['teacher'], admin: ['admin'], classe: ['parent', 'teacher', 'admin', 'student'], compte: ['parent', 'teacher', 'admin', 'student'] };
 const NAV = {
-  parent: [['parent', 'Tableau de bord'], ['parcours', 'Leçons'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
-  student: [['eleve', 'Accueil'], ['enseignants', 'Avec un enseignant'], ['ecoute', 'Écouter'], ['parcours', 'Apprendre seul'], ['compte', 'Compte']],
+  parent: [['parent', 'Tableau de bord'], ['parcours', 'Apprendre'], ['ecoute', 'Écoute animée'], ['enseignants', 'Enseignants'], ['progression', 'Progression'], ['enfant', 'Espace enfant'], ['compte', 'Compte']],
+  student: [['eleve', 'Accueil'], ['enseignants', 'Avec un enseignant'], ['ecoute', 'Écouter'], ['parcours', 'Apprendre'], ['compte', 'Compte']],
   teacher: [['enseignant', 'Séances'], ['progression', 'Élèves'], ['profil-enseignant', 'Mes cours'], ['live', 'Live TikTok'], ['ecoute', 'Écoute'], ['compte', 'Compte']],
   admin: [['admin', 'Administration'], ['enseignants', 'Enseignants'], ['compte', 'Compte']]
 };
@@ -57,7 +57,7 @@ const IC = {
   listen: '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'
 };
 const TABS = {
-  parent: [['parent', 'Accueil', 'home'], ['parcours', 'Leçons', 'book'], ['ecoute', 'Écouter', 'listen'], ['enfant', 'Enfant', 'star'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
+  parent: [['parent', 'Accueil', 'home'], ['parcours', 'Apprendre', 'book'], ['ecoute', 'Écouter', 'listen'], ['enfant', 'Enfant', 'star'], ['enseignants', 'Cours', 'people'], ['compte', 'Compte', 'user']],
   student: [['eleve', 'Accueil', 'home'], ['enseignants', 'Enseignants', 'people'], ['ecoute', 'Écouter', 'listen'], ['parcours', 'Apprendre', 'book'], ['compte', 'Compte', 'user']],
   teacher: [['enseignant', 'Séances', 'cal'], ['progression', 'Élèves', 'chart'], ['ecoute', 'Écouter', 'listen'], ['profil-enseignant', 'Profil', 'user'], ['aide', 'Aide', 'book']],
   admin: [['admin', 'Admin', 'shield'], ['enseignants', 'Enseignants', 'people'], ['compte', 'Compte', 'user']],
@@ -154,7 +154,7 @@ async function route() {
   if (key === '' && ctx.me) return ctx.go(HOME[ctx.me.role]);
   if (!CONFIG.DESIGN_MODE) { if (ctx.me) setTimeout(nudge, 4000); else guestNudge(); }
   if (!ctx.me || !['parent', 'student'].includes(ctx.me.role)) setPath(null);
-  renderChrome(key === 'cours' ? 'enseignants' : key);
+  renderChrome({ cours: 'enseignants', programme: 'parcours', lecon: 'parcours', entrainement: 'parcours', akhdari: 'parcours' }[key] || key);
   el.className = 'wrap';
   el.innerHTML = loader();
   try {

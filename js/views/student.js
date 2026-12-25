@@ -3,7 +3,7 @@ import { LOCALE } from '../lib/i18n.js';
 import { $, esc, toast, modal, confirmBox, avatar, empty } from '../lib/dom.js';
 import { fDay, fTime, fLong, relative, DAKAR, DAY } from '../lib/time.js';
 import { surah, JUZ_AMMA, TOTAL_AYAHS, KIDS_PATH } from '../data/surahs.js';
-import { schedule, isDue, GRADES } from '../lib/srs.js';
+import { isDue } from '../lib/srs.js';
 import { GOALS } from '../config.js';
 import { eur } from '../lib/offers.js';
 import { reviewDialog } from '../lib/reviews.js';
@@ -12,6 +12,7 @@ import { setPath, goalList, wireGoalList, pathStrip } from '../lib/path.js';
 import { dueCount, practicable } from './practice.js';
 import { COURSES, nextLesson, isPassed } from '../data/lessons.js';
 import { AKH_CHAPTERS, akhId, nextAkh } from '../data/akhdari.js';
+import { learnState, learnSteps } from '../lib/learn.js';
 import { today, todayHTML, maybeTour } from '../lib/help.js';
 
 const ADULT_TOOLS = {
@@ -59,7 +60,7 @@ export default async function student(el, ctx) {
   const [me] = await ctx.children();
   if (!me) { el.innerHTML = `<div class="card">${empty('Profil introuvable', 'Contactez l\'équipe pour finaliser votre compte.')}</div>`; return; }
   ctx.state.childId = me.id;
-  const [bookings, reports, memo, evals, lessons, targets] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.evaluations(me.id), api.lessons(me.id), api.reviewTargets().catch(() => [])]);
+  const [bookings, reports, memo, evals, lessons, targets, plan] = await Promise.all([api.bookings(), api.reports(me.id), api.memorization(me.id), api.evaluations(me.id), api.lessons(me.id), api.reviewTargets().catch(() => []), api.hifzPlan(me.id).catch(() => null)]);
   // Invitation à donner son avis après un cours terminé (une seule à la fois, celle du cours le plus récent).
   const ask = targets.filter(x => !x.review).sort((a, b) => b.last_at - a.last_at)[0];
   const mine = bookings.filter(b => b.child_id === me.id);
@@ -76,7 +77,9 @@ export default async function student(el, ctx) {
   // L'étape suivante, une seule : c'est le bouton principal de l'apprentissage en autonomie.
   const step = path.lesson ? { href: `#/lecon/${path.lesson.id}`, kind: 'Prochaine leçon', title: path.lesson.title }
     : path.akh ? { href: `#/akhdari/${path.akh.n}`, kind: 'Prochain chapitre', title: path.akh.title }
-    : { href: `#/jeu/memoriser/${current}`, kind: 'À mémoriser', title: surah(current).name };
+    : plan ? { href: '#/programme', kind: 'Mémoriser', title: 'Ma planche du jour' }
+    : { href: `#/programme/objectif/${{ essentielles: 'essentielles', ijaza: 'coran' }[goal.id] || 'amma'}`, kind: 'Mémoriser', title: 'Créer mon programme' };
+  const LS = learnState(lessons, plan, ['amma', 'essentielles', 'ijaza'].includes(goal.id));
   const report = reports[0];
   const due2 = dueCount(me.id);
 
@@ -108,22 +111,19 @@ export default async function student(el, ctx) {
     </section>
     <section class="card choice">
       <span class="choice-k">Seul, à mon rythme</span>
-      <div class="row between" style="align-items:baseline;gap:8px"><span class="small mut">${esc(path.label)}</span>${path.pct ? `<span class="small mut">${Math.round(path.pct * 100)} %</span>` : ''}</div>
-      <div class="bar g" style="margin:6px 0 0"><i style="width:${Math.max(2, Math.round(path.pct * 100))}%"></i></div>
-      <div class="step-next"><span class="small mut">${esc(step.kind)}</span><b>${esc(step.title)}</b></div>
-      <a class="btn block" href="${step.href}">▶ ${path.pct ? 'Continuer' : 'Commencer'}</a>
-      <div id="hz-today"><a class="btn ghost block hz-entry" href="#/programme" style="margin-top:8px">🪵 Mon programme : une alluwa par jour</a></div>
+      ${learnSteps(LS)}
+      ${plan && !path.lesson && !path.akh ? '' : `<div class="step-next"><span class="small mut">${esc(step.kind)}</span><b>${esc(step.title)}</b></div>
+      <a class="btn block" href="${step.href}">▶ ${path.pct || plan ? 'Continuer' : 'Commencer'}</a>`}
       <div class="quick">
-        ${practicable(lessons).length ? `<a class="quick-t" href="#/entrainement">${QI.train}S'entraîner${due2 ? `<i class="drill-due">${due2}</i>` : ''}</a>` : ''}
         <a class="quick-t" href="#/ecoute/${current}">${QI.listen}Écouter</a>
         <a class="quick-t" href="#/reciter/${current}">${QI.mic}Réciter</a>
-        ${due.length ? `<button class="quick-t" id="rev" type="button">${QI.rev}Réviser<i class="drill-due">${due.length}</i></button>` : `<a class="quick-t" href="#/parcours">${QI.path}Parcours</a>`}
+        <a class="quick-t" href="#/programme">${QI.rev}Réviser${due.length ? `<i class="drill-due">${due.length}</i>` : ''}</a>
+        ${practicable(lessons).length ? `<a class="quick-t" href="#/entrainement">${QI.train}Leçons${due2 ? `<i class="drill-due">${due2}</i>` : ''}</a>` : ''}
       </div>
     </section>
   </div>
   ${ask ? `<section class="card rv-ask" style="margin-top:14px"><div class="row">${avatar(ask.teacher_name, ask.teacher_color, 40)}<div><b>Comment s'est passé votre cours avec ${esc(ask.teacher_name)} ?</b><div class="small mut">Votre avis aide les autres élèves à choisir.</div></div></div>
-    <div class="star-pick" style="--s:34px">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-ask="${i}" aria-label="${i} sur 5">★</button>`).join('')}</div></section>` : ''}
-  <div id="revbox"></div>`;
+    <div class="star-pick" style="--s:34px">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-ask="${i}" aria-label="${i} sur 5">★</button>`).join('')}</div></section>` : ''}`;
   // Un programme en cours : sa planche du jour passe en tête de l'accueil.
   import('./programme.js').then(m => m.todayCard(api, me, true)).then(h => {
     if (!h) return; el.querySelector('#hz-today')?.remove();
@@ -131,16 +131,7 @@ export default async function student(el, ctx) {
     (el.querySelector('.home-head') || el.firstElementChild)?.after(box);
   }).catch(() => { /* */ });
 
-  const showRev = () => {
-    $('#revbox', el).innerHTML = `<div class="card" style="margin-top:16px"><h3>Révisions du jour</h3>
-      <p class="small mut">Récitez la sourate de mémoire, puis dites comment ça s'est passé : la prochaine révision est calculée pour vous.</p>
-      <div class="list">${due.slice(0, 8).map(m => `<div><div class="row between"><b>${esc(surah(m.surah).name)}</b><a class="small" href="#/ecoute/${m.surah}">Écouter</a></div>
-        <div class="row" style="margin-top:6px">${GRADES.map(g => `<button class="btn sm ${g.cls === 'good' ? '' : g.cls === 'mid' ? 'acc' : 'danger'}" data-rev="${m.surah}" data-q="${g.q}" title="${esc(g.hint)}">${esc(g.label)}</button>`).join('')}</div></div>`).join('')}</div></div>`;
-    $('#revbox', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   el.addEventListener('click', async e => {
-    if (e.target.closest('#rev')) return showRev();
     const st = e.target.closest('[data-ask]');
     if (st && ask) {
       const v = await reviewDialog({ teacherName: ask.teacher_name, author: await api.myAuthorName(ask.child_id), start: +st.dataset.ask });
@@ -159,14 +150,7 @@ export default async function student(el, ctx) {
       if (g && g !== goal.id) { await api.updateChild(me.id, { goal: g }); toast(`Parcours : ${GOALS.find(x => x.id === g).name}`, 'good'); ctx.go('eleve'); }
       return;
     }
-    const r = e.target.closest('[data-rev]');
-    if (r) {
-      const n = +r.dataset.rev, q = +r.dataset.q, nx = schedule(memo[n], q);
-      await api.setMemo(me.id, n, nx); await api.bump(me.id, { reviews: 1, stars: q === 5 ? 3 : 1 });
-      toast(q < 3 ? `${surah(n).name} repasse en apprentissage.` : `Prochaine révision dans ${nx.interval_days} jour${nx.interval_days > 1 ? 's' : ''}.`, q < 3 ? '' : 'good');
-      return ctx.go('eleve');
-    }
     const c = e.target.closest('[data-cancel]');
-    if (c && !c.disabled) { const bk = upcoming.find(x => x.id === c.dataset.cancel); if (await confirmBox('Annuler ce cours ?', bk && !bk.is_free ? `L'enseignant sera prévenu, le créneau libéré et vos ${eur(bk.price_eur)} remboursés.` : "L'enseignant sera prévenu et le créneau libéré.", 'Annuler le cours', true)) { try { await api.cancelBooking(c.dataset.cancel); toast(bk && !bk.is_free ? 'Cours annulé et remboursé.' : 'Cours annulé.'); ctx.go('eleve'); } catch (x) { toast(x.message, 'bad'); } } }
+    if (c && !c.disabled) { const bk = upcoming.find(x => x.id === c.dataset.cancel); if (await confirmBox('Annuler ce cours ?', bk && !bk.is_free && bk.payment_status === 'paid' ? `L'enseignant sera prévenu, le créneau libéré et vos ${eur(bk.price_eur)} remboursés.` : "L'enseignant sera prévenu et le créneau libéré.", 'Annuler le cours', true)) { try { await api.cancelBooking(c.dataset.cancel); toast(bk && !bk.is_free ? 'Cours annulé et remboursé.' : 'Cours annulé.'); ctx.go('eleve'); } catch (x) { toast(x.message, 'bad'); } } }
   });
 }

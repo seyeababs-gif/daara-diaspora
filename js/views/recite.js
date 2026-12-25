@@ -61,6 +61,17 @@ function engine() {
   }
   return engineP;
 }
+/** Télécharge l'outil d'écoute à l'avance (depuis le programme), puis libère la mémoire. */
+export async function prepareListening(tier, cb) {
+  try { localStorage.setItem(TIER_KEY, tier); } catch (e) { /* */ }
+  if (TUNE.tier !== tier) { TUNE.tier = tier; release(); }
+  onProg = cb;
+  try { await engine(); } finally { onProg = null; release(); }
+}
+/** L'outil d'écoute est-il déjà gardé sur ce téléphone ? */
+export async function listeningReady() {
+  try { const c = await caches.open('alkabirou-tilawa'); return (await c.keys()).length > 0; } catch (e) { return !!savedTier(); }
+}
 function release() { const p = engineP; engineP = null; p?.then(tw => tw.dispose()).catch(() => {}); }
 
 const LABEL = {

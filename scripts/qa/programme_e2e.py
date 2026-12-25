@@ -24,6 +24,11 @@ try:
         c = br.new_context(viewport={'width': 390, 'height': 844}); pg = c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         login(pg)
+        pg.goto(B + '#/parcours'); pg.wait_for_selector('.ls-step', timeout=30000)
+        check('Apprendre : deux étapes, lire puis mémoriser', pg.locator('.ls-step').count() == 2 and 'Lire le Coran' in pg.inner_text('.ls'), pg.inner_text('.ls')[:120])
+        pg.goto(B + '#/programme/objectif/essentielles'); pg.wait_for_selector('.hz-goal', timeout=30000)
+        check('objectif choisi depuis Apprendre', pg.evaluate("document.querySelector('[name=hg]:checked')?.value") == 'essentielles')
+        pg.goto(B + '#/eleve'); pg.wait_for_timeout(800)
         pg.goto(B + '#/programme'); pg.wait_for_selector('.hz-goal', timeout=30000)
         pg.wait_for_timeout(600)
         check('« À mon rythme » proposé d\'abord', 'votre rythme' in pg.inner_text('#hz-prev'), pg.inner_text('#hz-prev')[:120])
@@ -35,6 +40,8 @@ try:
         txt = pg.inner_text('#hz-board'); print('  alluwa :', txt.replace('\n', ' | ')[:200])
         check('alluwa du jour écrite en arabe sur la planche', any('\u0600' <= ch <= '\u06FF' for ch in txt) and '…' not in txt.split('|')[-1])
         pg.screenshot(path='programme_jour.png', full_page=True)
+        pg.wait_for_timeout(1500)
+        check('préparer l\'écoute de Réciter proposé dans le programme', 'Préparer la récitation' in pg.inner_text('#hz-ear'), pg.inner_text('#hz-ear')[:80])
         kid = req('GET', f'/rest/v1/children?select=id&parent_id=eq.{uid}')[0]['id']
         row = req('GET', f'/rest/v1/hifz_plans?select=plan&child_id=eq.{kid}')
         check('programme enregistré dans la base', row and row[0]['plan']['goal'] == 'amma' and row[0]['plan']['cur'], row)
@@ -77,6 +84,7 @@ try:
         pg.goto(B + '#/eleve'); pg.wait_for_selector('.hz-today', timeout=30000)
         check('« Ma planche du jour » sur l\'accueil', 'lavée' in pg.inner_text('.hz-today'), pg.inner_text('.hz-today'))
         pg.screenshot(path='programme_accueil.png')
+        check('accueil : les deux étapes, la mémorisation en cours', pg.locator('.choice .ls-step.on').count() == 1 and 'Mémoriser' in pg.inner_text('.choice .ls-step.on'))
         check('aucune erreur de page', not errs, errs)
         # même compte, autre appareil : le programme est retrouvé
         c2 = br.new_context(viewport={'width': 1280, 'height': 900}); p2 = c2.new_page(); login(p2)

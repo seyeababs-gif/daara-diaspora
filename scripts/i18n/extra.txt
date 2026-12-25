@@ -725,3 +725,239 @@ Score à battre|Score to beat
 Bien joué !|Well done!
 Courage, continuez !|Keep going!
 Aucune erreur|No mistakes
+Apprendre en deux étapes|Learning in two steps
+Lire le Coran|Read the Quran
+Lecture acquise|Reading mastered
+{} leçon réussie sur {}|{} lesson passed out of {}
+{} leçons réussies sur {}|{} lessons passed out of {}
+{} leçons, de l'alphabet à la lecture|{} lessons, from the alphabet to reading
+🏆 Objectif atteint|🏆 Goal reached
+{} % · {} alluwa lavée · 🔥 {}|{} % · {} alluwa washed · 🔥 {}
+{} % · {} alluwas lavées · 🔥 {}|{} % · {} alluwas washed · 🔥 {}
+Vous savez lire : choisissez votre objectif|You can read: choose your goal
+Il sait lire : choisissez son objectif|They can read: choose their goal
+Une alluwa par jour, à votre rythme|One alluwa a day, at your own pace
+Ma planche du jour|My board for today
+Sa planche du jour|Their board for today
+La planche de {}|{}'s board
+Créer mon programme|Create my programme
+Apprendre · {}|Learn · {}
+Réviser mes leçons · 5 min|Review my lessons · 5 min
+Étape 2 · Mémoriser|Step 2 · Memorise
+Étape 2 · Mémoriser · {} sourate sur {}|Step 2 · Memorise · {} surah out of {}
+Étape 2 · Mémoriser · {} sourates sur {}|Step 2 · Memorise · {} surahs out of {}
+Le programme guide chaque jour : écouter, mémoriser, réciter l'alluwa, puis la laver. Les révisions y sont aussi.|The programme guides you every day: listen, memorise, recite the alluwa, then wash it. Revisions are there too.
+Ouvrir la planche|Open the board
+Créez votre programme|Create your programme
+Créez son programme|Create their programme
+Chaque jour, une alluwa à la bonne mesure : on l'écoute, on la mémorise, on la récite, puis on la lave. Le programme suit les révisions pour vous.|Every day, an alluwa of the right size: you listen to it, memorise it, recite it, then wash it. The programme keeps track of revisions for you.
+Créer le programme|Create the programme
+Toutes les sourates du parcours sont mémorisées. Gardez-les avec les révisions du programme.|All the surahs of this path are memorised. Keep them alive with the programme's revisions.
+Mes révisions|My revisions
+Étape 2 : mémoriser|Step 2: memorise
+Approfondir : le tajwid|Go further: tajwid
+Toutes les leçons de « {} » sont réussies. Vous savez lire : place à la mémorisation, une alluwa par jour.|All the lessons of “{}” are passed. You can read: time to memorise, one alluwa a day.
+Mon programme de mémorisation|My memorisation programme
+Programme de {}|{}'s programme
+Comme au daara : chaque jour, une nouvelle|As in the daara: every day, a new
+. On l'écoute, on la mémorise, on la récite sans faute, puis on lave la planche pour passer à la suivante.|. You listen to it, memorise it, recite it without a mistake, then wash the board and move on to the next one.
+🔁 Révisions du jour|🔁 Today's revisions
+{} sourates à réviser pour ne pas les oublier. Récitez de mémoire : une bonne récitation repousse la prochaine révision.|{} surahs to revise so you don't forget them. Recite from memory: a good recitation pushes back the next revision.
+{} sourate à réviser pour ne pas l'oublier. Récitez de mémoire : une bonne récitation repousse la prochaine révision.|{} surah to revise so you don't forget it. Recite from memory: a good recitation pushes back the next revision.
+🎙️ Réciter|🎙️ Recite
+🎧 Écouter|🎧 Listen
+🧠 Mémoriser|🧠 Memorise
+🔁 Réviser|🔁 Revise
+Que voulez-vous mémoriser ?|What do you want to memorise?
+Juz Amma|Juz Amma
+Al-Fatiha et les 37 sourates du 30e juz, d'An-Nas à An-Naba|Al-Fatiha and the 37 surahs of the 30th juz, from An-Nas to An-Naba
+Les sourates essentielles|The essential surahs
+Al-Fatiha, les sourates de la prière et celles qu'on récite chaque jour|Al-Fatiha, the prayer surahs and those recited every day
+Juz Amma et Tabarak|Juz Amma and Tabarak
+Les deux derniers juz : d'An-Nas à Al-Mulk|The last two juz: from An-Nas to Al-Mulk
+Les 3 derniers juz|The last 3 juz
+D'An-Nas à Al-Mujadila (juz 28, 29 et 30)|From An-Nas to Al-Mujadila (juz 28, 29 and 30)
+Tout le Coran|The whole Quran
+Devenir hafiz : les 114 sourates, en remontant depuis An-Nas|Become a hafiz: all 114 surahs, working back from An-Nas
+Des sourates de mon choix|Surahs of my choice
+De la sourate… à la sourate…|From surah… to surah…
+{} sourates · {} versets · {} · {} déjà acquises|{} surahs · {} verses · {} · {} already known
+{} sourates · {} versets · {} · {} déjà acquise|{} surahs · {} verses · {} · {} already known
+{} sourates · {} versets · {}|{} surahs · {} verses · {}
+{} sourate · {} versets · {}|{} surah · {} verses · {}
+{} sourate · {} versets · {} · {} déjà acquise|{} surah · {} verses · {} · {} already known
+En combien de temps ?|In how long?
+🌱 À mon rythme|🌱 At my own pace
+1 mois|1 month
+3 mois|3 months
+6 mois|6 months
+18 mois|18 months
+1 an|1 year
+2 ans|2 years
+3 ans|3 years
+5 ans|5 years
+3 lignes|3 lines
+5 lignes|5 lines
+0 ligne|0 lines
+{} ligne|{} line
+{} lignes|{} lines
+Sans date de fin : choisissez ce que porte chaque alluwa. Vous pourrez l'agrandir quand l'habitude sera prise.|No end date: choose how much each alluwa holds. You can make it bigger once the habit is set.
+Quels jours étudiez-vous ?|Which days do you study?
+Quels jours étudie-t-il ?|Which days do they study?
+Les jours de repos ne cassent pas la série. Au daara, on se repose souvent le jeudi ou le vendredi.|Rest days don't break the streak. In the daara, people often rest on Thursday or Friday.
+Votre programme|Your programme
+{} alluwas|{} alluwas
+à votre rythme · fin estimée vers le|at your own pace · estimated end around
+· {} jours d'étude par semaine|· {} study days a week
+· {} jour d'étude par semaine|· {} study day a week
+par alluwa|per alluwa
+par jour, révisions comprises|per day, revisions included
+à apprendre|to learn
+Très intense|Very intense
+Le rythme des internats de hifz à plein temps.|The pace of full-time hifz boarding schools.
+Soutenu|Demanding
+Le rythme d'un daara : il faut s'y tenir chaque jour.|The pace of a daara: you have to keep at it every day.
+Régulier|Steady
+Un bon rythme, compatible avec l'école ou le travail.|A good pace, compatible with school or work.
+Doux|Gentle
+Idéal pour un enfant, un débutant ou un emploi du temps chargé.|Ideal for a child, a beginner or a busy schedule.
+Première alluwa :|First alluwa:
+Avec au moins 3 lignes par alluwa, ce sera fini avant la date : vers {} jours d'étude.|With at least 3 lines per alluwa, you'll finish before the date: in about {} study days.
+Toutes ces sourates sont déjà marquées comme mémorisées. Choisissez un objectif plus grand.|All these surahs are already marked as memorised. Choose a bigger goal.
+Commencer mon programme|Start my programme
+Choisissez au moins un jour d'étude.|Choose at least one study day.
+Votre programme commence aujourd'hui. Bismillah !|Your programme starts today. Bismillah!
+Mon programme|My programme
+{} · {} jours par semaine · à mon rythme ({} par alluwa)|{} · {} days a week · at my own pace ({} per alluwa)
+{} · {} jours par semaine · jusqu'au {}|{} · {} days a week · until {}
+{} · {} jour par semaine · à mon rythme ({} par alluwa)|{} · {} day a week · at my own pace ({} per alluwa)
+Alluwas lavées|Alluwas washed
+Série|Streak
+jour d'étude d'affilée|study day in a row
+jours d'étude d'affilée|study days in a row
+Fin estimée|Estimated end
+Fin prévue|Planned end
+En avance de {} jour|{} day ahead
+En avance de {} jours|{} days ahead
+{} jour de retard|{} day behind
+{} jours de retard|{} days behind
+Dans les temps|On track
+Pour tenir la date, chaque alluwa grandit un peu (+{} %). Si c'est trop,|To keep to the date, each alluwa grows a little (+{} %). If that's too much,
+repoussez la date|push back the date
+À votre rythme actuel, vous finirez vers le|At your current pace, you'll finish around
+En faire votre objectif|Make it your goal
+pour suivre votre avance.|to track how far ahead you are.
+À votre rythme des 3 dernières semaines, vous finiriez le|At your pace over the last 3 weeks, you would finish on
+Alluwa n° {} · aujourd'hui|Alluwa no. {} · today
+Alluwa n° {} · à terminer|Alluwa no. {} · to finish
+Alluwa n° {}|Alluwa no. {}
+Alluwa n° {} :|Alluwa no. {}:
+Les étapes de l'alluwa|The steps of the alluwa
+Écoutez, mémorisez avec le guide, puis récitez chaque passage : à partir de {}/100, il est validé.|Listen, memorise with the guide, then recite each passage: from {}/100, it is validated.
+🫧 Laver l'alluwa|🫧 Wash the alluwa
+Je l'ai récitée à mon maître, sans erreur|I recited it to my teacher, without a mistake
+Il l'a récitée à son maître, sans erreur|They recited it to their teacher, without a mistake
+MashaAllah, objectif atteint !|MashaAllah, goal reached!
+{} : {} alluwas lavées. Gardez-les vivantes avec la révision chaque jour.|{}: {} alluwas washed. Keep them alive with daily revision.
+Choisir un nouvel objectif|Choose a new goal
+Alluwa du jour lavée|Today's alluwa is washed
+Revenez demain pour la suivante. En attendant, la révision garde ce qui est appris.|Come back tomorrow for the next one. Meanwhile, revision keeps what you've learnt.
+⚔️ Me tester au Défi|⚔️ Test myself in the Challenge
+⚔️ Le tester au Défi|⚔️ Test them in the Challenge
+⚔️ Défi de la semaine|⚔️ Challenge of the week
+Prendre de l'avance|Get ahead
+Jour de repos|Rest day
+Pas de nouvelle alluwa aujourd'hui. C'est le bon moment pour réviser.|No new alluwa today. It's a good time to revise.
+Mes alluwas|My alluwas
+{} lavée sur {}|{} washed out of {}
+{} lavées sur {}|{} washed out of {}
+{} alluwas lavées sur {}|{} alluwas washed out of {}
+Prochaine étape :|Next step:
+terminée avec l'alluwa du jour.|finished with today's alluwa.
+terminée dans {} alluwas.|finished in {} alluwas.
+terminée dans {} alluwa.|finished in {} alluwa.
+Mes 12 dernières semaines|My last 12 weeks
+alluwa lavée|alluwa washed
+jour d'étude manqué|missed study day
+Révision proche|Recent revision
+{}/{} faites|{}/{} done
+{}/{} faite|{}/{} done
+Au daara, on relit chaque jour les dernières leçons. Récitez-les une fois, ici même.|In the daara, the latest lessons are reread every day. Recite them once, right here.
+Vos alluwas lavées apparaîtront ici.|Your washed alluwas will appear here.
+n° {} · {}|no. {} · {}
+✓ n° {} · {}|✓ no. {} · {}
+Révision des sourates|Surah revision
+{} sourates à réviser aujourd'hui, pour ne pas les oublier. Une bonne récitation repousse la prochaine révision.|{} surahs to revise today, so you don't forget them. A good recitation pushes back the next revision.
+{} sourate à réviser aujourd'hui, pour ne pas les oublier. Une bonne récitation repousse la prochaine révision.|{} surah to revise today, so you don't forget it. A good recitation pushes back the next revision.
+Rien à réviser aujourd'hui. Chaque sourate terminée revient ici à intervalles de plus en plus longs.|Nothing to revise today. Each finished surah comes back here at longer and longer intervals.
+Le rythme|The pace
+{} par alluwa · ≈ {} min par jour d'étude. {}|{} per alluwa · ≈ {} min per study day. {}
+📥 Préparer la récitation|📥 Get recitation ready
+Pour vous écouter réciter, le téléphone a besoin d'un outil d'écoute, téléchargé une seule fois. Faites-le maintenant : la première alluwa ne sera pas interrompue.|To listen to you recite, the phone needs a listening tool, downloaded only once. Do it now: your first alluwa won't be interrupted.
+Pour vous écouter réciter, le téléphone a besoin d'un outil d'écoute, téléchargé une seule fois. Faites-le maintenant, de préférence en Wi-Fi : la première alluwa ne sera pas interrompue.|To listen to you recite, the phone needs a listening tool, downloaded only once. Do it now, preferably on Wi-Fi: your first alluwa won't be interrupted.
+🎯 Écoute précise · 68 Mo|🎯 Precise listening · 68 MB
+⚡ Légère · 25 Mo|⚡ Light · 25 MB
+Téléchargement…|Downloading…
+Téléchargement : {} %|Downloading: {} %
+✓ L'écoute est prête : vous pouvez réciter, même hors connexion.|✓ Listening is ready: you can recite, even offline.
+Le téléchargement n'a pas abouti. Réessayez avec une meilleure connexion.|The download didn't complete. Try again with a better connection.
+← Ma planche|← My board
+← Mes révisions|← My revisions
+Révision|Revision
+Étape suivante : mémoriser →|Next step: memorise →
+Étape suivante : réciter →|Next step: recite →
+Étapes de l'alluwa|Steps of the alluwa
+Étape suivante|Next step
+Modifier le programme|Edit the programme
+Taille de l'alluwa|Alluwa size
+(à mon rythme)|(at my own pace)
+Ou une date de fin|Or an end date
+Jours d'étude|Study days
+Ce qui est déjà appris est gardé : seules les prochaines alluwas sont recalculées.|What's already learnt is kept: only the next alluwas are recalculated.
+Arrêter et choisir un autre objectif|Stop and choose another goal
+Arrêter le programme|Stop the programme
+Les sourates terminées restent mémorisées et continuent de revenir en révision.|Finished surahs stay memorised and keep coming back for revision.
+Gardez au moins un jour d'étude.|Keep at least one study day.
+Programme mis à jour.|Programme updated.
+Objectif fixé : vous suivrez maintenant votre avance.|Goal set: you'll now track how far ahead you are.
+Laver l'alluwa|Wash the alluwa
+Vous confirmez avoir récité toute l'alluwa sans erreur, à votre maître ou à un proche ?|Do you confirm you recited the whole alluwa without a mistake, to your teacher or someone close?
+{} a-t-il récité toute l'alluwa sans erreur ?|Did {} recite the whole alluwa without a mistake?
+Oui, laver l'alluwa|Yes, wash the alluwa
+Alluwa lavée ! MashaAllah.|Alluwa washed! MashaAllah.
+Alluwa lavée ! {} : sourate terminée, elle part en révision.|Alluwa washed! {}: surah finished, it goes into revision.
+Enregistré sur cet appareil : la synchronisation reprendra avec le réseau.|Saved on this device: syncing will resume when you're back online.
+{} % de {} · 🔥 {} · {} alluwa lavée|{} % of {} · 🔥 {} · {} alluwa washed
+{} % de {} · 🔥 {} · {} alluwas lavées|{} % of {} · 🔥 {} · {} alluwas washed
+✨ Alluwa du jour lavée|✨ Today's alluwa is washed
+🌙 Jour de repos|🌙 Rest day
+Alluwa du jour · verset {} ({} à {})|Today's alluwa · verse {} ({} to {})
+🎙️ Réciter le passage|🎙️ Recite the passage
+Ton alluwa est apprise !|Your alluwa is learnt!
+Le passage de l'alluwa est appris|The alluwa's passage is learnt
+Maintenant, récite-la sans regarder : avec 80/100, tu pourras laver ta planche.|Now recite it without looking: with 80/100, you can wash your board.
+Passage validé pour votre alluwa.|Passage validated for your alluwa.
+🧠 Revoir avec le guide|🧠 Go over it with the guide
+✓ Retour à ma planche|✓ Back to my board
+Ma planche|My board
+Écriture|Script
+Calame qui écrit|Writing reed pen
+Écriture : arabe, latin|Script: Arabic, Latin
+Écriture : arabe + latin, arabe seul, latin seul|Script: Arabic + Latin, Arabic only, Latin only
+Style planche : un calame en bois écrit le verset|Board style: a wooden reed pen writes the verse
+Cheikh Mohamed El Hadi Touré|Sheikh Mohamed El Hadi Touré
+Une seule fois|Just once
+Date de la séance|Session date
+Passée :|Past:
+Séance unique|Single session
+{} séances à date fixe|{} sessions on set dates
+La salle s'ouvre ici dès la première inscription : partagez le lien de votre cours.|The room opens here as soon as someone signs up: share your class link.
+Apprendre sur Alkabirou est gratuit. Vous ne payez que les cours particuliers que vous réservez, au prix fixé par l'enseignant. Le paiement en ligne arrive bientôt : en attendant, l'équipe vous indique comment régler avant le cours.|Learning on Alkabirou is free. You only pay for the private classes you book, at the price set by the teacher. Online payment is coming soon: until then, the team tells you how to pay before the class.
+{} · payé|{} · paid
+{} · à régler|{} · to pay
+{} · remboursé|{} · refunded
+0 ligne sur {}|0 lines out of {}
+{} ligne sur {}|{} line out of {}
+{} lignes sur {}|{} lines out of {}
+{} page sur {}|{} page out of {}
+{} pages sur {}|{} pages out of {}

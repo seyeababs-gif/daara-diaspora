@@ -4,9 +4,9 @@ import { surah, SURAHS } from '../data/surahs.js';
 import { getSurahText } from '../data/quran.js';
 import { schedule, isDue } from '../lib/srs.js';
 import * as H from '../lib/hifz.js';
+import { LOCALE } from '../lib/i18n.js';
 
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const fDate = k => { const [y, m, d] = k.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+const fDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }); };
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const pkey = p => `${p.s}:${p.a}-${p.b}`;
 const PASS = 80;
@@ -26,20 +26,21 @@ export default async function programme(el, ctx, params = []) {
   // Résultat d'une récitation faite dans Réciter pour l'alluwa du jour
   try {
     const r = JSON.parse(localStorage.getItem('alk.hifz.res') || 'null');
-    if (r && plan && Date.now() - r.at < 6 * 36e5) {
+    if (r && Date.now() - r.at < 6 * 36e5) {
       const today = H.dayKey(); let used = false;
-      const p = plan.cur?.pieces.find(x => x.s === r.s && r.from <= x.a && r.to >= Math.min(x.b, x.a + 19));
+      const p = plan?.cur?.pieces.find(x => x.s === r.s && r.from <= x.a && r.to >= Math.min(x.b, x.a + 19));
       if (p) { plan.cur.scores = plan.cur.scores || {}; plan.cur.scores[pkey(p)] = Math.max(plan.cur.scores[pkey(p)] || 0, r.score); used = true; }
       // révision proche : une alluwa déjà lavée, récitée de nouveau
-      const d = !p && plan.done.slice(-7).find(x => x.pieces.some(q => q.s === r.s && r.from <= q.a && r.to >= Math.min(q.b, q.a + 19)));
+      const d = !p && plan && plan.done.slice(-7).find(x => x.pieces.some(q => q.s === r.s && r.from <= q.a && r.to >= Math.min(q.b, q.a + 19)));
       if (d && r.score >= PASS) { plan.rev = plan.rev?.day === today ? plan.rev : { day: today, n: [] }; if (!plan.rev.n.includes(d.n)) plan.rev.n.push(d.n); used = true; }
       // révision d'une sourate entière : la mémoire espacée avance (ou recule si la récitation est faible)
-      if (!p && !d && r.from === 1 && memo[r.s]) { try { memo[r.s] = schedule(memo[r.s], r.score >= 90 ? 5 : r.score >= PASS ? 4 : 2); await api.setMemo(who.id, r.s, memo[r.s]); } catch (x) { /* */ } plan.revS = plan.revS?.day === today ? plan.revS : { day: today, s: [] }; if (r.score >= PASS && !plan.revS.s.includes(r.s)) plan.revS.s.push(r.s); used = true; }
-      if (used) await save();
+      if (!p && !d && r.from === 1 && memo[r.s]) { try { memo[r.s] = schedule(memo[r.s], r.score >= 90 ? 5 : r.score >= PASS ? 4 : 2); await api.setMemo(who.id, r.s, memo[r.s]); } catch (x) { /* */ } if (plan) plan.revS = plan.revS?.day === today ? plan.revS : { day: today, s: [] }; if (r.score >= PASS && !plan.revS.s.includes(r.s)) plan.revS.s.push(r.s); used = true; }
+      if (used && plan) await save();
       localStorage.removeItem('alk.hifz.res');
     }
   } catch (e) { /* */ }
 
+  if (params[0] === 'revoir') return workspace();
   if (!plan) return setup();
   if (['ecouter', 'memoriser', 'reciter', 'revoir'].includes(params[0])) return workspace();
   return dashboard();
@@ -48,7 +49,7 @@ export default async function programme(el, ctx, params = []) {
   async function workspace() {
     const [mode, s, rg] = [params[0], +params[1], params[2] || ''];
     const [a, b] = /^\d+-\d+$/.test(rg) ? rg.split('-').map(Number) : [1, surah(s).ayahs];
-    const cur = plan.cur, isCur = !!cur?.pieces.some(p => p.s === s && p.a === a && p.b === b);
+    const cur = plan?.cur, isCur = !!cur?.pieces.some(p => p.s === s && p.a === a && p.b === b);
     const pieces = isCur ? cur.pieces : [{ s, a, b }];
     const scores = cur?.scores || {};
     const href = (m, p) => `#/programme/${m}/${p.s}/${p.a}-${p.b}`;
@@ -58,8 +59,8 @@ export default async function programme(el, ctx, params = []) {
     el.className = 'wrap hz-ws';
     el.innerHTML = `
       <div class="hz-top">
-        <a class="btn ghost sm" href="#/programme">← Ma planche</a>
-        <div class="hz-top-t"><b>${mode === 'revoir' ? 'Révision' : `Alluwa n° ${plan.done.length + 1}`}</b><span class="small mut">${esc(H.pieceText(cp))}</span></div>
+        <a class="btn ghost sm" href="#/programme">← ${plan ? 'Ma planche' : 'Mes révisions'}</a>
+        <div class="hz-top-t"><b>${mode === 'revoir' ? 'Révision' : `Alluwa n° ${(plan?.done.length || 0) + 1}`}</b><span class="small mut">${esc(H.pieceText(cp))}</span></div>
         <span class="hz-top-sp"></span>
       </div>
       <nav class="hz-steps" aria-label="Étapes de l'alluwa">${steps.map(([m, l]) => `<a class="${m === mode ? 'on' : ''}" href="${href(m, cp)}" ${m === mode ? 'aria-current="step"' : ''}>${l}${m === 'reciter' && (scores[pkey(cp)] || 0) >= PASS ? ' ✓' : ''}</a>`).join('')}</nav>
@@ -75,13 +76,17 @@ export default async function programme(el, ctx, params = []) {
   /* =================== Choisir son objectif =================== */
   function setup(prev) {
     const known = new Set(Object.entries(memo).filter(([, m]) => m.state === 'memorized').map(([s]) => +s));
-    const f = { goal: prev?.goal || 'amma', a: prev?.a || 67, b: prev?.b || 78, months: 0, size: 5 / 15, target: '', days: prev?.days || [1, 2, 3, 4, 5, 6] };
+    const pre = params[0] === 'objectif' && H.HGOALS.some(g => g.id === params[1]) ? params[1] : null;
+    const f = { goal: prev?.goal || pre || 'amma', a: prev?.a || 67, b: prev?.b || 78, months: 0, size: 5 / 15, target: '', days: prev?.days || [1, 2, 3, 4, 5, 6] };
+    const dueNow = Object.entries(memo).filter(([, m]) => isDue(m)).map(([x]) => +x);
     const sOpt = v => SURAHS.map(x => `<option value="${x.num}" ${x.num === v ? 'selected' : ''}>${x.num}. ${esc(x.name)}</option>`).join('');
     el.className = 'wrap';
     el.innerHTML = `
     <div class="page-head"><div><h2>${vous('Mon programme de mémorisation', `Programme de ${esc(who.first_name)}`)}</h2>
       <p class="mut">Comme au daara : chaque jour, une nouvelle <b>alluwa</b>. On l'écoute, on la mémorise, on la récite sans faute, puis on lave la planche pour passer à la suivante.</p></div></div>
     ${tabs}
+    ${dueNow.length ? `<div class="card hz-revcard"><h3>🔁 Révisions du jour</h3><p class="small mut">${dueNow.length} sourate${dueNow.length > 1 ? 's' : ''} à réviser pour ne pas ${dueNow.length > 1 ? 'les' : 'l\''} oublier. Récitez de mémoire : une bonne récitation repousse la prochaine révision.</p>
+      ${dueNow.slice(0, 6).map(n => `<div class="row between hz-rev"><span>${esc(surah(n).name)}</span><a class="btn sm" href="#/programme/revoir/${n}/1-${surah(n).ayahs}">🎙️ Réciter</a></div>`).join('')}</div>` : ''}
     <div class="hz-setup">
       <div class="card"><h3><span class="hz-n">1</span> Que voulez-vous mémoriser ?</h3>
         <div class="hz-goals">${H.HGOALS.map(g => `<label class="hz-goal"><input type="radio" name="hg" value="${g.id}" ${g.id === f.goal ? 'checked' : ''}><b>${esc(g.name)}</b><span class="small mut">${esc(g.desc)}</span><span class="small hz-size" data-size="${g.id}"></span></label>`).join('')}</div>
@@ -175,8 +180,8 @@ export default async function programme(el, ctx, params = []) {
           ${cur.pieces.map(pieceRow).join('')}
           <button class="btn big hz-wash" id="hz-wash" ${ready ? '' : 'disabled'}>🫧 Laver l'alluwa</button>
           <p class="small" style="text-align:center;margin-top:8px"><button class="linklike" id="hz-self" type="button">${vous('Je l\'ai récitée à mon maître, sans erreur', 'Il l\'a récitée à son maître, sans erreur')}</button></p></div>`
-        : st.doneToday ? `<div class="card hz-rest"><div style="font-size:46px">✨</div><h3>Alluwa du jour lavée</h3><p class="mut">Revenez demain pour la suivante. En attendant, la révision garde ce qui est appris.</p><button class="btn ghost" id="hz-more">Prendre de l'avance : alluwa suivante</button></div>`
-          : `<div class="card hz-rest"><div style="font-size:46px">🌙</div><h3>Jour de repos</h3><p class="mut">Pas de nouvelle alluwa aujourd'hui. C'est le bon moment pour réviser.</p><button class="btn ghost" id="hz-more">Prendre de l'avance quand même</button></div>`;
+        : st.doneToday ? `<div class="card hz-rest"><div style="font-size:46px">✨</div><h3>Alluwa du jour lavée</h3><p class="mut">Revenez demain pour la suivante. En attendant, la révision garde ce qui est appris.</p><div class="row" style="justify-content:center;gap:8px"><a class="btn" href="#/reciter/defi">⚔️ ${vous('Me tester au Défi', 'Le tester au Défi')}</a><button class="btn ghost" id="hz-more">Prendre de l'avance</button></div></div>`
+          : `<div class="card hz-rest"><div style="font-size:46px">🌙</div><h3>Jour de repos</h3><p class="mut">Pas de nouvelle alluwa aujourd'hui. C'est le bon moment pour réviser.</p><div class="row" style="justify-content:center;gap:8px"><a class="btn" href="#/reciter/defi">⚔️ Défi de la semaine</a><button class="btn ghost" id="hz-more">Prendre de l'avance</button></div></div>`;
 
     // L'étagère : une petite alluwa par jour d'étude du programme
     const shelf = Array.from({ length: Math.min(N, 1600) }, (_, i) => {
@@ -219,8 +224,11 @@ export default async function programme(el, ctx, params = []) {
       <div class="card"><h3>Révision des sourates</h3>
         ${due.length ? `<p class="small mut">${due.length} sourate${due.length > 1 ? 's' : ''} à réviser aujourd'hui, pour ne pas les oublier. Une bonne récitation repousse la prochaine révision.</p>${due.slice(0, 6).map(s => `<div class="row between hz-rev"><span>${revS.has(s) ? '✓ ' : ''}${esc(surah(s).name)}</span><a class="btn ghost sm" href="#/programme/revoir/${s}/1-${surah(s).ayahs}">Réciter</a></div>`).join('')}`
           : '<p class="small mut">Rien à réviser aujourd\'hui. Chaque sourate terminée revient ici à intervalles de plus en plus longs.</p>'}</div>
+      <div id="hz-ear"></div>
       <div class="card"><h3>Le rythme</h3><p><span class="chip ${pc.level[1]}">${pc.level[0]}</span></p><p class="small mut">${H.fmtPages(Math.max(st.daily, H.MIN_LETTERS))} par alluwa · ≈ ${pc.minutes} min par jour d'étude. ${esc(pc.level[2])}</p></div>
     </div></div>`;
+
+    earCard($('#hz-ear', el));
 
     el.onclick = async e => {
       const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('programme'); }
@@ -276,6 +284,28 @@ export default async function programme(el, ctx, params = []) {
       await save(); toast('Programme mis à jour.', 'good'); ctx.go('programme');
     }
   }
+}
+
+/** Réciter a besoin d'un outil d'écoute (25 ou 68 Mo) : on propose de le télécharger tout de suite, en Wi-Fi,
+ *  plutôt qu'au milieu de la première alluwa. Jamais de gros téléchargement sans accord. */
+async function earCard(box) {
+  if (!box) return;
+  const R = await import('./recite.js').catch(() => null);
+  if (!R || await R.listeningReady()) return;
+  const cell = navigator.connection?.type === 'cellular';
+  box.innerHTML = `<div class="card hz-ear"><h3>📥 Préparer la récitation</h3>
+    <p class="small mut">Pour vous écouter réciter, le téléphone a besoin d'un outil d'écoute, téléchargé une seule fois. Faites-le maintenant${cell ? ', de préférence en Wi-Fi' : ''} : la première alluwa ne sera pas interrompue.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ear="full">🎯 Écoute précise · 68 Mo</button><button class="btn ghost sm" data-ear="lite">⚡ Légère · 25 Mo</button></div>
+    <div class="bar g" hidden style="margin-top:10px"><i style="width:0"></i></div><p class="small mut hz-ear-s" hidden></p></div>`;
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ear]'); if (!b) return;
+    box.querySelectorAll('[data-ear]').forEach(x => (x.disabled = true));
+    const bar = box.querySelector('.bar'), st = box.querySelector('.hz-ear-s'); bar.hidden = false; st.hidden = false; st.textContent = 'Téléchargement…';
+    try {
+      await R.prepareListening(b.dataset.ear, p => { const f = Math.round((p?.fraction || 0) * 100); bar.firstElementChild.style.width = f + '%'; st.textContent = `Téléchargement : ${f} %`; });
+      box.innerHTML = '<p class="notice">✓ L\'écoute est prête : vous pouvez réciter, même hors connexion.</p>';
+    } catch (x) { st.textContent = 'Le téléchargement n\'a pas abouti. Réessayez avec une meilleure connexion.'; box.querySelectorAll('[data-ear]').forEach(y => (y.disabled = false)); }
+  });
 }
 
 /** Carte « Ma planche du jour » pour l'accueil et le parcours : tout ramène au programme. */

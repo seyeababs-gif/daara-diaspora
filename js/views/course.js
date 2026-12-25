@@ -7,21 +7,25 @@ import { GOALS } from '../config.js';
 import { setPath, goalList, wireGoalList, goalChip, pathStrip } from '../lib/path.js';
 import { dueCount, practicable } from './practice.js';
 import { ESSENTIALS } from './student.js';
+import { learnState, learnSteps } from '../lib/learn.js';
 import { AKH_CHAPTERS, AKH_PARTS, akhId, nextAkh } from '../data/akhdari.js';
 
 const MEMO_LISTS = { amma: () => [...JUZ_AMMA].reverse(), essentielles: () => ESSENTIALS, ijaza: () => KIDS_PATH };
 
-export default async function course(el, ctx) {
+export default async function course(el, ctx, params = []) {
   const api = ctx.api, adult = ctx.me.role === 'student';
   const learners = await ctx.children();
   if (!learners.length) { el.innerHTML = `<div class="card">${empty('Aucun apprenant', 'Ajoutez d\'abord un enfant depuis le tableau de bord.', '<a class="btn" href="#/parent">Tableau de bord</a>')}</div>`; return; }
   const who = learners.find(k => k.id === ctx.state.childId) || learners[0];
   ctx.state.childId = who.id;
-  const [done, memo] = await Promise.all([api.lessons(who.id), api.memorization(who.id)]);
-  const goalId = courseFor(who);
+  const [done, memo, plan] = await Promise.all([api.lessons(who.id), api.memorization(who.id), api.hifzPlan(who.id).catch(() => null)]);
+  // « Lire le Coran » (étape 1) ouvre toujours les leçons de lecture, même si l'objectif choisi est la mémorisation.
+  const saved = courseFor(who), toRead = params[0] === 'lire' && !['lecture', 'tajwid'].includes(saved);
+  const goalId = toRead ? 'lecture' : saved;
+  const LS = learnState(done, plan, !!MEMO_LISTS[saved]);
   const goal = GOALS.find(g => g.id === goalId) || GOALS[0];
   const isCourse = !!COURSES[goalId];
-  setPath(goalId);
+  if (!toRead) setPath(goalId);
   if (!adult) el.className = 'wrap kids-mode';
 
   const courseBlock = (cid, compact = false) => {
@@ -50,8 +54,8 @@ export default async function course(el, ctx) {
     hero = nx
       ? `<span style="opacity:.85">Leçon ${c.lessons.indexOf(nx) + 1} sur ${c.lessons.length} · ${esc(nx.unit)}</span><div class="big">${esc(nx.title)}</div><div style="opacity:.92">${esc(nx.intro)}</div>
          <div class="row" style="margin-top:14px"><a class="btn acc" href="#/lecon/${nx.id}">${n ? 'Continuer' : 'Commencer'} la leçon</a></div>`
-      : `<span style="opacity:.85">Cours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Toutes les leçons de « ${esc(c.name)} » sont réussies. Continuez avec votre enseignant${goalId === 'lecture' ? ' ou passez au tajwid' : ''}.</div>
-         ${goalId === 'lecture' ? '<div class="row" style="margin-top:14px"><button class="btn acc" data-goal="tajwid">Passer au parcours tajwid</button></div>' : ''}`;
+      : `<span style="opacity:.85">Cours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Toutes les leçons de « ${esc(c.name)} » sont réussies. Vous savez lire : place à la mémorisation, une alluwa par jour.</div>
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/programme">Étape 2 : mémoriser</a>${goalId === 'lecture' ? '<button class="btn ghost" data-goal="tajwid">Approfondir : le tajwid</button>' : ''}</div>`;
     body = courseBlock(goalId);
     side = `<div class="card"><h3>Votre progression</h3><div class="stat"><b>${n}/${c.lessons.length}</b><span>leçons réussies</span></div><div class="bar g" style="margin-top:10px"><i style="width:${n / c.lessons.length * 100}%"></i></div>
       <p class="small mut" style="margin-top:12px">Chaque leçon se termine par un exercice : 70 % de bonnes réponses pour la valider. ${adult ? 'Votre enseignant' : 'L\'enseignant'} voit les leçons réussies et reprend en cours ce qui reste difficile.</p></div>
@@ -60,31 +64,33 @@ export default async function course(el, ctx) {
     const list = MEMO_LISTS[goalId](), mem = n => memo[n]?.state === 'memorized';
     const nxt = list.find(n => memo[n]?.state === 'learning') || list.find(n => !mem(n));
     const d = list.filter(mem).length;
-    hero = nxt
-      ? `<span style="opacity:.85">${d} sourate${d > 1 ? 's' : ''} sur ${list.length} · prochaine étape</span><div class="big">${esc(surah(nxt).name)} <span class="ar" style="font-size:.8em">${surah(nxt).ar}</span></div>
-         <div style="opacity:.92">${surah(nxt).ayahs} versets. Le guide vous fait écouter, lire puis réciter de mémoire chaque verset, et les enchaîner.</div>
-         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/jeu/memoriser/${nxt}">Mémoriser avec le guide</a><a class="btn ghost" href="#/ecoute/${nxt}">Écoute animée</a></div>`
-      : `<span style="opacity:.85">Parcours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Toutes les sourates du parcours sont mémorisées. Gardez-les avec les révisions du jour.</div>`;
+    const HG = { amma: 'amma', essentielles: 'essentielles', ijaza: 'coran' }[goalId] || 'amma';
+    hero = plan
+      ? `<span style="opacity:.85">Étape 2 · Mémoriser</span><div class="big">${adult ? 'Ma planche du jour' : 'Sa planche du jour'}</div>
+         <div style="opacity:.92">Le programme guide chaque jour : écouter, mémoriser, réciter l'alluwa, puis la laver. Les révisions y sont aussi.</div>
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/programme">Ouvrir la planche</a></div>`
+      : nxt ? `<span style="opacity:.85">Étape 2 · Mémoriser · ${d} sourate${d > 1 ? 's' : ''} sur ${list.length}</span><div class="big">${adult ? 'Créez votre programme' : 'Créez son programme'}</div>
+         <div style="opacity:.92">Chaque jour, une alluwa à la bonne mesure : on l'écoute, on la mémorise, on la récite, puis on la lave. Le programme suit les révisions pour vous.</div>
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/programme/objectif/${HG}">Créer le programme</a></div>`
+      : `<span style="opacity:.85">Parcours terminé</span><div class="big">MashaAllah !</div><div style="opacity:.92">Toutes les sourates du parcours sont mémorisées. Gardez-les avec les révisions du programme.</div>
+         <div class="row" style="margin-top:14px"><a class="btn acc" href="#/programme">Mes révisions</a></div>`;
     body = `<div class="card"><h3>Les sourates du parcours</h3><div class="list">${list.slice(0, goalId === 'ijaza' ? 40 : list.length).map(n => {
       const m = memo[n], s = surah(n);
       return `<div class="row between"><div><b>${s.num}. ${esc(s.name)}</b> <span class="ar" style="font-size:20px">${s.ar}</span><div class="small mut">${s.ayahs} versets</div></div>
-        <div class="row">${m?.state === 'memorized' ? '<span class="chip ok">Mémorisée</span>' : m?.state === 'learning' ? '<span class="chip warn">En cours</span>' : ''}<a class="btn ${n === nxt ? '' : 'ghost'} sm" href="#/jeu/memoriser/${n}">${m?.state === 'memorized' ? 'Réviser' : 'Mémoriser'}</a></div></div>`;
+        <div class="row">${m?.state === 'memorized' ? '<span class="chip ok">Mémorisée</span>' : m?.state === 'learning' ? '<span class="chip warn">En cours</span>' : ''}${m?.state === 'memorized' ? `<a class="btn ghost sm" href="#/programme/revoir/${n}/1-${s.ayahs}">Réviser</a>` : ''}</div></div>`;
     }).join('')}${goalId === 'ijaza' ? '<p class="small mut">Les 40 premières étapes sont affichées. La carte complète est dans « Progression ».</p>' : ''}</div></div>`;
     side = `<div class="card"><h3>Les bases</h3><p class="small mut">Une mémorisation solide demande une lecture juste. Ces cours sont là si besoin.</p></div>${courseBlock('lecture', true)}${courseBlock('tajwid', true)}${akhCard}`;
   }
 
   el.innerHTML = `
-  <div class="page-head"><div><h2>${adult ? 'Mon parcours' : 'Le parcours de ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.desc)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button></p></div>
+  <div class="page-head"><div><h2>${adult ? 'Apprendre' : 'Apprendre · ' + esc(who.first_name)}</h2><p class="mut">${esc(goal.desc)} <button class="term" data-term="${{ lecture: 'Qaïda', tajwid: 'Tajwid', amma: 'Juz Amma', essentielles: 'Sourate', ijaza: 'Ijaza', akhdari: 'Akhdari' }[goalId]}" aria-label="Explication">?</button></p></div>
     </div>
+  ${learnSteps(LS, { adult, here: MEMO_LISTS[goalId] ? 'memo' : 'lire' })}
   ${pathStrip(goalId)}
-  <div id="hz-today2"></div>
-  <a class="card drill-card" id="hz-entry2" href="#/programme"><span class="drill-ic">🪵</span><div><b>${adult ? 'Mon programme de mémorisation' : 'Son programme de mémorisation'}</b><div class="small mut">Un objectif, une date, et chaque jour une alluwa à apprendre puis à laver. Avec le suivi.</div></div><span aria-hidden="true">›</span></a>
-  <a class="card drill-card" href="#/reciter"><span class="drill-ic">🎙️</span><div><b>Réciter de mémoire</b><div class="small mut">Récitez à voix haute : l'application repère les mots oubliés ou différents</div></div><span aria-hidden="true">›</span></a>
-  ${practicable(done).length ? `<a class="card drill-card" href="#/entrainement"><span class="drill-ic">🎯</span><div><b>S'entraîner · 5 min</b><div class="small mut">Questions mélangées de vos leçons réussies${dueCount(who.id) ? ` · <b>${dueCount(who.id)} à revoir</b>` : ''}</div></div><span aria-hidden="true">›</span></a>` : ''}
+  ${practicable(done).length ? `<a class="card drill-card" href="#/entrainement"><span class="drill-ic">🎯</span><div><b>Réviser mes leçons · 5 min</b><div class="small mut">Questions mélangées de vos leçons réussies${dueCount(who.id) ? ` · <b>${dueCount(who.id)} à revoir</b>` : ''}</div></div><span aria-hidden="true">›</span></a>` : ''}
   ${!adult && learners.length > 1 ? `<div class="kids-tabs">${learners.map(k => `<button class="kid-tab ${k.id === who.id ? 'on' : ''}" data-kid="${k.id}">${avatar(k.first_name, k.avatar_color, 36)}${esc(k.first_name)}</button>`).join('')}</div>` : ''}
   <div class="next-card" style="margin-bottom:16px">${hero}</div>
   <div class="dash"><div>${body}</div><div class="stack">${side}</div></div>`;
-  import('./programme.js').then(m => m.todayCard(api, who, adult)).then(h => { if (!h) return; const b = el.querySelector('#hz-today2'); if (b) { b.innerHTML = h; el.querySelector('#hz-entry2')?.remove(); } }).catch(() => { /* */ });
 
   el.addEventListener('click', async e => {
     const k = e.target.closest('[data-kid]'); if (k) { ctx.state.childId = k.dataset.kid; return ctx.go('parcours'); }
